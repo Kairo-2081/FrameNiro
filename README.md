@@ -29,6 +29,24 @@ with the clock standing behind the subject.
 
 <img src="./.github/assets/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls" width="900" />
 
+## Widgets
+
+<img src="./.github/assets/widgets.jpg" alt="The idle screen with photos, clock, notifications, contacts, music and tasks as liquid glass widgets" width="900" />
+
+Drag them anywhere in the editor. The panels bend the picture behind them at their edges, like thick glass.
+
+| Widget | What it shows | Good to know |
+| --- | --- | --- |
+| **Photos** | Pictures you choose, taking turns | Click for the next one |
+| **Clock** | Any of 14 cities, round or digital | |
+| **Music** | What's playing, with previous, pause and next | Uses Windows' own media controls, so Spotify needs no login. Other players work too. |
+| **Tasks** | Your list | Click a task to tick it |
+| **Contacts** | People you pin | Opens a WhatsApp chat, a call or an email |
+| **Notifications** | Waiting notifications, grouped by app | Needs notification access in Windows Settings. Message text is hidden unless you turn it on. |
+| **Week, Battery** | This week, and charge left | |
+
+The buttons work on the idle screen and on the desktop itself. On the desktop, keep widgets clear of your icons, because a click reaches both.
+
 ## What it isn't
 
 **FrameNiro doesn't replace the Windows lock screen.** Windows doesn't let apps draw there. Two things bring them together:
@@ -38,11 +56,12 @@ with the clock standing behind the subject.
 
 ## Privacy
 
-Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos are saved only in the app's data folder.
+Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos, tasks and contacts are saved only in the app's data folder. Notifications are read from Windows and never saved. Opening a contact hands the number or address to WhatsApp, your phone app or your email app.
 
 ## Limits
 
 - **Cutouts aren't perfect.** On 20 varied test photos, 15 gave a clean cutout, one was partly wrong, one was filled by its subject, and three had no usable cutout. Those last three still get six designs, with the clock in front.
+- The music and notification widgets keep a small Windows helper running, which used about 110 MB of memory in testing. It stops when neither widget is in use.
 - iPhone HEIC photos need converting to JPG first.
 - The installer isn't code-signed yet, so Windows SmartScreen warns on first run.
 
@@ -62,7 +81,7 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Tests the cutout maths, layout rules and settings |
+| `npm test` | Tests the cutout maths, layout, widgets and settings |
 | `npm run test:app` | Drives the real app from photo to idle screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 

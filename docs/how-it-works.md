@@ -27,7 +27,15 @@ If nothing passes, the clock goes in front, where it covers the least of the sub
 
 Five colours come from the photo, with small vivid areas given extra weight. White is the default for the clock. On very bright photos it switches to a deep shade of the photo's own colour.
 
-## 4. On Windows
+## 4. Widgets and glass
+
+Widgets sit on a grid measured from the middle of the screen, so gaps stay the same on every screen shape. A new one takes the nearest free space that touches neither the clock nor another widget.
+
+Each glass panel has a lens map: a small picture that says how far to bend the photo at every point. The bend is steep at the rim and fades to nothing in the middle, where the text is.
+
+`feeds.ps1` asks Windows for the current song and waiting notifications. It runs only while a widget needs it.
+
+## 5. On Windows
 
 The desktop version is a window placed between the wallpaper and the icons. Windows 11 24H2 changed how those layers are arranged, so both arrangements are handled. If Explorer restarts, the window is placed again.
 
