@@ -3,6 +3,8 @@ import { FACES } from "/src/engine/faces.js";
 import { hydrate } from "/src/engine/scenes.js";
 import { tones, mix } from "/src/engine/colour.js";
 import { designs, integral } from "./compose.js";
+import { widgetTools } from "./widget-tools.js";
+import { widgetsOf, snap, boxOf, fromPx } from "/src/engine/layout.js";
 import { still } from "./still.js";
 
 const $ = (id) => document.getElementById(id), body = document.body, make = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -14,7 +16,7 @@ const worker = new Worker("worker.js", { type: "module" }), waits = new Map(); l
 worker.onmessage = ({ data: { id, ok, error } }) => { const w = waits.get(id); waits.delete(id); error ? w[1](new Error(error)) : w[0](ok); };
 const step = (name, args, transfer) => new Promise((a, b) => { waits.set(++n, [a, b]); worker.postMessage({ id: n, step: name, args }, transfer || []); });
 
-const view = (v) => { $("toast").hidden = true; body.dataset.view = v; $("back").hidden = v === "home" || v === "making"; $("brand").hidden = !$("back").hidden; if (v !== "choose") clear(); for (const m of document.querySelectorAll(".view")) m.inert = m.id !== v; };
+const view = (v) => { if (v !== "editor") niro.editing([]); $("toast").hidden = true; body.dataset.view = v; $("back").hidden = v === "home" || v === "making"; $("brand").hidden = !$("back").hidden; if (v !== "choose") clear(); for (const m of document.querySelectorAll(".view")) m.inert = m.id !== v; };
 const clear = () => { live.forEach((s) => s.destroy()); live = []; };
 let toastT; function toast(text, ...acts) { const t = $("toast"); t.replaceChildren(document.createTextNode(text), ...acts.map(([label, f]) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { t.hidden = true; f(); }; return b; })); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), acts.length ? 14000 : 6000); }
 
@@ -28,7 +30,7 @@ async function home(focus) {
 function go(i) {
   at = Math.max(0, Math.min(items.length - 1, i)); const R = $("rail"), cw = Math.min(R.clientWidth * .62, (R.clientHeight - 60) * ratio), it = items[at]; R.style.setProperty("--cw", cw + "px");
   [...R.children].forEach((e, k) => { const d = k - at, far = Math.abs(d); e.style.setProperty("--dx", Math.sign(d) * (far ? cw * (.72 + (far - 1) * .6) : 0) + "px"); e.style.setProperty("--sc", far ? .74 : 1); e.style.setProperty("--op", far > 2 ? 0 : far ? .62 : 1); e.style.zIndex = 9 - far; e.setAttribute("aria-selected", !far);
-    if (far <= 2 && !e.screen && items[k].id !== "add") e.screen = new Screen(e.firstChild, items[k], { still: true, small: k !== at, h24: st.settings.h24 }); });
+    if (far <= 2 && !e.screen && items[k].id !== "add") e.screen = new Screen(e.firstChild, items[k], { still: true, small: k !== at, data: { ...st.board, ...st.feeds }, h24: st.settings.h24 }); });
   const add = it.id === "add", on = st.settings.current === it.id; $("name").textContent = add ? "Make one of your own" : it.name;
   $("status").textContent = add ? "Everything happens on this laptop. Your photo is never uploaded." : on ? (st.problem ? "Windows didn't let FrameNiro onto the desktop. It still appears when you're idle." : place()) : it.id === "ridgeline" ? "Built in. The light follows the time of day." : "";
   $("use").hidden = add || on; $("edit").hidden = add; $("remove").hidden = add || it.id === "ridgeline"; $("add").hidden = !(add || !st.scenes.length); $("add").className = add || on ? "main" : "";
@@ -66,28 +68,31 @@ const draft = (look) => ({ id: null, kind: "photo", name: work.name, base: "", u
 
 /* ---------- editor: drag the clock, drag the photo, pick a face ---------- */
 async function openEditor({ scene, saved }) {
-  ed?.screen.destroy(); ed = { scene, saved, look: structuredClone(scene.look), name: scene.name }; view("editor"); $("canvas").replaceChildren(make(`<i class="guide"></i>`)); ed.screen = new Screen($("canvas"), scene, { still: true, h24: st.settings.h24 }); tools(); tip();
+  ed?.screen.destroy(); ed = { scene, saved, look: structuredClone(scene.look), name: scene.name }; view("editor"); $("canvas").replaceChildren(make(`<i class="guide"></i>`)); ed.screen = new Screen($("canvas"), scene, { still: true, edit: true, data: { ...st.board, ...st.feeds }, h24: st.settings.h24 }); niro.editing(widgetsOf(ed.look).map((w) => w.kind)); tools(); tip();
 }
-const tip = () => ($("tip").textContent = "Drag the clock to move it. " + (ed.scene.kind === "ridgeline" ? "" : ed.look.backdrop === "photo" || ed.look.backdrop === "mono" ? "Drag the photo to reframe it, and scroll to zoom." : "Drag beside it to move the subject, and scroll to resize."));
+const tip = () => ($("tip").textContent = ed.tab === "widgets" ? "Drag a widget to move it. It snaps so neighbours line up." : "Drag the clock to move it. " + (ed.scene.kind === "ridgeline" ? "" : ed.look.backdrop === "photo" || ed.look.backdrop === "mono" ? "Drag the photo to reframe it, and scroll to zoom." : "Drag beside it to move the subject, and scroll to resize."));
+const saveBoard = async (b) => { st.board = await niro.board(b); ed?.screen.setData(st.board); };
 const change = (p) => { Object.assign(ed.look, p); ed.screen.setLook(p); };
 function tools() {
   const L = ed.look, S = ed.scene, own = S.kind !== "ridgeline", t = tones(S.palette), T = $("tools"), seg = (label, key, opts, extra) => `<div role="radiogroup" aria-label="${label}" class="${opts.length === 2 ? "inline" : ""}"><span class="lab">${label}</span><div class="opts ${opts.length === 3 ? "three" : ""}">${opts.map(([v, l]) => `<button role="radio" data-k="${key}" data-v="${v}" aria-checked="${String(L[key]) === String(v)}">${l}</button>`).join("")}</div></div>`;
   const cols = own ? [["#ffffff", mix("#ffffff", t.tint, .6)], [t.pale, t.tint], [t.tint, mix(t.tint, t.mid, .4)], [mix(t.deep, "#000000", .1), mix(t.deep, t.mid, .35)]] : null;
-  T.innerHTML = `${own ? `<input type="text" id="nm" maxlength="40" aria-label="Name" spellcheck="false">` : `<h2>Ridgeline</h2>`}
+  const head = `${own ? `<input type="text" id="nm" maxlength="40" aria-label="Name" spellcheck="false">` : `<h2>Ridgeline</h2>`}<div class="seg" role="radiogroup" aria-label="What to change"><button role="radio" data-tab="design" aria-checked="${ed.tab !== "widgets"}">Design</button><button role="radio" data-tab="widgets" aria-checked="${ed.tab === "widgets"}">Widgets</button></div>`, foot = `<div class="foot"><button class="main" id="save">${ed.saved && st.settings.current === S.id ? "Save changes" : "Use this one"}</button>${ed.saved || !own ? "" : `<button id="keep">Save for later</button>`}</div>`;
+  const wire = () => { if (own) { $("nm").value = ed.name; $("nm").oninput = (e) => (ed.name = e.target.value); } T.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { ed.tab = b.dataset.tab; ed.pick = null; ed.screen.set({ pick: null }); tools(); tip(); })); $("save").onclick = () => save(true); if ($("keep")) $("keep").onclick = () => save(false); };
+  if (ed.tab === "widgets") { T.innerHTML = `${head}<div class="wt"></div>${foot}`; wire(); return widgetTools(T.querySelector(".wt"), { ed, change, toast, redraw: tools, board: () => st.board, feeds: () => st.feeds, saveBoard }); }
+  T.innerHTML = `${head}
     <div role="radiogroup" aria-label="Clock"><span class="lab">Clock</span><div class="faces">${Object.entries(FACES).map(([k, f]) => `<button role="radio" data-k="face" data-v="${k}" aria-checked="${L.face === k}"><b style="font-family:${f.font};font-weight:${f.weight}">10</b>${f.label}</button>`).join("")}</div></div>
     <div><label for="size">Size</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="${L.size}"></div>
     ${seg("Layout", "layout", [["line", "One line"], ["stack", "Stacked"]])}
     ${S.meta.cut ? seg("Depth", "behind", [["true", "Behind"], ["false", "In front"]]) : ""}
     ${own ? `${seg("Backdrop", "backdrop", [["photo", "Photo"], ["blur", "Soft focus"], ["mono", "Mono"], ...(S.meta.cut && S.meta.kind !== "skyline" ? [["colour", "Colour"]] : [])])}
     <div role="radiogroup" aria-label="Clock colour"><span class="lab">Clock colour</span><div class="dots">${cols.map(([a, b], i) => `<button role="radio" data-c="${i}" aria-label="${["White", "Pale", "Tinted", "Dark"][i]}" aria-checked="${L.colour === a}" style="background:linear-gradient(${a},${b})"></button>`).join("")}</div></div>` : seg("Light", "light", [["auto", "Time of day"], ["dawn", "Dawn"], ["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]])}
-    <div><span class="lab">Show</span><div class="opts three">${[["date", "Date"], ["week", "Week"], ["battery", "Battery"]].map(([k, l]) => `<button data-t="${k}" aria-pressed="${L[k] !== false}">${l}</button>`).join("")}</div></div>
-    ${own ? `<button id="fix">Fix the cutout</button>` : ""}<div class="foot"><button class="main" id="save">${ed.saved && st.settings.current === S.id ? "Save changes" : "Use this one"}</button>${ed.saved ? "" : `<button id="keep">Save for later</button>`}</div>`;
-  if (own) { $("nm").value = ed.name; $("nm").oninput = (e) => (ed.name = e.target.value); $("fix").onclick = fix; }
+    <div class="inline"><span class="lab">Show</span><div class="opts">${[["date", "Date"]].map(([k, l]) => `<button data-t="${k}" aria-pressed="${L[k] !== false}">${l}</button>`).join("")}</div></div>
+    ${own ? `<button id="fix">Fix the cutout</button>` : ""}${foot}`;
+  wire(); if (own) $("fix").onclick = fix;
   $("size").oninput = (e) => change({ size: +e.target.value });
   T.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { let v = b.dataset.v; const k = b.dataset.k; if (k === "behind") v = v === "true"; const p = { [k]: v }; if (k === "face") p.size = L.size * FACES[v].size / FACES[L.face].size; if (k === "backdrop") p.lift = v === "colour" || v === "blur" ? canLift(S.meta) : undefined; if (k === "backdrop" && v !== "photo" && L.colour !== "#ffffff") Object.assign(p, { colour: cols[0][0], colour2: cols[0][1] }); change(p); tools(); tip(); T.querySelector(`[data-k="${k}"][data-v="${b.dataset.v}"]`).focus(); }));
   T.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const [a, z] = cols[b.dataset.c]; change({ colour: a, colour2: z }); tools(); }));
   T.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { change({ [b.dataset.t]: L[b.dataset.t] === false }); b.setAttribute("aria-pressed", L[b.dataset.t] !== false); }));
-  $("save").onclick = () => save(true); if ($("keep")) $("keep").onclick = () => save(false);
 }
 const canLift = (m) => m.cut && m.touch.l < .05 && m.touch.r < .05 && m.touch.t < .02 && m.kind !== "skyline";
 async function save(apply) {
@@ -97,9 +102,13 @@ async function save(apply) {
 }
 
 const C = $("canvas"); let drag = null;
-C.addEventListener("pointerdown", (e) => { if (!ed || ed.brush) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = ed.screen.clockBox(), pad = 10, on = x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad;
+C.addEventListener("pointerdown", (e) => { if (!ed || ed.brush) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hitW = ed.screen.widgetAt(x, y);
+  if (hitW) { const b = boxOf(hitW, r.width, r.height); drag = { w: hitW.id, x: e.clientX, y: e.clientY, r, cx: b.x + b.w / 2, cy: b.y + b.h / 2 }; C.setPointerCapture(e.pointerId); if (ed.pick !== hitW.id || ed.tab !== "widgets") { ed.tab = "widgets"; ed.pick = hitW.id; ed.screen.set({ pick: hitW.id }); tools(); tip(); } return; }
+  if (ed.pick) { ed.pick = null; ed.screen.set({ pick: null }); tools(); }
+  const b = ed.screen.clockBox(), pad = 10, on = x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad;
   if (!on && ed.scene.kind === "ridgeline") return; drag = { on, x: e.clientX, y: e.clientY, L: structuredClone(ed.look), r, p: { ...ed.screen.photo }, moved: false }; C.setPointerCapture(e.pointerId); C.classList.add("drag"); });
-C.addEventListener("pointermove", (e) => { if (!drag) return; const { L, r, p } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, G = C.querySelector(".guide"), cl = (v) => Math.max(0, Math.min(1, v));
+C.addEventListener("pointermove", (e) => { if (!drag) return; if (drag.w) { const { r } = drag, at = snap(drag.cx + e.clientX - drag.x, drag.cy + e.clientY - drag.y, r.width, r.height); if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4 || drag.moved) { drag.moved = true; const list = widgetsOf(ed.look), w = { ...list.find((q) => q.id === drag.w), ...at }, b = boxOf(w, r.width, r.height); change({ widgets: list.map((q) => (q.id === drag.w ? { ...w, ...fromPx(b.x + b.w / 2, b.y + b.h / 2, r.width, r.height) } : q)) }); } return; }
+  const { L, r, p } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, G = C.querySelector(".guide"), cl = (v) => Math.max(0, Math.min(1, v));
   if (drag.on) { const b = ed.screen.clockBox(), hw = b.w / r.width / 2, hh = b.h / r.height / 2, lim = (v, h) => (h >= .5 ? .5 : Math.max(h * .8, Math.min(1 - h * .8, v))); let x = lim(L.x + dx / r.width, hw); const snap = Math.abs(x - .5) < .012; if (snap) x = .5; G.classList.toggle("on", snap); change({ x, y: lim(L.y + dy / r.height, hh) }); }
   else if (ed.look.backdrop === "photo" || ed.look.backdrop === "mono" || ed.look.lift === false) change({ photo: { ...L.photo, x: cl((L.photo.x ?? .5) - dx / p.w), y: cl((L.photo.y ?? .5) - dy / p.h) } }); else change({ photo: { ...L.photo, sx: cl((L.photo.sx ?? .5) + dx / r.width) } }); });
 for (const t of ["pointerup", "pointercancel"]) C.addEventListener(t, () => { drag = null; C.classList.remove("drag"); C.querySelector(".guide")?.classList.remove("on"); });
@@ -143,6 +152,6 @@ $("rail").addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(at
 let depth = 0; const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 addEventListener("dragenter", (e) => { if (files(e)) { depth++; body.classList.add("dragover"); } }); addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; body.classList.remove("dragover"); } }); addEventListener("dragover", (e) => e.preventDefault());
 addEventListener("drop", (e) => { e.preventDefault(); depth = 0; body.classList.remove("dragover"); const f = e.dataTransfer.files[0]; if (f && !ed?.brush) { ed?.screen.destroy(); ed = null; begin(f, f.name); } });
-addEventListener("resize", () => body.dataset.view === "home" && go(at)); niro.onState(async () => { st = await niro.state(); if (body.dataset.view === "home" && !$("settings").open) go(at); });
+addEventListener("resize", () => body.dataset.view === "home" && go(at)); niro.onFeed((d) => { if (!st) return; const was = st.feeds?.notes?.ok; st.feeds = d; ed?.screen.setData(d); if (ed?.pick && was !== d.notes?.ok) tools(); }); niro.onState(async () => { st = await niro.state(); ed?.screen.setData(st.board); if (body.dataset.view === "home" && !$("settings").open) go(at); });
 
 (async () => { await loadFonts(); const d = await niro.display(); ratio = Math.max(1.3, Math.min(2.4, d.w / d.h)); document.documentElement.style.setProperty("--ratio", ratio); st = await niro.state(); await home(st.settings.current || "ridgeline"); body.dataset.ready = "1"; window.begin = begin; })();
