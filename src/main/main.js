@@ -14,6 +14,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 protocol.registerSchemesAsPrivileged([{ scheme: "frameniro", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.commandLine.appendSwitch("disable-component-update");
+app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion"); // a window behind the icons is still in view
 app.setAppUserModelId("com.kairo.frameniro");
 
 let studio, tray, quitting = false, worker, workerTimer;
