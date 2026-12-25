@@ -1,6 +1,8 @@
 import { FACES, STACK_GAP, DATE } from "./faces.js";
 import { photoRect, cutRect, lifted } from "./geometry.js";
-import { mix, tones } from "./colour.js";
+import { tones } from "./colour.js";
+import { Widgets } from "./widgets.js";
+import { boxOf, widgetsOf } from "./layout.js";
 
 const NS = "http://www.w3.org/2000/svg", calm = matchMedia("(prefers-reduced-motion:reduce)");
 const probe = document.createElement("canvas").getContext("2d"), capCache = {};
@@ -12,7 +14,8 @@ export function faceMetrics(name) {
   return (capCache[name] = { cap, line: w("20:08") / cap, stack: w("20") / cap });
 }
 let uid = 0;
-const LIGHT = { dawn: ["#fffaf4", "#ffe3cf", .74], day: ["#ffffff", "#e3f1ff", .62], dusk: ["#fff4f0", "#ffc9c2", .74], night: ["#eef4ff", "#a9bfe6", 1.05] };
+const SAMPLE = { level: .82, charging: false, dischargingTime: 15600 };
+const LIGHT = { dawn: ["#fffaf4", "#ffe3cf", .74], day: ["#ffffff", "#e3f1ff", .68], dusk: ["#fff4f0", "#ffc9c2", .74], night: ["#eef4ff", "#a9bfe6", 1.05] };
 export const lightAt = (d) => { const h = d.getHours() + d.getMinutes() / 60; return h < 5 || h >= 18.5 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : "dusk"; };
 
 export class Screen {
@@ -24,13 +27,10 @@ export class Screen {
       <svg class="clock" aria-hidden="true"><defs><linearGradient id="f${this.id}" x1="0" x2="0" gradientUnits="userSpaceOnUse"><stop offset="0"/><stop offset="1"/></linearGradient>
       <linearGradient id="e${this.id}" x1="0" x2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/></linearGradient></defs>
       <text class="date"></text><g class="digits"></g></svg><div class="layer cut"></div><div class="layer front"></div>
-      <div class="panels"><div class="row"><div class="glass weekp"><div class="week"></div></div><div class="glass batt" hidden>
-      <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16.5" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="4.6"/><circle class="ring" cx="20" cy="20" r="16.5" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" pathLength="100" transform="rotate(-90 20 20)"/><path class="bolt" d="M21.8 11.5 14.6 21.3h4.7l-1.1 7.2 7.2-9.8h-4.7z" fill="#fff"/></svg>
-      <div><div class="n"></div><div class="s"></div></div></div></div><div class="grab" ${opts.grab ? "" : "hidden"}></div></div>`;
-    this.$ = (s) => el.querySelector(s); host.append(el); this.setScene(scene);
+      <div class="panels"><div class="widgets"></div><div class="grab" ${opts.grab ? "" : "hidden"}></div></div>`;
+    this.$ = (s) => el.querySelector(s); host.append(el); this.data = opts.data || {}; this.widgets = new Widgets(this.$(".widgets"), this); this.batt = opts.still && opts.battery !== false ? SAMPLE : null; this.setScene(scene);
     this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(el);
     if (!opts.still) { this.timer = setInterval(() => this.tick(), 1000); this.battery(); }
-    else if (opts.battery !== false) this.showBattery(opts.battery || { level: .82, charging: false, dischargingTime: 15600 });
   }
   now() { return this.o.now ? new Date(this.o.now) : new Date(); }
   destroy() { clearInterval(this.timer); this.ro.disconnect(); cancelAnimationFrame(this.raf); this.el.remove(); this.dead = true; }
@@ -71,7 +71,7 @@ export class Screen {
     this.el.style.setProperty("--shade", L.backdrop === "photo" ? (L.shade ?? 0) : 0);
     this.$(".cut").hidden = this.scene.kind !== "ridgeline" && !m.cut; this.$(".cut").style.filter = lifted(L) ? `drop-shadow(0 0 ${H * .03}px rgba(8,6,24,.35))` : "";
     this.$(".clock").style.zIndex = L.behind === false ? 4 : 2; this.$(".cut").style.zIndex = 3; this.$(".front").style.zIndex = 5;
-    this.$(".weekp").hidden = L.week === false; this.stars(); this.paint(true); this.move(); if (this.lastB) this.showBattery(this.lastB);
+    this.stars(); this.paint(true); this.move(); this.widgets.update();
   }
   stars() {
     const s = this.$(".stars"); if (this.scene.kind !== "ridgeline" || this.light !== "night") return s.replaceChildren();
@@ -98,14 +98,14 @@ export class Screen {
     if (tick && !calm.matches) { g.style.cssText = "opacity:0;transition:opacity .9s ease"; D.append(g); g.getBoundingClientRect(); g.style.opacity = 1; old.forEach((o) => { o.style.transition = "opacity .9s ease"; o.style.opacity = 0; setTimeout(() => o.remove(), 950); }); } else D.replaceChildren(g);
     const dt = this.$(".date"), ds = Math.min(this.H * DATE.size, this.W * .045); dt.style.display = L.date === false ? "none" : ""; dt.textContent = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     dt.setAttribute("x", cx); dt.setAttribute("y", Math.max(ds * 1.3, b.y - ds * DATE.gap)); dt.style.fontSize = ds + "px"; dt.style.fill = T[0];
-    const s = new Date(d); s.setDate(d.getDate() - d.getDay()); let A = "", B = ""; for (let i = 0; i < 7; i++) { const q = new Date(s); q.setDate(s.getDate() + i); A += `<i>${"SMTWTFS"[i]}</i>`; B += `<b class="${i === d.getDay() ? "t" : ""}">${q.getDate()}</b>`; } this.$(".week").innerHTML = A + B;
   }
-  tick() { if (this.asleep) return; this.paint(); if (this.scene.kind === "ridgeline" && !(this.look.light && this.look.light !== "auto") && lightAt(this.now()) !== this.light) { this.ready = this.images(); this.paint(true); } }
+  tick() { if (this.asleep) return; this.paint(); this.widgets.tick(); if (this.scene.kind === "ridgeline" && !(this.look.light && this.look.light !== "auto") && lightAt(this.now()) !== this.light) { this.ready = this.images(); this.paint(true); } }
   sleep(on) { this.asleep = on; if (!on) this.tick(); }
 
-  async battery() { try { const b = await navigator.getBattery(); const f = () => this.showBattery(b); ["levelchange", "chargingchange", "dischargingtimechange"].forEach((e) => b.addEventListener(e, f)); f(); } catch { /* no battery: the panel stays hidden */ } }
-  showBattery(b) { this.lastB = b; const el = this.$(".batt"), p = Math.round(b.level * 100); el.hidden = this.look.battery === false; this.$(".batt .n").textContent = p + "%"; const r = this.$(".ring"); r.setAttribute("stroke-dasharray", p + " 100"); r.setAttribute("stroke", !b.charging && p <= 20 ? "#ff9d8a" : "#fff"); this.$(".bolt").style.display = b.charging ? "" : "none";
-    const m = b.dischargingTime / 60; this.$(".batt .s").textContent = b.charging ? (p === 100 ? "Charged" : "Charging") : isFinite(m) && m > 0 ? `${m >= 60 ? Math.floor(m / 60) + " h " : ""}${Math.round(m % 60)} min left` : "On battery"; }
+  async battery() { try { const b = await navigator.getBattery(); const f = () => { this.batt = { level: b.level, charging: b.charging, dischargingTime: b.dischargingTime }; this.widgets.update(); }; ["levelchange", "chargingchange", "dischargingtimechange"].forEach((e) => b.addEventListener(e, f)); f(); } catch { /* no battery: the panel stays hidden */ } }
+  /** Fresh tasks, people, music or notifications. */
+  setData(d) { Object.assign(this.data, d); this.widgets.update(); }
+  widgetAt(x, y) { return [...widgetsOf(this.look)].reverse().find((w) => { const b = boxOf(w, this.W, this.H, this.o.floor || 0); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }); }
 
   /** Pointer position from -1 to 1 on each axis. Frames run only while something is moving. */
   point(x, y) { this.tx = Math.max(-1, Math.min(1, x)); this.ty = Math.max(-1, Math.min(1, y)); this.wake(); }
@@ -116,5 +116,5 @@ export class Screen {
     if (Math.abs(this.tx - this.mx) + Math.abs(this.ty - this.my) > .0008 || Math.abs(this.upTo - this.up) > .0008) this.wake(); else if (this.up > .99) this.onlifted?.(); }
   move() { const p = calm.matches ? 0 : (this.o.movement / 100) * this.H * .019, l = this.up, put = (s, d, n) => { this.$(s).style.transform = `translate3d(${-this.mx * p * d}px,${-this.my * p * d * .6}px,0) scale(${1 + l * n})`; };
     put(".bg", .18, .01); put(".stars", .18, .01); put(".cut", this.scene.kind === "ridgeline" ? .5 : .62, .035); put(".front", 1, .07);
-    const c = this.$(".clock").style, u = this.$(".panels").style; c.transform = `translate3d(${-this.mx * p * .3}px,${-this.my * p * .18 - l * this.H * .32}px,0)`; c.opacity = Math.max(0, 1 - l * 1.25); u.transform = `translate3d(0,${-l * this.H * .5}px,0)`; u.opacity = Math.max(0, 1 - l * 1.7); }
+    const c = this.$(".clock").style, u = this.$(".panels").style; c.transform = `translate3d(${-this.mx * p * .3}px,${-this.my * p * .18 - l * this.H * .32}px,0)`; c.opacity = Math.max(0, 1 - l * 1.25); u.transform = `translate3d(0,${-l * this.H * .5}px,0)`; u.opacity = Math.max(0, 1 - l * 1.7); this.el.style.setProperty("--tilt", `${(this.mx * 40).toFixed(1)}deg`); }
 }
