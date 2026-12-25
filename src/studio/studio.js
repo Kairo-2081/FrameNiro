@@ -1,0 +1,148 @@
+import { Screen, loadFonts, faceMetrics } from "/src/engine/engine.js";
+import { FACES } from "/src/engine/faces.js";
+import { hydrate } from "/src/engine/scenes.js";
+import { tones, mix } from "/src/engine/colour.js";
+import { designs, integral } from "./compose.js";
+import { still } from "./still.js";
+
+const $ = (id) => document.getElementById(id), body = document.body, make = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+const DEMO = new Date(2026, 0, 1, 10, 9); // cards all show the same time, so designs compare fairly
+let st, at = 0, items = [], live = [], work = null, ed = null, ratio = 1.6;
+
+/* ---------- photo worker ---------- */
+const worker = new Worker("worker.js", { type: "module" }), waits = new Map(); let n = 0;
+worker.onmessage = ({ data: { id, ok, error } }) => { const w = waits.get(id); waits.delete(id); error ? w[1](new Error(error)) : w[0](ok); };
+const step = (name, args, transfer) => new Promise((a, b) => { waits.set(++n, [a, b]); worker.postMessage({ id: n, step: name, args }, transfer || []); });
+
+const view = (v) => { $("toast").hidden = true; body.dataset.view = v; $("back").hidden = v === "home" || v === "making"; $("brand").hidden = !$("back").hidden; if (v !== "choose") clear(); for (const m of document.querySelectorAll(".view")) m.inert = m.id !== v; };
+const clear = () => { live.forEach((s) => s.destroy()); live = []; };
+let toastT; function toast(text, ...acts) { const t = $("toast"); t.replaceChildren(document.createTextNode(text), ...acts.map(([label, f]) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { t.hidden = true; f(); }; return b; })); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), acts.length ? 14000 : 6000); }
+
+/* ---------- home: a rail of screens, like the lock screen gallery on a phone ---------- */
+async function home(focus) {
+  st = await niro.state(); items = [...st.scenes.map((s) => hydrate(s)), hydrate("ridgeline", st.ridgeline), { id: "add" }]; if (focus) at = Math.max(0, items.findIndex((i) => i.id === focus)); at = Math.min(at, items.length - 1);
+  $("rail").querySelectorAll(".item").forEach((e) => e.screen?.destroy()); $("rail").replaceChildren(...items.map((it, i) => { const b = make(`<button class="item" role="option" tabindex="-1"></button>`);
+    if (it.id === "add") b.append(make(`<div class="screen plus"><svg viewBox="0 0 92 56" fill="none"><path d="M4 54 34 18l12 14 10-10 32 32z" fill="#211d3b"/><circle cx="58" cy="9" r="6.5" fill="#c93f24"/><circle cx="58" cy="27" r="6.5" fill="#c93f24"/><path d="M46 32l10-10 14 14-9 6z" fill="#211d3b"/></svg><b>Your photo here</b><span>Drop one anywhere in this window</span></div>`)); else { b.append(make(`<div class="screen"></div>`)); b.setAttribute("aria-label", it.name); }
+    b.onclick = () => (i === at ? it.id === "add" && pick() : go(i)); return b; })); view("home"); go(at);
+}
+function go(i) {
+  at = Math.max(0, Math.min(items.length - 1, i)); const R = $("rail"), cw = Math.min(R.clientWidth * .62, (R.clientHeight - 60) * ratio), it = items[at]; R.style.setProperty("--cw", cw + "px");
+  [...R.children].forEach((e, k) => { const d = k - at, far = Math.abs(d); e.style.setProperty("--dx", Math.sign(d) * (far ? cw * (.72 + (far - 1) * .6) : 0) + "px"); e.style.setProperty("--sc", far ? .74 : 1); e.style.setProperty("--op", far > 2 ? 0 : far ? .62 : 1); e.style.zIndex = 9 - far; e.setAttribute("aria-selected", !far);
+    if (far <= 2 && !e.screen && items[k].id !== "add") e.screen = new Screen(e.firstChild, items[k], { still: true, small: k !== at, h24: st.settings.h24 }); });
+  const add = it.id === "add", on = st.settings.current === it.id; $("name").textContent = add ? "Make one of your own" : it.name;
+  $("status").textContent = add ? "Everything happens on this laptop. Your photo is never uploaded." : on ? (st.problem ? "Windows didn't let FrameNiro onto the desktop. It still appears when you're idle." : place()) : it.id === "ridgeline" ? "Built in. The light follows the time of day." : "";
+  $("use").hidden = add || on; $("edit").hidden = add; $("remove").hidden = add || it.id === "ridgeline"; $("add").hidden = !(add || !st.scenes.length); $("add").className = add || on ? "main" : "";
+}
+const place = () => { const s = st.settings, m = `after ${s.idleMinutes} idle minute${s.idleMinutes === 1 ? "" : "s"}`; return s.desktop && s.idle ? `On your desktop, and full screen ${m}.` : s.desktop ? "On your desktop now." : s.idle ? `Appears full screen ${m}.` : "Chosen, but both places are switched off in Settings."; };
+async function use(id) { await niro.settings({ current: id }); await home(id); const sc = items[at]; toast(st.windows ? `${sc.name} is in place.` : `${sc.name} is chosen.`, ["See it full screen", () => niro.idleNow()], ...(st.windows ? [["Match my Windows lock picture", () => match(sc)]] : [])); }
+async function match(sc) { toast("Setting the picture…"); const d = await niro.display(), r = await niro.lockPicture(await still(sc, d.w, d.h)); toast(r.ok ? "Done. Press Win + L to see it. Windows draws its own clock there." : "Windows refused the picture. A work or school policy may control it."); }
+
+/* ---------- a photo becomes six designs ---------- */
+async function pick() { const f = await niro.pick(); if (f) begin(new Blob([f.bytes]), f.name); }
+const SAY = { unreadable: ["That file couldn't be opened as a photo.", "Use a JPG, PNG, WebP or AVIF. iPhone HEIC photos need converting to JPG first."], small: ["That photo is too small to fill a laptop screen.", "Choose one at least 400 pixels on its short side."] };
+const stage = (a, b = "") => { $("stage").textContent = a; $("stageNote").textContent = b; };
+async function begin(file, name = "Photo") {
+  if (body.dataset.view === "making") return; view("making"); $("proof").parentElement.hidden = true; stage("Opening your photo");
+  try {
+    const o = await step("open", { file }); $("proof").src = URL.createObjectURL(o.preview); $("proof").parentElement.hidden = false; stage("Finding the subject", "This takes a few seconds, all on this laptop.");
+    let raw = null; try { raw = await niro.cutout((await step("tensor")).data); } catch (e) { console.error(e); }
+    const m = await step("masks", { raw }); stage("Designing six screens"); work = { name: tidyName(name), has: m.has, failed: !raw }; await choose(m.best);
+  } catch (e) { const s = SAY[e.message] || ["Something went wrong with that photo.", "Try another one."]; stage(...s); if (!SAY[e.message]) console.error(e); setTimeout(() => { home(); toast(s.join(" ")); }, 50); }
+}
+const tidyName = (s) => { const t = s.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(); return !t || /^(img|dsc|pxl|screenshot|whatsapp image|photo)?[\s\d()]*$/i.test(t) || /\d{6}/.test(t) ? "My photo" : t[0].toUpperCase() + t.slice(1, 40); };
+const metrics = () => Object.fromEntries(Object.keys(FACES).map((k) => [k, faceMetrics(k)]));
+function plan(r) { const { maps: m, meta } = r, map = (a) => integral(a, m.w, m.h); return designs({ ...meta, cut: meta.cut, light: map(m.light), busy: map(m.busy), mask: m.mask ? map(m.mask) : null }, r.palette, metrics()); }
+function urls(files, old) { Object.values(old || {}).forEach(URL.revokeObjectURL); return Object.fromEntries(Object.entries(files).map(([k, v]) => [k, URL.createObjectURL(v)])); }
+async function choose(kind) {
+  const r = await step("cut", { kind }); work.r = r; work.kind = r.meta.kind; work.urls = urls(r.files, work.urls); work.designs = plan(r); showChoices();
+}
+function showChoices() {
+  view("choose"); clear(); const deep = work.designs.filter((d) => d.depth).length;
+  $("chooseTitle").textContent = "Six screens from your photo"; $("chooseNote").textContent = work.failed ? "The cutout didn't run, so these use the whole photo." : work.kind === "none" ? "No clear subject here, so the clock sits in front." : deep ? "Pick one. You can change it afterwards." : "The subject fills this photo, so the clock stays in front where you can read it.";
+  $("kinds").replaceChildren(...[["subject", "Subject"], ["skyline", "Skyline"], ["none", "No cutout"]].filter(([k]) => k === "none" || work.has[k]).map(([k, l]) => { const b = make(`<button role="radio" aria-checked="${k === work.kind}">${l}</button>`); b.onclick = async () => { if (k === work.kind) return; $("kinds").inert = true; await choose(k); $("kinds").inert = false; }; return b; }));
+  $("grid").replaceChildren(...work.designs.map((d) => { const b = make(`<button><div class="screen"></div><span>${d.name}</span></button>`); b.onclick = () => openEditor({ scene: draft(d.look), design: d.name }); live.push(new Screen(b.firstChild, draft(d.look), { still: true, small: true, now: DEMO, h24: st.settings.h24})); return b; }));
+}
+const draft = (look) => ({ id: null, kind: "photo", name: work.name, base: "", urls: work.urls, meta: work.r.meta, palette: work.r.palette, look });
+
+/* ---------- editor: drag the clock, drag the photo, pick a face ---------- */
+async function openEditor({ scene, saved }) {
+  ed?.screen.destroy(); ed = { scene, saved, look: structuredClone(scene.look), name: scene.name }; view("editor"); $("canvas").replaceChildren(make(`<i class="guide"></i>`)); ed.screen = new Screen($("canvas"), scene, { still: true, h24: st.settings.h24 }); tools(); tip();
+}
+const tip = () => ($("tip").textContent = "Drag the clock to move it. " + (ed.scene.kind === "ridgeline" ? "" : ed.look.backdrop === "photo" || ed.look.backdrop === "mono" ? "Drag the photo to reframe it, and scroll to zoom." : "Drag beside it to move the subject, and scroll to resize."));
+const change = (p) => { Object.assign(ed.look, p); ed.screen.setLook(p); };
+function tools() {
+  const L = ed.look, S = ed.scene, own = S.kind !== "ridgeline", t = tones(S.palette), T = $("tools"), seg = (label, key, opts, extra) => `<div role="radiogroup" aria-label="${label}" class="${opts.length === 2 ? "inline" : ""}"><span class="lab">${label}</span><div class="opts ${opts.length === 3 ? "three" : ""}">${opts.map(([v, l]) => `<button role="radio" data-k="${key}" data-v="${v}" aria-checked="${String(L[key]) === String(v)}">${l}</button>`).join("")}</div></div>`;
+  const cols = own ? [["#ffffff", mix("#ffffff", t.tint, .6)], [t.pale, t.tint], [t.tint, mix(t.tint, t.mid, .4)], [mix(t.deep, "#000000", .1), mix(t.deep, t.mid, .35)]] : null;
+  T.innerHTML = `${own ? `<input type="text" id="nm" maxlength="40" aria-label="Name" spellcheck="false">` : `<h2>Ridgeline</h2>`}
+    <div role="radiogroup" aria-label="Clock"><span class="lab">Clock</span><div class="faces">${Object.entries(FACES).map(([k, f]) => `<button role="radio" data-k="face" data-v="${k}" aria-checked="${L.face === k}"><b style="font-family:${f.font};font-weight:${f.weight}">10</b>${f.label}</button>`).join("")}</div></div>
+    <div><label for="size">Size</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="${L.size}"></div>
+    ${seg("Layout", "layout", [["line", "One line"], ["stack", "Stacked"]])}
+    ${S.meta.cut ? seg("Depth", "behind", [["true", "Behind"], ["false", "In front"]]) : ""}
+    ${own ? `${seg("Backdrop", "backdrop", [["photo", "Photo"], ["blur", "Soft focus"], ["mono", "Mono"], ...(S.meta.cut && S.meta.kind !== "skyline" ? [["colour", "Colour"]] : [])])}
+    <div role="radiogroup" aria-label="Clock colour"><span class="lab">Clock colour</span><div class="dots">${cols.map(([a, b], i) => `<button role="radio" data-c="${i}" aria-label="${["White", "Pale", "Tinted", "Dark"][i]}" aria-checked="${L.colour === a}" style="background:linear-gradient(${a},${b})"></button>`).join("")}</div></div>` : seg("Light", "light", [["auto", "Time of day"], ["dawn", "Dawn"], ["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]])}
+    <div><span class="lab">Show</span><div class="opts three">${[["date", "Date"], ["week", "Week"], ["battery", "Battery"]].map(([k, l]) => `<button data-t="${k}" aria-pressed="${L[k] !== false}">${l}</button>`).join("")}</div></div>
+    ${own ? `<button id="fix">Fix the cutout</button>` : ""}<div class="foot"><button class="main" id="save">${ed.saved && st.settings.current === S.id ? "Save changes" : "Use this one"}</button>${ed.saved ? "" : `<button id="keep">Save for later</button>`}</div>`;
+  if (own) { $("nm").value = ed.name; $("nm").oninput = (e) => (ed.name = e.target.value); $("fix").onclick = fix; }
+  $("size").oninput = (e) => change({ size: +e.target.value });
+  T.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { let v = b.dataset.v; const k = b.dataset.k; if (k === "behind") v = v === "true"; const p = { [k]: v }; if (k === "face") p.size = L.size * FACES[v].size / FACES[L.face].size; if (k === "backdrop") p.lift = v === "colour" || v === "blur" ? canLift(S.meta) : undefined; if (k === "backdrop" && v !== "photo" && L.colour !== "#ffffff") Object.assign(p, { colour: cols[0][0], colour2: cols[0][1] }); change(p); tools(); tip(); T.querySelector(`[data-k="${k}"][data-v="${b.dataset.v}"]`).focus(); }));
+  T.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { const [a, z] = cols[b.dataset.c]; change({ colour: a, colour2: z }); tools(); }));
+  T.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { change({ [b.dataset.t]: L[b.dataset.t] === false }); b.setAttribute("aria-pressed", L[b.dataset.t] !== false); }));
+  $("save").onclick = () => save(true); if ($("keep")) $("keep").onclick = () => save(false);
+}
+const canLift = (m) => m.cut && m.touch.l < .05 && m.touch.r < .05 && m.touch.t < .02 && m.kind !== "skyline";
+async function save(apply) {
+  document.querySelectorAll("#save,#keep").forEach((b) => (b.disabled = true)); const { scene: S, look, saved } = ed; let id = S.id;
+  if (S.kind === "ridgeline") await niro.look(look); else { const files = !saved || ed.recut ? Object.fromEntries(await Promise.all(Object.entries(work.r.files).map(async ([k, b]) => [k, new Uint8Array(await b.arrayBuffer())]))) : null; id = (await niro.save({ id: saved ? S.id : null, name: ed.name.trim() || "My photo", meta: S.meta, palette: S.palette, look }, files)).id; }
+  ed.screen.destroy(); ed = null; if (apply && st.settings.current !== id) return use(id); await home(id); toast(apply ? "Changes are live." : "Saved.");
+}
+
+const C = $("canvas"); let drag = null;
+C.addEventListener("pointerdown", (e) => { if (!ed || ed.brush) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = ed.screen.clockBox(), pad = 10, on = x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad;
+  if (!on && ed.scene.kind === "ridgeline") return; drag = { on, x: e.clientX, y: e.clientY, L: structuredClone(ed.look), r, p: { ...ed.screen.photo }, moved: false }; C.setPointerCapture(e.pointerId); C.classList.add("drag"); });
+C.addEventListener("pointermove", (e) => { if (!drag) return; const { L, r, p } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, G = C.querySelector(".guide"), cl = (v) => Math.max(0, Math.min(1, v));
+  if (drag.on) { const b = ed.screen.clockBox(), hw = b.w / r.width / 2, hh = b.h / r.height / 2, lim = (v, h) => (h >= .5 ? .5 : Math.max(h * .8, Math.min(1 - h * .8, v))); let x = lim(L.x + dx / r.width, hw); const snap = Math.abs(x - .5) < .012; if (snap) x = .5; G.classList.toggle("on", snap); change({ x, y: lim(L.y + dy / r.height, hh) }); }
+  else if (ed.look.backdrop === "photo" || ed.look.backdrop === "mono" || ed.look.lift === false) change({ photo: { ...L.photo, x: cl((L.photo.x ?? .5) - dx / p.w), y: cl((L.photo.y ?? .5) - dy / p.h) } }); else change({ photo: { ...L.photo, sx: cl((L.photo.sx ?? .5) + dx / r.width) } }); });
+for (const t of ["pointerup", "pointercancel"]) C.addEventListener(t, () => { drag = null; C.classList.remove("drag"); C.querySelector(".guide")?.classList.remove("on"); });
+C.addEventListener("wheel", (e) => { if (!ed || ed.brush || ed.scene.kind === "ridgeline") return; e.preventDefault(); const free = ed.look.backdrop === "colour" || ed.look.backdrop === "blur", z = Math.max(free ? .5 : 1, Math.min(3, (ed.look.photo.zoom || 1) * Math.exp(-e.deltaY * .0012))); change({ photo: { ...ed.look.photo, zoom: z } }); }, { passive: false });
+
+/* ---------- cutout brush ---------- */
+async function fix() {
+  const b = $("fix"); b.disabled = true; b.textContent = "Opening the cutout"; const S = ed.scene;
+  if (ed.saved && !ed.recut) { const get = async (f) => (await fetch(`${S.base}/${f}`)).blob(); if (S.meta.cut) await step("reopen", { photo: await get("photo.jpg"), cut: await get("cut.webp"), kind: S.meta.kind }); else { await step("open", { file: await get("photo.jpg") }); await step("cut", { kind: "none" }); } }
+  const { bitmap } = await step("maskImage"), mask = make("<canvas>"), over = make(`<canvas class="brush"></canvas>`), ring = make(`<i class="tipring"></i>`); mask.width = over.width = bitmap.width; mask.height = over.height = bitmap.height; const g = mask.getContext("2d"), o = over.getContext("2d"); g.drawImage(bitmap, 0, 0);
+  const keep = ed.screen; keep.el.style.visibility = "hidden"; const W = C.clientWidth, H = C.clientHeight, m = S.meta, k = Math.min(W / m.w, H / m.h), w = m.w * k, h = m.h * k; over.style.cssText = `left:${(W - w) / 2}px;top:${(H - h) / 2}px;width:${w}px;height:${h}px`;
+  const photo = new Image(); photo.src = S.urls ? S.urls["photo.jpg"] : `${S.base}/photo.jpg`; await photo.decode(); C.append(over, ring); ed.brush = { size: 34, add: true }; const undo = [];
+  const paint = () => { const { width: a, height: c } = over; o.globalCompositeOperation = "source-over"; o.clearRect(0, 0, a, c); o.drawImage(mask, 0, 0); o.globalCompositeOperation = "source-out"; o.fillStyle = "rgba(33,29,59,.78)"; o.fillRect(0, 0, a, c); o.globalCompositeOperation = "destination-over"; o.drawImage(photo, 0, 0, a, c); };
+  paint(); let last = null; const pt = (e) => { const r = over.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * over.width, ((e.clientY - r.top) / r.height) * over.height]; };
+  const stroke = (a, z) => { g.globalCompositeOperation = ed.brush.add ? "source-over" : "destination-out"; g.strokeStyle = "#000"; g.lineCap = "round"; g.lineWidth = ed.brush.size / k * (over.width / m.w); g.filter = `blur(${over.width / 900}px)`; g.beginPath(); g.moveTo(...a); g.lineTo(z[0] + .01, z[1]); g.stroke(); g.filter = "none"; paint(); };
+  over.onpointerdown = (e) => { undo.push(g.getImageData(0, 0, mask.width, mask.height)); if (undo.length > 12) undo.shift(); over.setPointerCapture(e.pointerId); last = pt(e); stroke(last, last); }; over.onpointerup = over.onpointercancel = () => (last = null);
+  const follow = (e) => { const r = C.getBoundingClientRect(); ring.style.cssText = `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px;width:${ed.brush.size}px;height:${ed.brush.size}px`; }; over.onpointermove = (e) => { follow(e); if (last) { const p = pt(e); stroke(last, p); last = p; } };
+  $("tip").textContent = "Dark areas stay behind the clock. Bright areas stand in front of it."; const T = $("tools"); T.innerHTML = `<h2>Fix the cutout</h2><div role="radiogroup" aria-label="Brush"><div class="opts"><button role="radio" id="ba" aria-checked="true">Add</button><button role="radio" id="be" aria-checked="false">Erase</button></div></div><div><label for="bs">Brush size</label><input type="range" id="bs" min="6" max="140" value="34"></div><button id="un">Undo</button><div class="foot"><button class="main" id="bd">Done</button><button id="bc">Cancel</button></div>`;
+  const mode = (a) => { ed.brush.add = a; $("ba").setAttribute("aria-checked", a); $("be").setAttribute("aria-checked", !a); }; $("ba").onclick = () => mode(true); $("be").onclick = () => mode(false); $("bs").oninput = (e) => (ed.brush.size = +e.target.value); $("un").onclick = () => { const u = undo.pop(); if (u) { g.putImageData(u, 0, 0); paint(); } };
+  const close = () => { over.remove(); ring.remove(); ed.brush = null; keep.el.style.visibility = ""; tools(); tip(); }; $("bc").onclick = close;
+  $("bd").onclick = async () => { $("bd").disabled = true; $("bd").textContent = "Cutting"; const bmp = await createImageBitmap(mask), r = await step("touchUp", { bitmap: bmp }, [bmp]); work = { ...(work || {}), r, kind: r.meta.kind, name: ed.name, has: work?.has || {}, urls: urls(r.files, ed.recut || !ed.saved ? work?.urls : null) }; ed.recut = true; const L = ed.look; if (r.meta.cut) L.behind = true; close(); ed.scene = { ...S, meta: r.meta, palette: r.palette, urls: work.urls, look: L }; ed.screen.setScene(ed.scene); tools(); };
+}
+
+/* ---------- settings ---------- */
+function settings() {
+  const s = st.settings, d = $("settings"), sw = (k, l, note = "") => `<div class="line"><label for="s-${k}">${l}${note && `<small>${note}</small>`}</label><input class="sw" type="checkbox" role="switch" id="s-${k}" ${s[k] ? "checked" : ""}></div>`;
+  d.innerHTML = `<h2>Settings</h2>${sw("desktop", "On my desktop", "Behind your icons, in place of the wallpaper.")}${sw("idle", "When the laptop is idle", "Fills the screen until you swipe up. It waits while a video, call or game is open.")}
+    <div class="line"><label for="s-idleMinutes">Idle for</label><select id="s-idleMinutes">${[1, 2, 3, 5, 10, 15, 30].map((m) => `<option value="${m}" ${m === s.idleMinutes ? "selected" : ""}>${m} minute${m > 1 ? "s" : ""}</option>`).join("")}</select></div>
+    ${sw("lockAfter", "Ask for my Windows PIN after the swipe", "FrameNiro isn't a lock. With this on, Windows locks as the idle screen closes.")}${sw("h24", "24-hour clock")}
+    <div class="line"><label for="s-movement">Depth movement</label><input type="range" id="s-movement" min="0" max="100" value="${s.movement}"></div>${sw("calmOnBattery", "Hold still on battery", "Stops desktop movement when unplugged.")}${sw("startWithWindows", "Start with Windows")}
+    ${st.windows ? `<div class="line"><label>Windows lock picture<small>Uses your current screen without its clock, because Windows draws its own.</small></label><button id="s-match" ${s.current ? "" : "disabled"}>Match</button></div>` : ""}<div class="acts"><button class="main" id="s-done">Done</button></div>`;
+  d.querySelectorAll(".sw").forEach((i) => (i.onchange = async () => { st.settings = await niro.settings({ [i.id.slice(2)]: i.checked }); })); $("s-idleMinutes").onchange = async (e) => { st.settings = await niro.settings({ idleMinutes: +e.target.value }); }; $("s-movement").onchange = async (e) => { st.settings = await niro.settings({ movement: +e.target.value }); };
+  if ($("s-match")) $("s-match").onclick = () => { d.close(); match(items.find((i) => i.id === st.settings.current)); }; $("s-done").onclick = () => d.close(); d.onclose = () => body.dataset.view === "home" && home(); d.showModal();
+}
+
+/* ---------- wiring ---------- */
+$("use").onclick = () => use(items[at].id); $("add").onclick = pick; $("openSettings").onclick = settings;
+$("edit").onclick = () => openEditor({ scene: items[at], saved: items[at].kind === "photo" }); $("remove").onclick = async () => { const it = items[at], b = $("remove"); if (b.dataset.sure !== it.id) { b.dataset.sure = it.id; b.textContent = "Delete for good?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 4000); return; } b.dataset.sure = ""; b.textContent = "Delete"; await niro.remove(it.id); home(); };
+$("back").onclick = () => { if (body.dataset.view === "editor" && ed && !ed.saved && ed.scene.kind === "photo") { ed.screen.destroy(); const L = ed.recut; ed = null; if (L) { work.designs = plan(work.r); } return showChoices(); } ed?.screen.destroy(); ed = null; home(); };
+$("rail").addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); }); let wheelT = 0; $("rail").addEventListener("wheel", (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) < 12 || Date.now() - wheelT < 320) return; wheelT = Date.now(); go(at + Math.sign(d)); });
+let depth = 0; const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+addEventListener("dragenter", (e) => { if (files(e)) { depth++; body.classList.add("dragover"); } }); addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; body.classList.remove("dragover"); } }); addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => { e.preventDefault(); depth = 0; body.classList.remove("dragover"); const f = e.dataTransfer.files[0]; if (f && !ed?.brush) { ed?.screen.destroy(); ed = null; begin(f, f.name); } });
+addEventListener("resize", () => body.dataset.view === "home" && go(at)); niro.onState(async () => { st = await niro.state(); if (body.dataset.view === "home" && !$("settings").open) go(at); });
+
+(async () => { await loadFonts(); const d = await niro.display(); ratio = Math.max(1.3, Math.min(2.4, d.w / d.h)); document.documentElement.style.setProperty("--ratio", ratio); st = await niro.state(); await home(st.settings.current || "ridgeline"); body.dataset.ready = "1"; window.begin = begin; })();
