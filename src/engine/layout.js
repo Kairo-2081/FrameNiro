@@ -1,0 +1,37 @@
+// Widget kinds, their sizes, and where they sit. Sizes are cells of a grid that scales with the screen.
+// `x` and `y` are the widget's centre on a nominal 160 × 100 unit screen, measured from the middle,
+// so gaps between neighbours stay the same on every screen shape.
+export const CELL = 11.4, GAP = 1.5, PITCH = CELL + GAP;
+export const span = (n) => n * CELL + (n - 1) * GAP;
+export const KINDS = {
+  photos:   { label: "Photos",        sizes: [[2, 2], [3, 2], [4, 3]] },
+  clock:    { label: "Clock",         sizes: [[2, 2], [2, 1]] },
+  music:    { label: "Music",         sizes: [[4, 1], [3, 2]] },
+  tasks:    { label: "Tasks",         sizes: [[3, 2], [3, 3]] },
+  contacts: { label: "Contacts",      sizes: [[3, 1], [4, 1]] },
+  notes:    { label: "Notifications", sizes: [[3, 2], [3, 3]] },
+  week:     { label: "Week",          sizes: [[3, 1]] },
+  battery:  { label: "Battery",       sizes: [[2, 1]] },
+};
+export const sizeOf = (w) => KINDS[w.kind].sizes[Math.min(w.size || 0, KINDS[w.kind].sizes.length - 1)];
+export const unit = (W, H) => Math.min(H, W * .62) / 100;
+export const toPx = (x, y, W, H) => { const u = unit(W, H); return [W / 2 + (x - .5) * 160 * u, H / 2 + (y - .5) * 100 * u]; };
+export const fromPx = (px, py, W, H) => { const u = unit(W, H); return { x: .5 + (px - W / 2) / (160 * u), y: .5 + (py - H / 2) / (100 * u) }; };
+export function boxOf(w, W, H, floor = 0) {
+  const u = unit(W, H), [px, py] = toPx(w.x, w.y, W, H), [c, r] = sizeOf(w), bw = span(c) * u, bh = span(r) * u, m = 1.6 * u, cl = (v, a, b) => (b < a ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
+  return { x: cl(px - bw / 2, m, W - bw - m), y: cl(py - bh / 2, m, H - bh - m - floor), w: bw, h: bh };
+}
+/** Designs made before widgets existed had only a week and a battery panel, on or off. */
+export function widgetsOf(look) {
+  if (look.widgets) return look.widgets; const week = look.week !== false, batt = look.battery !== false, list = [];
+  if (week) list.push({ id: "week", kind: "week", size: 0, x: batt ? .5 - PITCH / 160 : .5, y: .828 }); if (batt) list.push({ id: "battery", kind: "battery", size: 0, x: week ? .5 + (PITCH * 1.5) / 160 : .5, y: .828 }); return list;
+}
+/** Snaps a centre, in pixels, to half-cells measured from the middle of the screen, so neighbours line up with even gaps. */
+export function snap(px, py, W, H) { const p = (PITCH / 2) * unit(W, H), [cx, cy] = toPx(.5, .828, W, H); return fromPx(cx + Math.round((px - cx) / p) * p, cy + Math.round((py - cy) / p) * p, W, H); }
+const hit = (a, b, g) => a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
+/** The free spot nearest the bottom centre that touches neither the clock nor another widget. */
+export function freeSpot(kind, size, list, clock, W, H) {
+  const p = (PITCH / 2) * unit(W, H), g = unit(W, H) * 1.2, low = toPx(.5, .828, W, H)[1], taken = [...list.map((w) => boxOf(w, W, H)), ...(clock ? [clock] : [])]; let best = null;
+  for (let j = -16; j <= 2; j++) for (let i = -14; i <= 14; i++) { const cx = W / 2 + i * p, cy = low + j * p, w = { kind, size, ...fromPx(cx, cy, W, H) }, b = boxOf(w, W, H); if (Math.abs(b.x + b.w / 2 - cx) > 1 || Math.abs(b.y + b.h / 2 - cy) > 1 || taken.some((t) => hit(b, t, g))) continue; const d = Math.abs(j) * 1.25 + Math.abs(i); if (!best || d < best.d) best = { d, x: w.x, y: w.y }; }
+  return best && { x: best.x, y: best.y };
+}
