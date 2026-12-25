@@ -1,0 +1,39 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/cache@v4
+        with: { path: model, key: "model-${{ hashFiles('scripts/get-model.mjs') }}" }
+      - run: npm ci
+      - run: npm run model
+      - run: npm test
+      - run: npm run test:app
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: { name: screenshots, path: test-results/shots }
+      - run: npm run build
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - name: Start the installed app once
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/FrameNiro-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList "/S" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\FrameNiro\FrameNiro.exe"
+          if (!(Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter FrameNiro.exe | Select-Object -First 1).FullName }
+          $p = Start-Process $exe -PassThru; Start-Sleep 12
+          if ($p.HasExited) { throw "The installed app closed by itself (code $($p.ExitCode))" }
+          "Installed app is running. Installer: {0:N0} MB" -f ($setup.Length / 1MB)
+          Stop-Process -Name FrameNiro -Force
+      - uses: actions/upload-artifact@v6
+        with: { name: FrameNiro-Setup, path: dist/FrameNiro-Setup-*.exe }

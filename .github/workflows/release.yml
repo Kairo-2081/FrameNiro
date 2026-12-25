@@ -1,0 +1,19 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run model
+      - run: npm test
+      - run: npm run build
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/FrameNiro-Setup-*.exe).FullName --title "FrameNiro $env:GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }
