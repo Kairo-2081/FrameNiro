@@ -1,0 +1,34 @@
+# How a photo becomes a design
+
+## 1. Cutting out
+
+Two methods run on every photo, and the app picks one. The person can switch between them.
+
+| Method | Good at | How it works |
+| --- | --- | --- |
+| **Subject** | People, pets, objects | The IS-Net model marks the subject at 1024 × 1024. It runs in its own process, which closes after 30 seconds without work and frees its memory. |
+| **Skyline** | Buildings, mountains | The sky is grown from the top edge by colour. It must be pale or blue, so walls and forests aren't mistaken for it. |
+
+Subject wins when the model is sure of itself. Skyline wins when the model is unsure, or when something beside the subject reaches just as high into the sky.
+
+The rough mask is then snapped to the photo's edges, the old background's colour is removed from soft edges such as hair, and the hole behind the subject is filled. Without that filling, depth movement would show a double edge.
+
+## 2. Placing the clock
+
+For each design the app tries thousands of clock positions, sizes and crops, and scores them. Depth is used only if:
+
+- no digit is more than 42% hidden
+- the two most hidden digits add up to 50% or less
+- the date line stays clear
+
+If nothing passes, the clock goes in front, where it covers the least of the subject.
+
+## 3. Colour
+
+Five colours come from the photo, with small vivid areas given extra weight. White is the default for the clock. On very bright photos it switches to a deep shade of the photo's own colour.
+
+## 4. On Windows
+
+The desktop version is a window placed between the wallpaper and the icons. Windows 11 24H2 changed how those layers are arranged, so both arrangements are handled. If Explorer restarts, the window is placed again.
+
+The idle version waits while a full-screen app, video or call is keeping the display on.
