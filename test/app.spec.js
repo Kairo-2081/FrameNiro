@@ -10,7 +10,8 @@ const addPhoto = async (name) => { const b = readFileSync(join(root, "test/photo
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => { mkdirSync(shots, { recursive: true }); data = mkdtempSync(join(tmpdir(), "frameniro-")); const env = { ...process.env, FRAMENIRO_DATA: data }; delete env.NODE_OPTIONS;
-  app = await electron.launch({ args: [...(win ? [] : ["--no-sandbox"]), root], env }); page = await app.firstWindow(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !m.text().includes("example.com") && errors.push(m.text())); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 }); });
+  app = await electron.launch({ args: [...(win ? [] : ["--no-sandbox"]), root], env }); page = await app.firstWindow(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !m.text().includes("example.com") && errors.push(m.text())); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 });
+  await page.evaluate(() => niro.settings({ idle: false })); }); // nobody touches a test machine, so the idle screen would cover the desktop being checked
 test.afterAll(async () => { await app.close(); rmSync(data, { recursive: true, force: true }); });
 
 test("opens on the built-in screen", async () => { await expect(page.locator("#name")).toHaveText("Ridgeline"); await page.waitForTimeout(900); await page.screenshot({ path: join(shots, "home.png") }); });
@@ -21,7 +22,7 @@ test("a landscape uses its skyline", async () => { await page.locator("#back").c
 test("the clock can be moved, restyled and saved", async () => {
   await page.locator("#grid button").first().click(); await expect(page.locator("#editor")).toBeVisible(); await page.waitForTimeout(700);
   const at = () => page.evaluate(() => { const r = document.querySelector("#canvas .digits").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), a = await at(); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(a[0] + 90, a[1] + 10, { steps: 6 }); await page.mouse.up(); expect((await at())[0] - a[0]).toBeGreaterThan(60);
-  await page.getByRole("radio", { name: "Serif" }).click(); await page.locator("#nm").fill("Launch night"); await page.screenshot({ path: join(shots, "editor.png") }); await page.locator("#save").click(); await expect(page.locator("#home")).toBeVisible(); await expect(page.locator("#name")).toHaveText("Launch night"); await expect(page.locator("#status")).toContainText(win ? "desktop" : "On your desktop"); await page.waitForTimeout(900); await page.screenshot({ path: join(shots, "home-saved.png") });
+  await page.getByRole("radio", { name: "Serif" }).click(); await page.locator("#nm").fill("Launch night"); await page.screenshot({ path: join(shots, "editor.png") }); await page.locator("#save").click(); await expect(page.locator("#home")).toBeVisible(); await expect(page.locator("#name")).toHaveText("Launch night"); await expect(page.locator("#status")).toContainText("desktop"); await page.waitForTimeout(900); await page.screenshot({ path: join(shots, "home-saved.png") });
 });
 test("the cutout can be corrected on a saved screen", async () => {
   await page.locator("#edit").click(); await page.locator("#fix").click(); const c = page.locator("canvas.brush"); await expect(c).toBeVisible({ timeout: 20000 }); const b = await c.boundingBox(); await page.mouse.move(b.x + b.width * .7, b.y + b.height * .3); await page.mouse.down(); await page.mouse.move(b.x + b.width * .8, b.y + b.height * .3, { steps: 5 }); await page.mouse.up(); await page.screenshot({ path: join(shots, "brush.png") });
@@ -34,7 +35,7 @@ test("the idle screen covers the display and a swipe up closes it", async () => 
   await w.mouse.move(x, y); await w.mouse.down(); await w.mouse.move(x, y * .3, { steps: 8 }); await w.mouse.up(); await expect.poll(() => w.isClosed(), { timeout: 5000 }).toBe(true);
 });
 test("Windows shows the screen behind the desktop icons", async () => {
-  test.skip(!win, "Windows only"); const w = await windowWith("mode=desktop"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); expect((await page.evaluate(() => niro.state())).problem).toBeNull();
+  test.skip(!win, "Windows only"); const w = await windowWith("mode=desktop"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); expect((await page.evaluate(() => niro.state())).problem).toBeNull(); expect(app.windows().some((x) => x.url().includes("mode=idle"))).toBe(false);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes("studio")).minimize()); await page.waitForTimeout(3000);
   execFileSync("powershell", ["-NoProfile", "-Command", `(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save('${join(shots, "windows-desktop.png")}')`]);
   // what a person would see on the desktop has to match what the design draws; icons and the taskbar explain small differences
