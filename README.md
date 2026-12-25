@@ -1,0 +1,84 @@
+<div align="center">
+
+<img src="./assets/icon/icon.svg" alt="FrameNiro" width="88" />
+
+# FrameNiro
+
+**Any photo, made into a screen worth waking up to.**
+
+A Windows app that turns a photo into a phone-style lock screen design,
+with the clock standing behind the subject.
+
+[![CI](https://github.com/Kairo-2081/FrameNiro/actions/workflows/ci.yml/badge.svg)](https://github.com/Kairo-2081/FrameNiro/actions/workflows/ci.yml)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-3a3480)
+![Electron](https://img.shields.io/badge/Electron-45-47848f?logo=electron&logoColor=white)
+![Runs offline](https://img.shields.io/badge/photos-never%20leave%20the%20laptop-9a68ac)
+
+<img src="./.github/assets/home.jpg" alt="FrameNiro's home screen showing Ridgeline, the built-in mountain, at dusk, with the summit in front of the clock" width="900" />
+
+</div>
+
+## What it does
+
+1. **Drop in a photo.** The app finds the person, pet, object or skyline and cuts it out.
+2. **Pick one of six designs** made from that photo's shape and colours.
+3. **Adjust it.** Drag the clock, reframe the photo, change the face or fix the cutout with a brush.
+4. **Use it.** It sits behind your desktop icons, and fills the screen when the laptop is idle until you swipe up.
+
+<img src="./.github/assets/designs.jpg" alt="Six designs made from one photo of a rocket at night" width="900" />
+
+<img src="./.github/assets/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls" width="900" />
+
+## What it isn't
+
+**FrameNiro doesn't replace the Windows lock screen.** Windows doesn't let apps draw there. Two things bring them together:
+
+- **Match my Windows lock picture** sets your design, without its clock, as the lock screen's picture.
+- **Ask for my Windows PIN after the swipe** locks Windows as the idle screen closes. It's off by default, and without it the idle screen gives no protection.
+
+## Privacy
+
+Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos are saved only in the app's data folder.
+
+## Limits
+
+- **Cutouts aren't perfect.** On 20 varied test photos, 15 gave a clean cutout, one was partly wrong, one was filled by its subject, and three had no usable cutout. Those last three still get six designs, with the clock in front.
+- iPhone HEIC photos need converting to JPG first.
+- The installer isn't code-signed yet, so Windows SmartScreen warns on first run.
+
+## Run it from the code
+
+You need [Node.js 22](https://nodejs.org) or later. In PowerShell:
+
+```powershell
+git clone https://github.com/Kairo-2081/FrameNiro.git
+cd FrameNiro
+npm install
+npm run model
+npm start
+```
+
+`npm run model` downloads the cutout model once (171 MB), checks it and halves its size.
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Tests the cutout maths, layout rules and settings |
+| `npm run test:app` | Drives the real app from photo to idle screen |
+| `npm run build` | Makes the Windows installer in `dist` |
+
+To publish a release, push a tag such as `v1.0.0`. GitHub builds the installer and attaches it.
+
+## How it's built
+
+| Folder | Job |
+| --- | --- |
+| `src/engine` | Draws a design at any size. The editor, desktop and idle screen all use it. |
+| `src/studio` | The app window, the photo worker and the designer that places the clock |
+| `src/player` | The page shown on the desktop and when idle |
+| `src/main` | Windows itself: desktop layer, idle timing, tray, storage and the cutout process |
+
+[How a photo becomes a design](./docs/how-it-works.md) explains the cutout and layout rules.
+
+## Rights
+
+Copyright © 2026 Raian Rashid Mayel. All rights reserved. Parts made by others keep their own licences, listed in [THIRD-PARTY.md](./THIRD-PARTY.md).
