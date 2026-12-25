@@ -7,6 +7,8 @@ import * as win32 from "./win32.js";
 const preload = join(import.meta.dirname, "..", "preload.cjs"), URL_ = "frameniro://app/src/player/index.html";
 const make = (display, mode, extra) => { const w = new BrowserWindow({ ...display.bounds, frame: false, show: false, skipTaskbar: true, resizable: false, movable: false, minimizable: false, maximizable: false, hasShadow: false, thickFrame: false, roundedCorners: false, backgroundColor: "#17142b", title: "FrameNiro", ...extra, webPreferences: { preload, backgroundThrottling: false, spellcheck: false } }); w.setMenu(null); w.loadURL(`${URL_}?mode=${mode}`); return w; };
 
+let tappable = false; // whether any widget on the desktop has buttons
+export const setTappable = (v) => (tappable = v);
 let wall = [], cursor, watch, last = {}, asleep = false, problem = null;
 export const desktopProblem = () => problem;
 export function showDesktop() {
@@ -15,7 +17,7 @@ export function showDesktop() {
     const w = make(display, "desktop", { focusable: false }), item = { w, display, layer: null }; wall.push(item);
     w.once("ready-to-show", () => { if (w.isDestroyed()) return; try { item.layer = win32.placeBehindIcons(w, display); if (process.platform === "win32" && !item.layer) throw new Error("Explorer gave no desktop layer"); } catch (e) { problem = e.message; w.destroy(); return; } if (process.platform !== "win32") return; w.webContents.send("floor", Math.max(0, display.bounds.y + display.bounds.height - display.workArea.y - display.workArea.height)); });
   }
-  cursor = setInterval(() => { if (asleep) return; const p = screen.getCursorScreenPoint(); if (p.x === last.x && p.y === last.y) return; last = p; if (settings().calmOnBattery && powerMonitor.isOnBatteryPower()) return; for (const { w, display: { bounds: b } } of wall) if (!w.isDestroyed()) w.webContents.send("point", ((p.x - b.x) / b.width) * 2 - 1, ((p.y - b.y) / b.height) * 2 - 1); }, 33);
+  cursor = setInterval(() => { if (asleep) return; const p = screen.getCursorScreenPoint(); if (tappable && win32.desktopClick()) for (const { w, display: { bounds: b } } of wall) if (!w.isDestroyed() && p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height) w.webContents.send("tap", (p.x - b.x) / b.width, (p.y - b.y) / b.height); if (p.x === last.x && p.y === last.y) return; last = p; if (settings().calmOnBattery && powerMonitor.isOnBatteryPower()) return; for (const { w, display: { bounds: b } } of wall) if (!w.isDestroyed()) w.webContents.send("point", ((p.x - b.x) / b.width) * 2 - 1, ((p.y - b.y) / b.height) * 2 - 1); }, 33);
   watch = setInterval(() => { nap(win32.fullscreenApp()); if (wall.some((i) => i.layer && !win32.layerAlive(i.layer))) showDesktop(); }, 3000); // Explorer restarted
 }
 export function hideDesktop(repaint = true) { clearInterval(cursor); clearInterval(watch); const had = wall.length; for (const { w } of wall) if (!w.isDestroyed()) w.destroy(); wall = []; if (had && repaint) win32.repaintDesktop(); }
@@ -33,3 +35,4 @@ export function liftIdle(v, from) { for (const w of idle) if (!w.isDestroyed() &
 export function endIdle() { if (leaving) return; leaving = true; if (idle.length && settings().lockAfter) win32.lockWindows(); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; }
 export function idleDue() { const s = settings(); return s.idle && s.current && !idle.length && !asleep && powerMonitor.getSystemIdleTime() >= s.idleMinutes * 60 && !win32.fullscreenApp() && !win32.displayWanted(); }
 export function refresh() { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("state"); }
+export function feed(d) { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("feed", d); }

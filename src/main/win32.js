@@ -13,6 +13,7 @@ function win() {
     getLong: u.func("intptr __stdcall GetWindowLongPtrW(intptr, int)"), setLong: u.func("intptr __stdcall SetWindowLongPtrW(intptr, int, intptr)"),
     pos: u.func("bool __stdcall SetWindowPos(intptr, intptr, int, int, int, int, uint)"), map: u.func("int __stdcall MapWindowPoints(intptr, intptr, _Inout_ POINT*, uint)"),
     alive: u.func("bool __stdcall IsWindow(intptr)"), layered: u.func("bool __stdcall SetLayeredWindowAttributes(intptr, uint, uint8, uint)"),
+    key: u.func("short __stdcall GetAsyncKeyState(int)"), at: u.func("intptr __stdcall WindowFromPoint(POINT)"), cls: u.func("int __stdcall GetClassNameW(intptr, _Out_ uint16*, int)"),
     lock: u.func("bool __stdcall LockWorkStation()"), spi: u.func("bool __stdcall SystemParametersInfoW(uint, uint, str16, uint)"),
     state: sh.func("long __stdcall SHQueryUserNotificationState(_Out_ int*)"), power: po.func("long __stdcall CallNtPowerInformation(int, void*, ulong, _Out_ uint32*, ulong)"),
   });
@@ -43,6 +44,9 @@ export function placeBehindIcons(browserWindow, display) {
 export const layerAlive = (layer) => !onWindows || (!!layer && win().alive(layer.parent) && (!layer.icons || win().alive(layer.icons)));
 /** Redraws the person's own wallpaper after our windows have gone. */
 export const repaintDesktop = () => win()?.spi(0x14, 0, null, 0);
+/** True once for each left click that lands on the desktop itself, not on a window over it. */
+let held = false;
+export function desktopClick() { const w = win(); if (!w) return false; const s = w.key(1), down = (s & 0x8000) !== 0, fresh = (down || (s & 1) !== 0) && !held; held = down; if (!fresh) return false; const p = screen.dipToScreenPoint(screen.getCursorScreenPoint()), h = w.at(p), b = new Uint16Array(64), n = w.cls(h, b, 64); return ["SysListView32", "SHELLDLL_DefView", "WorkerW", "Progman"].includes(String.fromCharCode(...b.slice(0, n))); }
 export const lockWindows = () => win()?.lock();
 /** True while a game, video or presentation fills the screen. */
 export function fullscreenApp() { const w = win(); if (!w) return false; const out = [0]; return w.state(out) === 0 && [2, 3, 4].includes(out[0]); }

@@ -1,9 +1,11 @@
-import { app, BrowserWindow, ipcMain, protocol, session, Tray, Menu, nativeImage, screen, powerMonitor, utilityProcess, dialog, Notification } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, session, Tray, Menu, nativeImage, screen, powerMonitor, utilityProcess, dialog, Notification, shell } from "electron";
 import { join, extname, normalize } from "node:path";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import * as store from "./store.js";
 import * as screens from "./screens.js";
+import * as feeds from "./feeds.js";
+import { contactLink } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
@@ -17,8 +19,8 @@ app.setAppUserModelId("com.kairo.frameniro");
 let studio, tray, quitting = false, worker, workerTimer;
 
 async function serve(req) {
-  const path = normalize(decodeURIComponent(new URL(req.url).pathname)).replaceAll("\\", "/"), m = path.match(/^\/scenes\/([^/]+)\/([^/]+)$/);
-  const file = m ? store.sceneFile(m[1], m[2]) : /^\/(src\/(studio|player|engine)|assets)\//.test(path) && !path.includes("..") ? join(ROOT, path) : null;
+  const path = normalize(decodeURIComponent(new URL(req.url).pathname)).replaceAll("\\", "/"), m = path.match(/^\/scenes\/([^/]+)\/([^/]+)$/), g = path.match(/^\/gallery\/([^/]+)\.jpg$/);
+  const file = g ? store.galleryFile(g[1]) : m ? store.sceneFile(m[1], m[2]) : /^\/(src\/(studio|player|engine)|assets)\//.test(path) && !path.includes("..") ? join(ROOT, path) : null;
   if (!file) return new Response(null, { status: 404 });
   try { return new Response(await readFile(file), { headers: { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": m ? "no-cache" : "max-age=3600",
     "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'" } }); } catch { return new Response(null, { status: 404 }); }
@@ -38,8 +40,14 @@ function cutout(tensor) {
     const got = (m) => (m.error ? end(no, new Error(m.error)) : end(ok, m.mask)), gone = () => { worker = null; end(no, new Error("The cutout stopped unexpectedly.")); }; w.on("message", got); w.on("exit", gone); w.postMessage({ model: MODEL, tensor }); });
 }
 
-const state = () => ({ settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion() });
-const tell = () => { if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
+const state = () => ({ board: store.board(), feeds: feeds.latest(),  settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion() });
+/** Starts only the readers that a visible widget, or the one being edited, needs. */
+let editing = [];
+function needs() {
+  const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || s.idle) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
+  feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); screens.setTappable(shown.some((k) => ["photos", "music", "tasks", "contacts"].includes(k)));
+}
+const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
 
@@ -50,7 +58,7 @@ function menu() {
 }
 
 app.on("second-instance", openStudio);
-app.on("before-quit", () => { quitting = true; screens.hideDesktop(); });
+app.on("before-quit", () => { quitting = true; feeds.stop(); screens.hideDesktop(); });
 app.on("window-all-closed", () => { if (!store.settings().current || !tray) app.quit(); });
 app.on("web-contents-created", (_e, c) => { c.setWindowOpenHandler(() => ({ action: "deny" })); c.on("will-navigate", (e, url) => { if (!url.startsWith("frameniro://app/")) e.preventDefault(); }); });
 
@@ -68,6 +76,15 @@ app.whenReady().then(() => {
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });
   on("look", (look) => { store.ridgelineLook(look); tell(); });
   on("remove", (id) => { store.removeScene(id); if (!store.settings().current) screens.showDesktop(); tell(); });
+  on("board", (b) => { const r = store.board(b); tell(); return r; });
+  on("task", (id) => { const b = store.board(); store.board({ ...b, tasks: b.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }); tell(); });
+  on("media", (cmd) => feeds.send(cmd));
+  on("contact", (id) => { const url = contactLink(store.board().contacts.find((c) => c.id === id)); if (url) shell.openExternal(url); return !!url; });
+  on("photo", (bytes) => store.addPhoto(bytes));
+  on("photos", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose photos", properties: ["openFile", "multiSelections"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp"] }] }); return r.canceled ? [] : Promise.all(r.filePaths.slice(0, 30).map((f) => readFile(f))); });
+  on("editing", (kinds) => { editing = Array.isArray(kinds) ? kinds : []; needs(); });
+  on("allow-notes", () => { shell.openExternal("ms-settings:privacy-notifications"); });
+  on("retry-feeds", () => feeds.again());
   on("lock-picture", (bytes) => setLockPicture(bytes));
   on("display", () => { const d = screen.getPrimaryDisplay(); return { w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor) }; });
   on("idle-now", () => screens.showIdle());
@@ -79,6 +96,7 @@ app.whenReady().then(() => {
   for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(screens.showDesktop, 1200); });
   powerMonitor.on("lock-screen", () => screens.nap(true)); powerMonitor.on("unlock-screen", () => screens.nap(false));
   setInterval(() => { if (screens.idleDue()) screens.showIdle(); }, 5000);
+  feeds.onFeed((d) => { screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }); store.sweepGallery(); needs();
   login(); screens.showDesktop(); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
 let resize;
