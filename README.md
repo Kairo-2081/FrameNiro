@@ -21,13 +21,24 @@ with the clock standing behind the subject.
 ## What it does
 
 1. **Drop in a photo.** The app finds the person, pet, object or skyline and cuts it out.
-2. **Pick one of six designs** made from that photo's shape and colours.
-3. **Adjust it.** Drag the clock, reframe the photo, change the face or fix the cutout with a brush.
-4. **Use it.** It sits behind your desktop icons, and fills the screen when the laptop is idle until you swipe up.
+2. **Fit it to your screen.** Crop it, or keep the whole photo and let AI fill the sides. Small or blurry photos can be made HD.
+3. **Pick one of six designs** made from that photo's shape and colours.
+4. **Adjust it.** Drag the clock, reframe the photo, change the face or fix the cutout with a brush.
+5. **Use it.** It sits behind your desktop icons, and fills the screen when the laptop is idle until you swipe up.
 
 <img src="./.github/assets/designs.jpg" alt="Six designs made from one photo of a rocket at night" width="900" />
 
 <img src="./.github/assets/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls" width="900" />
+
+## Crop, widen and HD
+
+<img src="./.github/assets/fit.jpg" alt="A square photo of a dog in the laptop-shaped frame, and the same photo widened to fill the screen" width="900" />
+
+The frame has the shape of your screen. Zoom in to crop, or zoom out past the photo's edges and AI draws what's missing. A before-and-after view lets you check the result before you keep it.
+
+- **Widening** suits forests, sky, walls and blurred backgrounds. It struggles when a person or object is cut off at the photo's edge, and can draw odd shapes there.
+- **HD** makes a small photo four times larger and removes compression marks. It guesses fine detail, so faces can change slightly.
+- Both run on the laptop and usually take under a minute.
 
 ## Widgets
 
@@ -71,6 +82,7 @@ Everything runs on the laptop. The app blocks its own pages from making any inte
 
 - **Cutouts aren't perfect.** On 20 varied test photos, 15 gave a clean cutout, one was partly wrong, one was filled by its subject, and three had no usable cutout. Those last three still get six designs, with the clock in front.
 - The music and notification widgets keep a small Windows helper running, which used about 110 MB of memory in testing. It stops when neither widget is in use.
+- AI-filled edges are invented. In early tests on eight square or tall photos, five looked natural.
 - iPhone HEIC photos need converting to JPG first.
 - The installer isn't code-signed yet, so Windows SmartScreen warns on first run.
 

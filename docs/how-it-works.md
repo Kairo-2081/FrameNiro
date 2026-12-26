@@ -1,5 +1,13 @@
 # How a photo becomes a design
 
+## Before that: fitting the screen
+
+The frame may reach past the photo. Whatever lies outside is filled 64 pixels at a time on a 512-pixel-high copy, so the model always has mostly real photo to follow. Bigger steps invented objects in testing. The filled strips are then enlarged, and the real photo is laid back on top with a soft seam, so the model never changes it.
+
+HD enlarges the photo four times in overlapping tiles, then sizes it to the screen.
+
+Widening stops at 90% of the photo's own width. A very tall photo is cropped a little as well.
+
 ## 1. Cutting out
 
 Two methods run on every photo, and the app picks one. The person can switch between them.
