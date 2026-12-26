@@ -23,16 +23,23 @@ export function showDesktop() {
 export function hideDesktop(repaint = true) { clearInterval(cursor); clearInterval(watch); const had = wall.length; for (const { w } of wall) if (!w.isDestroyed()) w.destroy(); wall = []; if (had && repaint) win32.repaintDesktop(); }
 export function nap(on) { if (on === asleep) return; asleep = on; for (const { w } of wall) if (!w.isDestroyed()) w.webContents.send("sleep", on); }
 
-let idle = [], leaving = false;
+let idle = [], leaving = false, why = "", ownLock = 0;
 export const idleShowing = () => idle.length > 0;
-export function showIdle() {
-  if (idle.length || !settings().current) return; leaving = false;
+/** `reason` is "idle", "lock" (the shortcut), "welcome" (after Windows' own lock) or "look" (just to see it). Only the first two may lock Windows. */
+export function showIdle(reason = "look") {
+  if (!settings().current) return; if (idle.length) { if (reason === "welcome") why = reason; return; } leaving = false; why = reason;
   for (const display of screen.getAllDisplays()) { const w = make(display, "idle", { alwaysOnTop: true, fullscreen: true, enableLargerThanScreen: true }); idle.push(w); w.setAlwaysOnTop(true, "screen-saver");
-    w.once("ready-to-show", () => { if (w.isDestroyed()) return; w.show(); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }); w.on("closed", () => { if (!leaving) endIdle(); }); }
+    w.once("ready-to-show", () => { if (w.isDestroyed()) return; w.show(); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }); w.on("closed", () => { if (!leaving) endIdle(); });
+    // with the PIN on, switching away counts as leaving, so Alt+Tab or the Start menu can't get past it
+    w.on("blur", () => setTimeout(() => { if (idle.length && !leaving && locks() && !idle.some((x) => !x.isDestroyed() && x.isFocused())) endIdle(); }, 60)); }
 }
+const locks = () => settings().lockAfter && (why === "idle" || why === "lock");
+/** Windows has locked. The design is put up now, so it is already there when the person signs back in. */
+export function windowsLocked() { nap(true); if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); }
+export function windowsUnlocked() { nap(false); const w = idle.find((x) => !x.isDestroyed()); if (w) { w.show(); w.focus(); } }
 /** Swiping on one display lifts them all. */
 export function liftIdle(v, from) { for (const w of idle) if (!w.isDestroyed() && w.webContents !== from) w.webContents.send("lift", v); }
-export function endIdle() { if (leaving) return; leaving = true; if (idle.length && settings().lockAfter) win32.lockWindows(); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; }
+export function endIdle() { if (leaving) return; leaving = true; if (idle.length && locks()) { ownLock = Date.now(); win32.lockWindows(); } for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; }
 export function idleDue() { const s = settings(); return s.idle && s.current && !idle.length && !asleep && powerMonitor.getSystemIdleTime() >= s.idleMinutes * 60 && !win32.fullscreenApp() && !win32.displayWanted(); }
 export function refresh() { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("state"); }
 export function feed(d) { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("feed", d); }
