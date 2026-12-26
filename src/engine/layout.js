@@ -6,13 +6,22 @@ export const span = (n) => n * CELL + (n - 1) * GAP;
 export const KINDS = {
   photos:   { label: "Photos",        sizes: [[2, 2], [3, 2], [4, 3]] },
   clock:    { label: "Clock",         sizes: [[2, 2], [2, 1]] },
-  music:    { label: "Music",         sizes: [[4, 1], [3, 2]] },
+  music:    { label: "Spotify and music",         sizes: [[4, 1], [3, 2], [3, 3]] },
   tasks:    { label: "Tasks",         sizes: [[3, 2], [3, 3]] },
   contacts: { label: "Contacts",      sizes: [[3, 1], [4, 1]] },
   notes:    { label: "Notifications", sizes: [[3, 2], [3, 3]] },
   week:     { label: "Week",          sizes: [[3, 1]] },
   battery:  { label: "Battery",       sizes: [[2, 1]] },
+  claude:   { label: "Claude Code",   sizes: [[3, 1], [3, 2]] },
+  apps:     { label: "Apps",          sizes: [[3, 1], [4, 1]] },
+  focus:    { label: "Focus timer",   sizes: [[2, 2], [3, 1]] },
+  note:     { label: "Note",          sizes: [[2, 2], [3, 2]] },
+  countdown:{ label: "Countdown",     sizes: [[2, 1], [2, 2]] },
+  month:    { label: "Month",         sizes: [[3, 3]] },
+  system:   { label: "System",        sizes: [[3, 1]] },
 };
+/** Kinds with something to press. */
+export const TAPPABLE = ["photos", "music", "tasks", "contacts", "apps", "focus"];
 export const sizeOf = (w) => KINDS[w.kind].sizes[Math.min(w.size || 0, KINDS[w.kind].sizes.length - 1)];
 export const unit = (W, H) => Math.min(H, W * .62) / 100;
 export const toPx = (x, y, W, H) => { const u = unit(W, H); return [W / 2 + (x - .5) * 160 * u, H / 2 + (y - .5) * 100 * u]; };
