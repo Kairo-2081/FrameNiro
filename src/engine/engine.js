@@ -1,8 +1,9 @@
 import { FACES, STACK_GAP, DATE } from "./faces.js";
-import { photoRect, cutRect, lifted } from "./geometry.js";
+import { photoRect, cutRect, lifted, OVERSCAN } from "./geometry.js";
 import { tones } from "./colour.js";
 import { Widgets } from "./widgets.js";
 import { boxOf, widgetsOf } from "./layout.js";
+import { World, snapshot } from "./world.js";
 
 const NS = "http://www.w3.org/2000/svg", calm = matchMedia("(prefers-reduced-motion:reduce)");
 const probe = document.createElement("canvas").getContext("2d"), capCache = {};
@@ -19,7 +20,7 @@ const LIGHT = { dawn: ["#fffaf4", "#ffe3cf", .74], day: ["#ffffff", "#e3f1ff", .
 export const lightAt = (d) => { const h = d.getHours() + d.getMinutes() / 60; return h < 5 || h >= 18.5 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : "dusk"; };
 
 export class Screen {
-  /** @param opts {still, small, grab, now, h24, movement, floor} — `still` draws once with no motion, for cards and pictures */
+  /** @param opts {still, live, run, calm, small, grab, now, h24, movement, floor} — `still` draws once with no motion, for cards and pictures */
   constructor(host, scene, opts = {}) {
     this.o = { movement: 60, ...opts }; this.id = ++uid; this.mx = this.my = this.tx = this.ty = this.up = this.upTo = 0;
     const el = (this.el = document.createElement("div")); el.className = "rl" + (opts.still ? " still" : "");
@@ -33,14 +34,16 @@ export class Screen {
     if (!opts.still) { this.timer = setInterval(() => this.tick(), 1000); this.battery(); }
   }
   now() { return this.o.now ? new Date(this.o.now) : new Date(); }
-  destroy() { clearInterval(this.timer); this.ro.disconnect(); cancelAnimationFrame(this.raf); this.el.remove(); this.dead = true; }
+  destroy() { clearInterval(this.timer); this.ro.disconnect(); this.world?.destroy(); clearTimeout(this.restT); cancelAnimationFrame(this.raf); this.el.remove(); this.dead = true; }
 
-  setScene(scene) { this.scene = scene; this.meta = scene.meta; this.look = structuredClone(scene.look); this.src = null; this.light = null; this.ready = this.images(); this.layout(); return this.ready; }
+  setScene(scene) { this.scene = scene; this.meta = scene.meta; this.look = structuredClone(scene.look); this.src = this.drawn = null; this.light = null; this.ready = this.images(); this.layout(); return this.ready; }
   setLook(patch) { Object.assign(this.look, patch); this.ready = this.images(); this.layout(); }
   set(opts) { Object.assign(this.o, opts); this.layout(); this.paint(true); }
 
   images() {
     const s = this.scene, b = s.base, url = (f) => (s.urls ? s.urls[f] : `${b}/${f}`), q = this.o.small ? "-s" : "", cut = s.meta.cut;
+    if (s.kind === "world") { this.$(".cut").replaceChildren(); this.$(".stars").replaceChildren(); return Promise.resolve(); } // drawn in scenery(), once the size is known
+    if (this.world) { this.world.destroy(); this.world = null; }
     if (s.kind === "ridgeline") {
       const l = this.look.light && this.look.light !== "auto" ? this.look.light : lightAt(this.now());
       if (l === this.light) return this.ready; this.light = l;
@@ -64,15 +67,28 @@ export class Screen {
     const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.W = W; this.H = H; const L = this.look, m = this.meta;
     this.el.style.setProperty("--u", Math.min(H, W * .62) / 100 + "px"); this.el.style.setProperty("--floor", (this.o.floor || 0) + "px");
     const box = (sel, r) => { const s = this.$(sel).style; s.left = r.x + "px"; s.top = r.y + "px"; s.width = r.w + "px"; s.height = r.h + "px"; };
-    const p = photoRect(W, H, m.w, m.h, L.photo); this.photo = p; box(".bg", p); box(".cut", this.cut = m.cut || this.scene.kind === "ridgeline" ? cutRect(W, H, m, L) : p); box(".front", p);
+    const world = this.scene.kind === "world", o = OVERSCAN, p = world ? { x: (W * (1 - o)) / 2, y: (H * (1 - o)) / 2, w: W * o, h: H * o } : photoRect(W, H, m.w, m.h, L.photo); this.photo = p; box(".bg", p); box(".cut", this.cut = m.cut || this.scene.kind === "ridgeline" ? cutRect(W, H, m, L) : p); box(".front", p);
     const t = this.scene.tones || tones(this.scene.palette || ["#6b5fa8"]), bg = this.$(".bg").style;
     bg.filter = L.backdrop === "mono" ? "grayscale(1) contrast(1.05) brightness(.62)" : L.backdrop === "blur" ? `blur(${H * .035}px) brightness(.62) saturate(1.15)` : "";
     this.$(".fill").style.background = L.backdrop === "colour" ? `radial-gradient(90% 95% at 50% 62%, ${t.tint}, ${t.mid} 52%, ${t.deep} 118%)` : "#17142b";
     this.el.style.setProperty("--shade", L.backdrop === "photo" ? (L.shade ?? 0) : 0);
     this.$(".cut").hidden = this.scene.kind !== "ridgeline" && !m.cut; this.$(".cut").style.filter = lifted(L) ? `drop-shadow(0 0 ${H * .03}px rgba(8,6,24,.35))` : "";
-    this.$(".clock").style.zIndex = L.behind === false ? 4 : 2; this.$(".cut").style.zIndex = 3; this.$(".front").style.zIndex = 5;
+    this.$(".clock").style.zIndex = L.behind === false ? 4 : 2; this.$(".cut").style.zIndex = 3; this.$(".front").style.zIndex = world ? 3 : 5; if (world) this.scenery();
     this.stars(); this.paint(true); this.move(); this.widgets.update();
   }
+  /** A living scene: moving where it's used, one shared still picture on cards. */
+  scenery() {
+    const live = !this.o.still || this.o.live, k = Math.min(1, (live ? 1600 : this.o.small ? 720 : 1400) / (this.W * devicePixelRatio * OVERSCAN)) * devicePixelRatio, w = this.photo.w * k, h = this.photo.h * k, key = JSON.stringify([this.look.world, Math.round(w), Math.round(h), live]); if (key === this.drawn) return this.pace(); this.drawn = key;
+    if (!live) { if (this.world) { this.world.destroy(); this.world = null; } const [a, b] = snapshot(this.look.world, w, h, this.W / this.H, OVERSCAN); this.$(".bg").replaceChildren(a); this.$(".front").replaceChildren(b); return; }
+    if (!this.world) { this.world = new World(this.look.world); this.$(".bg").replaceChildren(this.world.parts[0].canvas); this.$(".front").replaceChildren(this.world.parts[1].canvas); } else this.world.set(this.look.world, false); this.world.resize(w * (this.world.eased || 1), h * (this.world.eased || 1), this.W / this.H, OVERSCAN); this.pace();
+  }
+  /** Moves only while someone can see it. On battery, the desktop holds still if asked to, and a full-screen one settles after three minutes. */
+  pace() {
+    if (!this.world) return; const unplugged = this.batt && !this.batt.charging, on = !this.asleep && this.o.run !== false && !calm.matches && !(this.o.calm && unplugged) && !(this.rested && unplugged); this.world.run(on);
+    if (on && unplugged && !this.restT && !this.o.still) this.restT = setTimeout(() => { this.rested = true; this.pace(); }, 180000);
+  }
+  /** Lets one card on show move. */
+  live(on) { if (this.scene.kind !== "world" || !!this.o.live === on) return; this.o.live = on; this.layout(); }
   stars() {
     const s = this.$(".stars"); if (this.scene.kind !== "ridgeline" || this.light !== "night") return s.replaceChildren();
     const p = this.photo; Object.assign(s.style, { left: p.x + "px", top: p.y + "px", width: p.w + "px", height: p.h + "px" }); if (s.firstChild?.width === Math.round(p.w)) return;
@@ -100,9 +116,9 @@ export class Screen {
     dt.setAttribute("x", cx); dt.setAttribute("y", Math.max(ds * 1.3, b.y - ds * DATE.gap)); dt.style.fontSize = ds + "px"; dt.style.fill = T[0];
   }
   tick() { if (this.asleep) return; this.paint(); this.widgets.tick(); if (this.scene.kind === "ridgeline" && !(this.look.light && this.look.light !== "auto") && lightAt(this.now()) !== this.light) { this.ready = this.images(); this.paint(true); } }
-  sleep(on) { this.asleep = on; if (!on) this.tick(); }
+  sleep(on) { this.asleep = on; this.pace(); if (!on) this.tick(); }
 
-  async battery() { try { const b = await navigator.getBattery(); const f = () => { this.batt = { level: b.level, charging: b.charging, dischargingTime: b.dischargingTime }; this.widgets.update(); }; ["levelchange", "chargingchange", "dischargingtimechange"].forEach((e) => b.addEventListener(e, f)); f(); } catch { /* no battery: the panel stays hidden */ } }
+  async battery() { try { const b = await navigator.getBattery(); const f = () => { this.batt = { level: b.level, charging: b.charging, dischargingTime: b.dischargingTime }; this.widgets.update(); this.pace(); }; ["levelchange", "chargingchange", "dischargingtimechange"].forEach((e) => b.addEventListener(e, f)); f(); } catch { /* no battery: the panel stays hidden */ } }
   /** Fresh tasks, people, music or notifications. */
   setData(d) { Object.assign(this.data, d); this.widgets.update(); }
   widgetAt(x, y) { return [...widgetsOf(this.look)].reverse().find((w) => { const b = boxOf(w, this.W, this.H, this.o.floor || 0); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }); }

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
+import { cleanWorld } from "../engine/world.js";
 import { DEFAULTS, FILES, ID, PHOTO, cleanSettings, cleanBoard } from "./rules.js";
 
 const root = () => app.getPath("userData"), dir = () => join(root(), "scenes");
@@ -20,7 +21,8 @@ export function scenes() {
 export function saveScene(scene, files) {
   const id = ID.test(scene.id || "") ? scene.id : randomUUID(), to = join(dir(), id), old = scenes().find((s) => s.id === id); mkdirSync(to, { recursive: true });
   for (const [name, bytes] of Object.entries(files || {})) if (FILES.includes(name)) save(join(to, name), Buffer.from(bytes));
-  const out = { id, kind: "photo", name: String(scene.name || "Untitled").slice(0, 60), created: old?.created ?? Date.now(), rev: (old?.rev || 0) + 1, meta: scene.meta, palette: scene.palette, look: scene.look };
+  const world = scene.look?.world ? cleanWorld(scene.look.world) : null; if (world) { scene = { ...scene, meta: {}, palette: world.colours, look: { ...scene.look, world } }; files = null; }
+  const out = { id, kind: world ? "world" : "photo", name: String(scene.name || "Untitled").slice(0, 60), created: old?.created ?? Date.now(), rev: (old?.rev || 0) + 1, meta: scene.meta, palette: scene.palette, look: scene.look };
   save(join(to, "scene.json"), JSON.stringify(out)); return out;
 }
 export function removeScene(id) { if (ID.test(id)) rmSync(join(dir(), id), { recursive: true, force: true }); if (settings().current === id) updateSettings({ current: null }); }

@@ -33,7 +33,7 @@ function cover(display) {
   w.on("blur", () => setTimeout(() => { if (idle.includes(w) && !leaving && locks() && !focused()) endIdle(); }, 60)); return item;
 }
 const focused = () => idle.some((x) => !x.isDestroyed() && x.isFocused());
-function reveal({ w, display }) { if (w.isDestroyed()) return; w.show(); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }
+function reveal({ w, display }) { if (w.isDestroyed()) return; w.show(); w.webContents.send("run", true); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }
 /** Keeps a hidden copy ready while the lock key is on, so the design appears at once. */
 let spare = [], preparing;
 export function prepare() { clearTimeout(preparing); for (const { w } of spare) if (!w.isDestroyed()) w.destroy(); spare = []; if (settings().lockKey && settings().current) preparing = setTimeout(() => { if (!idle.length) spare = screen.getAllDisplays().map(cover); }, 1500); }

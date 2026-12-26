@@ -72,6 +72,13 @@ function needs() {
 /** Says so when the focus timer runs out, even if no widget is in view. */
 let bell;
 function setBell() { clearTimeout(bell); const f = store.board().focus; if (!f?.end) return; const ring = () => { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); if (Notification.isSupported()) new Notification({ title: "Focus time is over", body: `${f.minutes} minute${f.minutes === 1 ? "" : "s"} done. Take a break.` }).show(); tell(); }; if (f.end <= Date.now()) { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); return; } bell = setTimeout(ring, f.end - Date.now()); }
+/** Reads a description with the language model. The process is closed a minute after the last one, to give its memory back. */
+let words, wordsT, wordsN = 0; const WORDS = [join(process.resourcesPath || "", "model"), join(ROOT, "model")].find((d) => existsSync(join(d, "words.onnx")));
+function imagine(text) {
+  if (!text) return Promise.reject(new Error("Nothing to read")); if (!WORDS) return Promise.reject(new Error("The language model is missing. Run: npm run model")); clearTimeout(wordsT);
+  if (!words) { const w = (words = utilityProcess.fork(join(ROOT, "src/main/words.js"), [], { serviceName: "FrameNiro words" })); w.on("exit", () => { if (words === w) words = null; }); }
+  const w = words, id = ++wordsN; return new Promise((done, fail) => { const end = () => { w.off("message", hear); w.off("exit", lost); clearTimeout(wordsT); wordsT = setTimeout(() => { if (words === w) words = null; w.kill(); }, 60000); }, hear = (m) => { if (m.id !== id) return; end(); m.error ? fail(new Error(m.error)) : done(m.data); }, lost = () => { end(); fail(new Error("The language model stopped.")); }; w.on("message", hear); w.on("exit", lost); w.postMessage({ id, dir: WORDS, text }); });
+}
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
@@ -98,6 +105,8 @@ app.whenReady().then(() => {
   on("state", () => state());
   on("settings", (patch) => settingsChanged(patch));
   on("model", (name, tensor, dims) => runModel(name, tensor, dims));
+  on("imagine", (text) => imagine(String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 200)));
+  on("shown", (e) => !!BrowserWindow.fromWebContents(e.sender)?.isVisible());
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });
   on("look", (look) => { store.ridgelineLook(look); tell(); });
   on("remove", (id) => { store.removeScene(id); if (!store.settings().current) screens.showDesktop(); tell(); });
