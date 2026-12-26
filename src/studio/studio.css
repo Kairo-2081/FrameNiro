@@ -95,3 +95,4 @@ button.link{background:none;padding:2px 4px;text-decoration:underline;text-under
 .ideas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.ideas button{padding:6px 14px;font-size:14px;font-weight:500}
 .bandhead{display:flex;align-items:baseline;gap:14px;max-width:1280px;margin:0 auto 18px}.bandhead h3{font:740 28px/1 Sofia,sans-serif;white-space:nowrap}.bandhead p{flex:1}
 #livingGrid.busy{opacity:.45;pointer-events:none;transition:opacity .2s}#livingGrid.four{grid-template-columns:repeat(2,1fr);max-width:1040px}
+.ver{margin-right:auto;align-self:center;color:var(--soft);font-size:14px}
