@@ -1,19 +1,29 @@
 name: Release
+# Merging a new version number into main publishes it. A version that's already out is left alone.
 on:
-  push: { tags: ["v*"] }
+  push: { branches: [main] }
+concurrency: { group: release }
 permissions: { contents: write }
 jobs:
   installer:
     runs-on: windows-latest
     timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - id: new
+        shell: pwsh
+        run: |
+          $v = "v" + (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $out = @(gh release list --limit 200 --json tagName --jq ".[].tagName"); if ($LASTEXITCODE) { throw "Couldn't read the releases" }
+          "tag=$v", "yes=$(!($out -contains $v))" | Add-Content $env:GITHUB_OUTPUT
+      - if: steps.new.outputs.yes == 'True'
+        uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run model
-      - run: npm test
-      - run: npm run build
+      - if: steps.new.outputs.yes == 'True'
+        run: npm ci && npm run model && npm test && npm run build
         env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
-      - run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/FrameNiro-Setup-*.exe).FullName --title "FrameNiro $env:GITHUB_REF_NAME" --generate-notes
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - if: steps.new.outputs.yes == 'True'
+        shell: pwsh
+        run: |
+          gh release create ${{ steps.new.outputs.tag }} (Get-ChildItem dist/FrameNiro-Setup-*.exe).FullName --target ${{ github.sha }} --title "FrameNiro ${{ steps.new.outputs.tag }}" --generate-notes
