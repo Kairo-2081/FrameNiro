@@ -13,7 +13,7 @@ import { setLockPicture } from "./lockpicture.js";
 import { replaceInfo, replaceLock } from "./replace.js";
 import { openPolicy } from "./lockpolicy.js";
 import * as painter from "./painter.js";
-import { sidesFor, shapeFor } from "./recipe.js";
+import { sidesFor, shapeFor, SHORT } from "./recipe.js";
 import { compose, refuse } from "../engine/brief.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
@@ -96,7 +96,7 @@ async function paint({ text, answers, near, seed, ratio, level } = {}) {
   const said = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 300), extra = Object.fromEntries(Object.entries(answers || {}).filter(([k, v]) => /^[a-z]{1,10}$/.test(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 80)])); if (!said) return { problem: "empty" };
   const no = refuse(`${said} ${Object.values(extra).join(" ")}`); if (no) return { problem: "refused", why: no };
   try {
-    const png = await painter.paint({ level, prompt: compose(said, extra, near && typeof near === "object" ? near : {}), seed: Math.abs(Math.floor(+seed || 1)) % 2 ** 31, ...shapeFor(+ratio, level === "best" ? 384 : 448) }, (s) => send("painting", s)); if (!(await decent(png))) return { problem: "unsuitable" };
+    const png = await painter.paint({ level, prompt: compose(said, extra, near && typeof near === "object" ? near : {}), seed: Math.abs(Math.floor(+seed || 1)) % 2 ** 31, ...shapeFor(+ratio, SHORT[level]) }, (s) => send("painting", s)); if (!(await decent(png))) return { problem: "unsuitable" };
     if (studio && !studio.isDestroyed() && !studio.isFocused() && Notification.isSupported()) { const n = new Notification({ title: "Your wallpaper is ready", body: said.slice(0, 80) }); n.on("click", openStudio); n.show(); } return { png };
   } catch (e) { if (!/^(stopped|busy|missing|memory)$/.test(e.message)) console.error(e.message); return { problem: /^(stopped|busy|missing|memory)$/.test(e.message) ? e.message : "failed" }; }
 }

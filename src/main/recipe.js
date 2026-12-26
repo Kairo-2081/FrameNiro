@@ -18,10 +18,12 @@ export const MEMORY = { quick: 1.6e9, best: 3.6e9 };
 /** What fills the sides of a photo. The words only reach the empty sides: the photo itself is covered by the mask, and put back on top afterwards. */
 export const sidesFor = (about) => `${about}${/\b(cartoon|drawing|illustration|painting|anime|art)\b/i.test(about) ? "" : ", photograph"}`;
 export const enoughRoom = (free, bytes) => free > bytes + 3e9; // Windows itself needs room to breathe
+/** The short side of a drawing, in pixels. Small pictures draw much faster, and the HD model enlarges them. */
+export const SHORT = { quick: 384, best: 320 };
 /** The command for one picture. What a person typed is always the value that follows -p, so it can never become an option. */
 export function commandFor({ level = "quick", dir, out, prompt, w, h, seed = 1, steps, chip = "cpu", preview, init, mask, strength = .75 }) {
   const f = (n) => join(dir, n), model = level === "best" ? ["--diffusion-model", f("best.gguf"), "--llm", f("best-reader.gguf"), "--vae", f("best-decoder.safetensors")] : ["-m", f("picture.safetensors"), "--taesd", f("decoder.safetensors"), "--sampling-method", "lcm"];
-  const a = [...model, "-p", prompt, "--cfg-scale", "1", "--steps", String(steps ?? (level === "best" ? 4 : 5)), "-W", String(w), "-H", String(h), "--seed", String(seed), "--disable-image-metadata", "-o", out, "--backend", chip === "cpu" ? "cpu" : "vulkan0"];
+  const a = [...model, "-p", prompt, "--cfg-scale", "1", "--steps", String(steps ?? (init ? 5 : level === "best" ? 3 : 4)), "-W", String(w), "-H", String(h), "--seed", String(seed), "--disable-image-metadata", "-o", out, "--backend", chip === "cpu" ? "cpu" : "vulkan0"];
   if (preview) a.push("--preview", "proj", "--preview-path", preview); if (init) a.push("-i", init, "--strength", String(strength)); if (mask) a.push("--mask", mask); return a;
 }
 /** Reads the program's progress bar: "| 2/6 - 8.31s/it". */

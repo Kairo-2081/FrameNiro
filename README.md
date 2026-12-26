@@ -52,10 +52,11 @@ The finished picture is made sharp for your screen, cut out, and turned into six
   | --- | --- | --- |
   | Download, once | 2.2 GB | 5.2 GB |
   | Free memory while drawing | about 2 GB | about 4 GB |
-  | One picture on two processor cores, no graphics card | about 3 minutes | about 15 minutes or more |
+  | One picture on a laptop with Intel UHD graphics | not timed yet | about 40 seconds |
+  | One picture without a graphics chip | a few minutes | 10 minutes or more |
   | Good at | Animals, scenery, paintings | Following your words, flat cartoons, faces |
 
-  More cores are faster. The first picture takes longer, because the app times your processor against your graphics chip and keeps the faster one. A download carries on where it stopped if your internet drops, and Settings can delete the models.
+  The app draws on your graphics chip, and uses the processor if that doesn't work. A download carries on where it stopped if your internet drops, and Settings can delete the models.
 - **What it gets wrong.** Hands, writing inside pictures and exact numbers of things. Quick also misses details: asked for a cricketer in a stadium, it drew a baseball field. Press **Draw another** for a new try.
 - **What it won't make.** Nude, sexual or violent pictures, and pictures of real people. Every finished picture is also checked before you see it. No check is perfect.
 - **Descriptions need to be in English.**
