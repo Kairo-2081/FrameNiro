@@ -80,7 +80,7 @@ export function meet(made, real, w, h, side, strip = 16) {
 /** Whether a redrawn part still belongs to the photo: in broad strokes it must match the quick fill, which never strays far. Both are RGB floats; `inside(x, y)` says which pixels were redrawn. */
 export function belongs(made, quick, w, h, inside, cell = 32) {
   let off = 0, cells = 0; for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) { const a = [0, 0, 0]; let n = 0; for (let j = y; j < Math.min(h, y + cell); j++) for (let i = x; i < Math.min(w, x + cell); i++) if (inside(i, j)) { for (let c = 0; c < 3; c++) a[c] += made[(j * w + i) * 3 + c] - quick[(j * w + i) * 3 + c]; n++; } if (n > cell * 4) { off += Math.abs(a[0] + a[1] + a[2]) / 3 / n; cells++; } }
-  return !cells || off / cells < 24;
+  return !cells || off / cells < 36; // good results measured up to 24 against a poor quick fill
 }
 const by64 = (v) => clamp(Math.round(v / 64) * 64, 256, 1024);
 /** The size the picture model draws for a screen of this shape, in steps of 64. Larger ones take far longer and start to repeat things, so the HD model does the enlarging. */
