@@ -6,6 +6,10 @@
 | [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN), traced file from [Sanster/models](https://github.com/Sanster/models) | Filling in beyond a photo's edges | MIT, in [assets/models/LICENSES.txt](./assets/models/LICENSES.txt) |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) | Making photos HD | BSD 3-Clause, in the same file |
 | [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), 8-bit file from [@clay-design-system/embeddings](https://www.npmjs.com/package/@clay-design-system/embeddings) | Reading wallpaper descriptions | Apache 2.0, Copyright the Sentence-Transformers authors and Microsoft |
+| [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), with ggml, libwebp, libwebm and BoringSSL | Running the picture model | MIT and others, in the `model/paint` folder beside the program |
+| [DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), downloaded by the person using the app | Drawing pictures and the sides of photos | [CreativeML OpenRAIL-M](https://huggingface.co/spaces/CompVis/stable-diffusion-license). Its use restrictions, such as no harm to minors and no harassment, apply to everyone who uses it |
+| [TAESD](https://huggingface.co/madebyollin/taesd), downloaded with it | The last step of drawing | MIT |
+| [vit-base-nsfw-detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector), downloaded with it | Spotting unsuitable pictures | Apache 2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the model | MIT |
 | [Electron](https://github.com/electron/electron) | App shell | MIT |
 | [Koffi](https://koffi.dev) | Calling Windows | MIT |
