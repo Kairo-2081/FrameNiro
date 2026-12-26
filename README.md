@@ -46,7 +46,7 @@ The frame has the shape of your screen. Zoom in to crop, or zoom out past the ph
 
 <img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
 
-Choose from 15 widgets in the gallery, each previewed on your own photo, then drag them anywhere. The panels bend the picture behind them at their edges, like thick glass.
+Press **Widgets** under any screen. Choose from 15 in the gallery, each previewed on your own photo, then drag them anywhere. The panels bend the picture behind them at their edges, like thick glass.
 
 | Widget | What it shows | Good to know |
 | --- | --- | --- |
@@ -67,12 +67,22 @@ Choose from 15 widgets in the gallery, each previewed on your own photo, then dr
 
 The buttons work on the idle screen and on the desktop itself. On the desktop, keep widgets clear of your icons, because a click reaches both.
 
-## What it isn't
+## Where it appears
 
-**FrameNiro doesn't replace the Windows lock screen.** Windows doesn't let apps draw there. Two things bring them together:
+The app asks once, and Settings can change it later.
 
-- **Match my Windows lock picture** sets your design, without its clock, as the lock screen's picture.
-- **Ask for my Windows PIN after the swipe** locks Windows as the idle screen closes. It's off by default, and without it the idle screen gives no protection.
+| Place | What you see |
+| --- | --- |
+| **When I sign in** | The full design with widgets, straight after Windows' PIN screen. Swipe up to get to work. |
+| **Windows lock screen** | Your design as the picture only. Windows adds its own clock and allows no widgets there. |
+| **When idle** | The full design, after the time you choose |
+| **Desktop** | Behind your icons |
+
+Press **Ctrl + Alt + L** anywhere to show the full design at once.
+
+**FrameNiro doesn't replace the Windows lock screen**, because Windows doesn't let apps draw there. If you turn on **Ask for my Windows PIN after the swipe**, Windows locks when the idle or shortcut screen closes, or when someone switches away from it. For anything sensitive, use Win + L.
+
+Matching the lock picture also switches off Windows Spotlight for the lock screen, since Spotlight would replace the picture.
 
 ## Privacy
 
