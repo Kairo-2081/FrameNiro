@@ -62,7 +62,7 @@ function runModel(name, tensor, dims) {
 }
 
 const facts = () => ({ ...feeds.latest(), ...local.latest() });
-const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching });
+const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching, gentle: !!again, version: app.getVersion() });
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
 let editing = [];
 function needs() {
@@ -79,6 +79,10 @@ function imagine(text) {
   if (!words) { const w = (words = utilityProcess.fork(join(ROOT, "src/main/words.js"), [], { serviceName: "FrameNiro words" })); w.on("exit", () => { if (words === w) words = null; }); }
   const w = words, id = ++wordsN; return new Promise((done, fail) => { const end = () => { w.off("message", hear); w.off("exit", lost); clearTimeout(wordsT); wordsT = setTimeout(() => { if (words === w) words = null; w.kill(); }, 60000); }, hear = (m) => { if (m.id !== id) return; end(); m.error ? fail(new Error(m.error)) : done(m.data); }, lost = () => { end(); fail(new Error("The language model stopped.")); }; w.on("message", hear); w.on("exit", lost); w.postMessage({ id, dir: WORDS, text }); });
 }
+/** When Windows' graphics fail, FrameNiro starts itself again, at most once in ten minutes, with wallpapers holding still. */
+const again = +(process.argv.find((a) => a.startsWith("--again="))?.slice(8) || 0), crashes = [];
+function restart() { if (process.env.FRAMENIRO_DATA) { globalThis.restarts = (globalThis.restarts || 0) + 1; return; } if (Date.now() - again < 600000) return; setTimeout(() => { app.relaunch({ args: ["--hidden", `--again=${Date.now()}`] }); app.quit(); }, 4000); }
+screens.onBroken(restart); app.on("child-process-gone", (_e, d) => { if (d.type !== "GPU" || d.reason === "clean-exit") return; crashes.push(Date.now()); if (crashes.filter((t) => Date.now() - t < 600000).length === 3) restart(); });
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
@@ -107,6 +111,7 @@ app.whenReady().then(() => {
   on("model", (name, tensor, dims) => runModel(name, tensor, dims));
   on("imagine", (text) => imagine(String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 200)));
   on("shown", (e) => !!BrowserWindow.fromWebContents(e.sender)?.isVisible());
+  on("painted", (e) => screens.painted(e.sender));
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });
   on("look", (look) => { store.ridgelineLook(look); tell(); });
   on("remove", (id) => { store.removeScene(id); if (!store.settings().current) screens.showDesktop(); tell(); });
@@ -145,6 +150,6 @@ app.whenReady().then(() => {
   shortcut = ["Control+Alt+L", "Control+Alt+Shift+L"].find((k) => globalShortcut.register(k, () => screens.showIdle("lock"))) || null;
   setInterval(() => { if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
   const share = () => { const d = facts(); screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }; feeds.onFeed(share); local.onChange(share); setBell(); store.sweepGallery(); needs();
-  login(); if (store.settings().lockKey) release(); watchKey(); screens.prepare(); screens.showDesktop(); if (process.argv.includes("--hidden") && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
+  login(); if (store.settings().lockKey) release(); watchKey(); screens.prepare(); screens.showDesktop(); if (process.argv.includes("--hidden") && !again && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
 let resize;
