@@ -15,8 +15,8 @@ export const FILES = [
 export const LEVELS = ["quick", "best"];
 /** Free memory each one needs before it starts, in bytes. */
 export const MEMORY = { quick: 1.6e9, best: 3.6e9 };
-/** What fills the sides of a photo. Fixed, so nobody's photo can be changed by typing. */
-export const SIDES = "empty natural continuation of the background, seamless, same place, same light, photograph, no people";
+/** What fills the sides of a photo. The words only reach the empty sides: the photo itself is covered by the mask, and put back on top afterwards. */
+export const sidesFor = (about) => `${about}${/\b(cartoon|drawing|illustration|painting|anime|art)\b/i.test(about) ? "" : ", photograph"}`;
 export const enoughRoom = (free, bytes) => free > bytes + 3e9; // Windows itself needs room to breathe
 /** The command for one picture. What a person typed is always the value that follows -p, so it can never become an option. */
 export function commandFor({ level = "quick", dir, out, prompt, w, h, seed = 1, steps, chip = "cpu", preview, init, mask, strength = .75 }) {

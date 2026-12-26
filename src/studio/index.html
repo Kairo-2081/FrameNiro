@@ -19,7 +19,8 @@
     <div class="opts one"><button id="fitcover">Crop to fill the screen</button><button id="fitwhole">Keep the whole photo</button></div>
     <div><label for="fitzoom">Zoom</label><input type="range" id="fitzoom" min="0" max="100" step="0.5"></div>
     <div class="line"><label for="fithd">Make it HD<small id="hdnote"></small></label><input class="sw" type="checkbox" role="switch" id="fithd"></div>
-    <div class="line" id="againrow" hidden><label for="fitagain">Draw the gap carefully<small>Uses the picture model. It takes a minute or more and looks much more real.</small></label><input class="sw" type="checkbox" role="switch" id="fitagain"></div>
+    <div class="line" id="againrow" hidden><label for="fitagain">Draw the gap carefully<small id="againnote"></small></label><input class="sw" type="checkbox" role="switch" id="fitagain"></div>
+    <div id="aboutrow" hidden><label for="fitabout">What does the photo show?</label><input class="in1" type="text" id="fitabout" maxlength="120" autocomplete="off" placeholder="A cup of coffee on a wooden table"></div>
     <div class="foot"><button class="main" id="fitgo">Use this crop</button><button id="fitskip">Skip, choose for me</button></div></aside></main>
 
 <main id="result" class="view"><h2>Before and after</h2><div class="screen" id="cmpbox"><img id="cmpa" alt="The finished photo" draggable="false"><img id="cmpb" alt="The original photo" draggable="false"><div id="cmpline" role="slider" tabindex="0" aria-label="Compare before and after" aria-valuemin="0" aria-valuemax="100"></div></div><p id="cmpnote"></p><div class="acts"><button id="cmpno">Adjust it</button><button class="main" id="cmpok">Keep it</button></div></main>

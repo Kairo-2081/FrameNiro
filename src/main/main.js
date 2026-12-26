@@ -13,7 +13,7 @@ import { setLockPicture } from "./lockpicture.js";
 import { replaceInfo, replaceLock } from "./replace.js";
 import { openPolicy } from "./lockpolicy.js";
 import * as painter from "./painter.js";
-import { SIDES, shapeFor } from "./recipe.js";
+import { sidesFor, shapeFor } from "./recipe.js";
 import { compose, refuse } from "../engine/brief.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
@@ -130,7 +130,7 @@ app.whenReady().then(() => {
   on("painter", () => painter.status());
   on("painter-fetch", (level) => { painter.fetchModel(level); }); on("painter-stop", () => painter.stopFetching()); on("painter-remove", () => painter.removeModel()); on("paint-stop", () => painter.cancel());
   on("paint", (want) => paint(want));
-  on("sides", async (picture, mask, w, h) => { if (![w, h].every((v) => Number.isInteger(v) && v >= 256 && v <= 1024 && v % 64 === 0) || !(picture?.byteLength < 1e7 && mask?.byteLength < 1e7)) throw new Error("Wrong shape"); return painter.paint({ prompt: SIDES, init: picture, mask, strength: .72, w, h, seed: 7 }, (s) => send("painting", { ...s, preview: null })); });
+  on("sides", async (picture, mask, w, h, about) => { about = String(about ?? "").replace(/[<>()[\]{}\\|]/g, " ").trim().slice(0, 120); if (!about || refuse(about)) throw new Error("Not allowed"); if (![w, h].every((v) => Number.isInteger(v) && v >= 256 && v <= 1024 && v % 64 === 0) || !(picture?.byteLength < 1e7 && mask?.byteLength < 1e7)) throw new Error("Wrong shape"); return painter.paint({ prompt: sidesFor(about), init: picture, mask, strength: .65, w, h, seed: 7 }, (s) => send("painting", { ...s, preview: null })); });
   on("shown", (e) => !!BrowserWindow.fromWebContents(e.sender)?.isVisible());
   on("painted", (e) => screens.painted(e.sender));
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });

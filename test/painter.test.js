@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import * as painter from "../src/main/painter.js";
 import { FILES, commandFor, progressOf, shapeFor, enoughRoom } from "../src/main/recipe.js";
-import { detail, meet } from "../src/studio/frame.js";
+import { detail, edges, meet, belongs } from "../src/studio/frame.js";
 import { unzip } from "../scripts/get-model.mjs";
 process.env.FRAMENIRO_DATA ??= "test";
 const body = Buffer.from(Array.from({ length: 200000 }, (_, i) => (i * 31) % 251)), sha256 = createHash("sha256").update(body).digest("hex"), bin = join(import.meta.dirname, "helpers", "fake-painter.mjs");
@@ -34,3 +34,5 @@ test("a photo made larger is recognised as holding less detail", () => {
 });
 test("a redrawn edge takes on the photo's colour at the join", () => { const w = 100, h = 60, real = new Float32Array(w * h * 3).fill(120), made = new Float32Array(w * h * 3).fill(90), o = meet(made, real, w, h, 40); assert.ok(Math.abs(o[(30 * w + 39) * 3] - 120) < 1.5); assert.ok(o[(30 * w) * 3] > 100 && o[(30 * w) * 3] < 110); assert.equal(o[(30 * w + 90) * 3], 90); });
 test("a zip file can be opened without extra tools", () => { const z = Buffer.from("UEsDBBQAAAAAAAAAIQCGphA2BQAAAAUAAAAFAAAAYS50eHRoZWxsb1BLAQIUABQAAAAAAAAAIQCGphA2BQAAAAUAAAAFAAAAAAAAAAAAAAAAAAAAAABhLnR4dFBLBQYAAAAAAQABADMAAAAoAAAAAAA=", "base64"); assert.equal(unzip(z)["a.txt"].toString(), "hello"); });
+test("sides that turn out dark or odd are turned down", () => { const w = 128, h = 96, quick = new Float32Array(w * h * 3).fill(90), left = (x) => x < 40, dark = quick.map((v, i) => (((i / 3) | 0) % w < 40 ? 12 : v)), grain = quick.map((v, i) => v + ((i * 37) % 41) - 20); assert.equal(belongs(dark, quick, w, h, left), false); assert.equal(belongs(grain, quick, w, h, left), true); assert.equal(belongs(quick, quick, w, h, () => false), true); });
+test("busy edges are told apart from plain ones", () => { const w = 200, h = 100, g = Float32Array.from({ length: w * h }, (_, i) => (i % w < 100 ? .5 : ((i * 29) % 17) / 17)), e = edges(g, w, h); assert.equal(e.l, 0); assert.ok(e.r > .02); });

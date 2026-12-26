@@ -1,7 +1,7 @@
 // Heavy photo work, off the interface thread. The photo never leaves this process except to be saved on this laptop.
 import { resize, guided, tidy, certainty, skyline, fillHole, bounds } from "./mask.js";
 import { palette } from "../engine/colour.js";
-import { gaps, widen, turn, mirror, enlarge, stepsFor, tilesFor, detail, meet, shapeFor } from "./frame.js";
+import { gaps, widen, turn, mirror, enlarge, stepsFor, tilesFor, detail, edges, meet, belongs, shapeFor } from "./frame.js";
 
 const MAX = 2880, SMALL = 960, NET = 1024, MAP = 240;
 let S = null; // the photo being worked on
@@ -17,9 +17,9 @@ const steps = {
     const k = Math.min(1, MAX / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k), photo = draw(bmp, w, h), bmp0 = { w: bmp.width, h: bmp.height }; bmp.close();
     const px = pixels(photo), grey = new Float32Array(w * h); for (let i = 0; i < grey.length; i++) grey[i] = (px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114) / 255;
     S = { photo, px, grey, w, h, masks: {} };
-    S.full = { w: bmp0.w, h: bmp0.h }; S.detail = detail(grey, w, h); return { w, h, real: S.full, detail: S.detail, preview: await blob(draw(photo, ...fit(w, h, SMALL)), "image/jpeg", .88) };
+    S.full = { w: bmp0.w, h: bmp0.h }; S.detail = detail(grey, w, h); return { w, h, real: S.full, detail: S.detail, edges: edgesOf(photo), preview: await blob(draw(photo, ...fit(w, h, SMALL)), "image/jpeg", .88) };
   },
-  /** Cuts the photo to a frame. Fills any part of it outside the photo, and can redraw everything in HD. `redraw` lets the picture model go over the filled part. */
+  /** Cuts the photo to a frame. Fills any part of it outside the photo, and can redraw everything in HD. `redraw` says what the photo shows, and lets the picture model go over the filled part. */
   async frame({ frame: f, hd, width, redraw }) {
     const { photo } = S, g = gaps(f, S.w, S.h), ix = f.x + g.l, iy = f.y + g.t, iw = f.w - g.l - g.r, ih = f.h - g.t - g.b, fills = g.l + g.r + g.t + g.b > .5, W = Math.round(Math.min(MAX, hd ? Math.max(width, 1920) : Math.max(f.w, fills ? 1600 : 0))), k = W / f.w, H = Math.round(f.h * k), out = canvas(W, H), o = ctx(out); o.imageSmoothingQuality = "high";
     const e = 512 / ih, L = Math.round(g.l * e), Rr = Math.round(g.r * e), mid = Math.max(16, Math.round(iw * e)), row = mid + L + Rr, v = 512 / row, T = Math.round(g.t * e * v), B = Math.round(g.b * e * v), rich = iw * S.detail >= W * .9, sk = hd ? Math.max(Math.min(1, 160 / Math.min(iw, ih)), Math.min(rich ? 1 : S.detail, Math.sqrt(1.3e6 / (iw * ih)))) : 0, sw = Math.round(iw * sk), sh = Math.round(ih * sk);
@@ -36,10 +36,10 @@ const steps = {
     const again = async () => {
       const z = shapeFor(f.w / f.h), c = canvas(z.w, z.h), a = ctx(c), q = z.w / f.w, qy = z.h / f.h, X = g.l * q, Y = g.t * qy, IW = iw * q, IH = ih * qy, lap = 10; a.imageSmoothingQuality = "high"; a.drawImage(out, 0, 0, z.w, z.h); a.drawImage(photo, ix, iy, iw, ih, X, Y, IW, IH);
       const m = canvas(z.w, z.h), b = ctx(m); b.fillStyle = "#fff"; b.fillRect(0, 0, z.w, z.h); b.filter = "blur(4px)"; b.fillStyle = "#000"; const x0 = g.l > .5 ? X + lap : -20, y0 = g.t > .5 ? Y + lap : -20, x1 = g.r > .5 ? X + IW - lap : z.w + 20, y1 = g.b > .5 ? Y + IH - lap : z.h + 20; b.fillRect(x0, y0, x1 - x0, y1 - y0);
-      const bytes = await sides(await blob(c, "image/png"), await blob(m, "image/png"), z.w, z.h), done = await createImageBitmap(new Blob([bytes])), was = rgb(c); let px = rgb(draw(done, z.w, z.h));
+      const bytes = await sides(await blob(c, "image/png"), await blob(m, "image/png"), z.w, z.h, redraw), done = await createImageBitmap(new Blob([bytes])), was = rgb(c); let px = rgb(draw(done, z.w, z.h));
       const L2 = Math.round(X), R2 = Math.round(z.w - X - IW), T2 = Math.round(Y), B2 = Math.round(z.h - Y - IH), flip = (p) => mirror(p, z.w); px = meet(px, was, z.w, z.h, L2); if (R2) px = flip(meet(flip(px), flip(was), z.w, z.h, R2));
       if (T2 || B2) { const tw = turn(was, z.w, z.h); let t = meet(turn(px, z.w, z.h), tw, z.h, z.w, T2); if (B2) t = mirror(meet(mirror(t, z.h), mirror(tw, z.h), z.h, z.w, B2), z.h); px = turn(t, z.h, z.w); }
-      const fresh = back(px, z.w); for (const [x, y, w, h] of [[0, 0, L2 && L2 + lap, z.h], [R2 ? z.w - R2 - lap : 0, 0, R2 && R2 + lap, z.h], [0, 0, z.w, T2 && T2 + lap], [0, B2 ? z.h - B2 - lap : 0, z.w, B2 && B2 + lap]]) if (w && h) o.drawImage(await big(part(fresh, x, y, w, h)), (x * W) / z.w, (y * H) / z.h, (w * W) / z.w, (h * H) / z.h);
+      if (!belongs(px, was, z.w, z.h, (x, y) => x < L2 || x >= z.w - R2 || y < T2 || y >= z.h - B2)) throw new Error("strayed"); const fresh = back(px, z.w); for (const [x, y, w, h] of [[0, 0, L2 && L2 + lap, z.h], [R2 ? z.w - R2 - lap : 0, 0, R2 && R2 + lap, z.h], [0, 0, z.w, T2 && T2 + lap], [0, B2 ? z.h - B2 - lap : 0, z.w, B2 && B2 + lap]]) if (w && h) o.drawImage(await big(part(fresh, x, y, w, h)), (x * W) / z.w, (y * H) / z.h, (w * W) / z.w, (h * H) / z.h);
     };
     // the real photo goes on top, fading in over a narrow band where it meets a filled part
     let quick = false; if (fills && redraw) try { await again(); } catch (e) { quick = e.message || true; } // the quick fill is already there
@@ -68,6 +68,7 @@ const steps = {
   async touchUp({ bitmap }) { const was = S.mask, c = pixels(draw(bitmap, S.w, S.h)), n = S.w * S.h, o = new Float32Array(n); for (let i = 0; i < n; i++) { const v = c[i * 4 + 3] / 255; o[i] = was && Math.abs(v - was[i]) < .25 ? was[i] : v; } S.mask = o; if (S.kind === "none") S.kind = "subject"; return build(); },
 };
 
+const edgesOf = (photo) => { const [a, b] = fit(photo.width, photo.height, 600), p = pixels(draw(photo, a, b)), g = new Float32Array(a * b); for (let i = 0; i < g.length; i++) g[i] = (p[i * 4] * .299 + p[i * 4 + 1] * .587 + p[i * 4 + 2] * .114) / 255; return edges(g, a, b); };
 function fit(w, h, m) { const k = Math.min(1, m / Math.max(w, h)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
 
 async function build() {
@@ -93,5 +94,5 @@ function box2(a, w, h, W, H) { const o = new Float32Array(W * H), n = new Uint32
 /** Models live in another process, so the page passes each question on and returns the answer. */
 const asks = new Map(); let asking = 0;
 const ask = (model, data, dims) => new Promise((a, b) => { asks.set(++asking, [a, b]); postMessage({ ask: asking, model, data, dims }, [data.buffer]); });
-const sides = (picture, mask, w, h) => new Promise((a, b) => { asks.set(++asking, [a, b]); postMessage({ ask: asking, sides: [picture, mask, w, h] }); });
+const sides = (picture, mask, w, h, about) => new Promise((a, b) => { asks.set(++asking, [a, b]); postMessage({ ask: asking, sides: [picture, mask, w, h, about] }); });
 onmessage = async ({ data: { id, step, args, answer, data, error } }) => { if (answer) { const p = asks.get(answer); asks.delete(answer); return error ? p[1](new Error(error)) : p[0](data); } try { const r = await steps[step](args || {}); postMessage({ id, ok: r }, r?.bitmap ? [r.bitmap] : r?.transfer || []); } catch (e) { postMessage({ id, error: e.message }); } };

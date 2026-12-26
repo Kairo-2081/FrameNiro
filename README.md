@@ -42,6 +42,8 @@ No photo needed. Press **Make a wallpaper** and describe anything, or pick one o
 
 <img src="./.github/assets/ask.jpg" alt="Three questions about a fox: how it should look, how it should appear and where it is, with the full description below" width="900" />
 
+<img src="./.github/assets/drawn.jpg" alt="Designs made from the words a cricketer hitting a six, with Cartoon chosen, at Best quality. The bat stands in front of the clock" width="700" />
+
 The finished picture is made sharp for your screen, cut out, and turned into six designs with the clock behind the subject, like any photo.
 
 - **Two qualities.** You choose which to download, and only if you want pictures.
@@ -65,7 +67,7 @@ The finished picture is made sharp for your screen, cut out, and turned into six
 
 The frame has the shape of your screen. Zoom in to crop, or zoom out past the photo's edges and AI draws what's missing. A before-and-after view lets you check the result before you keep it.
 
-- **Widening** first makes a quick fill. If you have the picture model, it then draws the gap properly, following the photo's light and shapes. Your own photo in the middle is never redrawn. It can still draw odd shapes where a person or object is cut off at the edge.
+- **Widening** makes a quick fill, which suits plain sky, walls and flat colours. For detailed edges such as wood, water or leaves, the app suggests **Draw the gap carefully**: say what the photo shows and the Quick picture model draws the sides. Your own photo in the middle is never redrawn. If the result strays from the photo's colours, the app keeps the quick fill.
 - **HD** looks at how much detail a photo really holds, not just how many pixels it has. A blurry 4000-pixel photo gets help and a sharp one is left alone. It guesses fine detail, so faces can change slightly.
 - Both run on the laptop. The quick versions usually take under a minute.
 

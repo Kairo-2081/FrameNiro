@@ -68,7 +68,7 @@ Scenes in section 5 are drawn by code, so they can only show what someone wrote 
 2. **Drawing.** `main/painter.js` starts [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with one of two models. **Quick** is DreamShaper 8 LCM, a Stable Diffusion 1.5 model that needs five steps instead of the usual 20 or more. **Best** is FLUX.2 klein 4B, which reads the description with a full language model (Qwen3 4B), so it follows it far more closely. Pictures are drawn 448 or 384 pixels tall and the HD model enlarges them, because drawing them larger takes far longer.
 3. **Checking.** The description is checked before drawing and the picture after. If the picture check can't run, the picture isn't shown.
 
-**Sides of a photo** use the Quick model with a fixed description that can't be changed, so the app can't be used to alter a photo of someone by typing. It starts from the quick fill, redraws only the gap, and `meet()` shifts the new part's colours until they match the photo at the join.
+**Sides of a photo** use the Quick model. It needs to be told what the photo shows: without that, it filled a rocket's evening sky with leaves. The words only reach the empty sides, because a mask covers the photo and the original is put back on top. It starts from the quick fill, and `meet()` shifts the new part's colours until they match the photo at the join. `edges()` measures how busy the photo's edges are, since the quick fill looks better next to plain ones, and `belongs()` turns down a result that strays too far.
 
 **The download** is the one thing that goes online, and only after a click. Each file's size and SHA-256 fingerprint are in `main/recipe.js`, and a file that doesn't match is thrown away.
 
