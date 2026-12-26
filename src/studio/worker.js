@@ -64,6 +64,8 @@ const steps = {
     for (let i = 0; i < o.length; i++) { const v = up[i] > .985 ? 1 : up[i] < .015 ? 0 : g[i], t = Math.min(1, Math.max(0, (v - .1) / .8)); o[i] = t * t * (3 - 2 * t); } S.mask = o; return build(); },
   /** Reopens a saved screen so its cutout can be corrected. */
   async reopen({ photo, cut, kind }) { await steps.open({ file: photo }); const c = pixels(draw(await createImageBitmap(cut), S.w, S.h)); S.mask = new Float32Array(S.w * S.h); for (let i = 0; i < S.mask.length; i++) S.mask[i] = c[i * 4 + 3] / 255; S.kind = kind; return { w: S.w, h: S.h }; },
+  /** Builds everything a screen needs from a photo and a cutout that are already right. */
+  async rebuild(args) { await steps.reopen(args); return build(); },
   async maskImage() { const c = canvas(...fit(S.w, S.h, 1440)), g = ctx(c), id = g.createImageData(c.width, c.height), m = S.mask ? resize(S.mask, S.w, S.h, c.width, c.height) : new Float32Array(c.width * c.height); for (let i = 0; i < m.length; i++) id.data[i * 4 + 3] = m[i] * 255; g.putImageData(id, 0, 0); return { bitmap: c.transferToImageBitmap() }; },
   async touchUp({ bitmap }) { const was = S.mask, c = pixels(draw(bitmap, S.w, S.h)), n = S.w * S.h, o = new Float32Array(n); for (let i = 0; i < n; i++) { const v = c[i * 4 + 3] / 255; o[i] = was && Math.abs(v - was[i]) < .25 ? was[i] : v; } S.mask = o; if (S.kind === "none") S.kind = "subject"; return build(); },
 };
