@@ -1,5 +1,5 @@
 // Heavy photo work, off the interface thread. The photo never leaves this process except to be saved on this laptop.
-import { resize, guided, tidy, certainty, skyline, fillHole, bounds } from "./mask.js";
+import { resize, guided, tidy, certainty, skyline, fillHole, bounds, doubt } from "./mask.js";
 import { palette } from "../engine/colour.js";
 import { gaps, widen, turn, mirror, enlarge, stepsFor, tilesFor, detail, edges, meet, belongs, shapeFor } from "./frame.js";
 
@@ -52,12 +52,12 @@ const steps = {
   /** Takes the model's raw answer and also looks for a skyline, then says which cutout to trust. */
   async masks({ raw }) {
     const { w, h } = S; if (raw) { let lo = Infinity, hi = -Infinity; for (const v of raw) { if (v < lo) lo = v; if (v > hi) hi = v; } const m = raw.map((v) => (v - lo) / (hi - lo || 1)); if (hi > .25) S.masks.subject = { m: tidy(m, NET, NET), w: NET, h: NET, ...certainty(m) }; }
-    const [a, b] = fit(w, h, 720), sk = skyline(pixels(draw(S.photo, a, b)), a, b); if (sk) S.masks.skyline = { m: sk.mask, w: a, h: b, sky: sk.sky };
+    const [a, b] = fit(w, h, 720), view = pixels(draw(S.photo, a, b)), sk = skyline(view, a, b), unsure = sk ? doubt(view, sk.mask, a, b) : 0; if (sk) S.masks.skyline = { m: sk.mask, w: a, h: b, sky: sk.sky };
     const s = S.masks.subject, good = s && s.area > .012 && s.sure > .8; let rivals = 0;
     if (s && sk) { const q = resize(s.m, NET, NET, a, b), bb = bounds(q, a, b); // does something else reach as high into the sky as the subject does?
       if (bb) { const mid = Math.round((bb.box[1] + (bb.box[3] - bb.box[1]) * .5) * b), x0 = bb.box[0] * a - a * .02, x1 = bb.box[2] * a + a * .02; for (let x = 0; x < a; x++) if ((x < x0 || x > x1) && sk.mask[Math.min(b - 1, mid) * a + x]) rivals += 1 / a; }
       for (let i = 0; i < q.length; i++) if (q[i] > .5 && sk.mask[i] < q[i]) sk.mask[i] = q[i]; }
-    return { rivals, best: good && !(rivals > .04 && s.area < .3 && sk.sky > .25) ? "subject" : sk ? "skyline" : s && s.area > .03 && s.sure > .7 ? "subject" : "none", has: { subject: !!s, skyline: !!sk }, area: s?.area, sure: s?.sure };
+    return { rivals, best: good && (unsure > .25 || !(rivals > .04 && s.area < .3 && sk.sky > .25)) ? "subject" : sk ? "skyline" : s && s.area > .03 && s.sure > .7 ? "subject" : "none", has: { subject: !!s, skyline: !!sk }, area: s?.area, sure: s?.sure };
   },
   async cut({ kind }) { const { w, h, grey } = S, src = S.masks[kind]; S.kind = src ? kind : "none"; if (!src) { S.mask = null; return build(); }
     const r = Math.max(2, Math.round(Math.max(w, h) / (kind === "skyline" ? 380 : 300))), up = resize(src.m, src.w, src.h, w, h), g = guided(grey, up, w, h, r, kind === "skyline" ? 2e-4 : 4e-4), o = new Float32Array(w * h);
