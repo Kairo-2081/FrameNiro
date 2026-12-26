@@ -10,6 +10,7 @@ import * as local from "./local.js";
 import { TAPPABLE } from "../engine/layout.js";
 import { contactLink, fromEditor, nextFocus } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
+import { replaceInfo, replaceLock } from "./replace.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
 const ROOT = join(import.meta.dirname, "..", ".."), own = (n) => join(ROOT, "assets", "models", n).replace("app.asar", "app.asar.unpacked");
@@ -53,7 +54,7 @@ const state = () => ({ board: store.board(), feeds: facts(), settings: store.set
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
 let editing = [];
 function needs() {
-  const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || s.idle) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
+  const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || s.idle || s.welcome) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
   feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); local.want({ claude: all.includes("claude"), system: all.includes("system") }); screens.setTappable(shown.some((k) => TAPPABLE.includes(k)));
 }
 /** Says so when the focus timer runs out, even if no widget is in view. */
@@ -104,6 +105,8 @@ app.whenReady().then(() => {
   on("allow-notes", () => { shell.openExternal("ms-settings:privacy-notifications"); });
   on("retry-feeds", () => feeds.again());
   on("lock-settings", () => { shell.openExternal("ms-settings:lockscreen"); });
+  on("replace-info", () => replaceInfo());
+  on("replace", async (on, minutes) => { const ok = await replaceLock(on === true); if (ok && on === true) settingsChanged({ idle: true, idleMinutes: minutes, lockAfter: true, welcome: true, startWithWindows: true }); return ok; });
   on("lock-picture", (bytes) => setLockPicture(bytes));
   on("display", () => { const d = screen.getPrimaryDisplay(); return { w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor) }; });
   on("idle-now", () => screens.showIdle("look"));

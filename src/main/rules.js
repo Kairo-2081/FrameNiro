@@ -36,3 +36,8 @@ export function contactLink(c) {
 }
 /** What Windows said after the lock picture was set. `ok` only if it names our file or won't say. */
 export function readAnswer(out, name) { let a; try { a = JSON.parse(out); } catch { a = {}; } const now = String(a.now || ""); return { ok: !now || decodeURIComponent(now).endsWith(name), sure: !!now && decodeURIComponent(now).endsWith(name), spotlight: a.spotlight === true }; }
+
+/** Reads one number from `reg query`. Windows translates everything except the name, type and value. */
+export const readFlag = (out, name) => new RegExp(`^\\s*${name}\\s+REG_DWORD\\s+0x0*1\\s*$`, "im").test(String(out));
+/** Minutes until Windows turns the screen off, on battery or plugged in, whichever is sooner. The last two numbers `powercfg` prints are those, in seconds; 0 is never. */
+export function readScreenOff(out) { const n = [...String(out).matchAll(/0x([0-9a-f]{8})\s*$/gim)].map((m) => parseInt(m[1], 16)).slice(-2).filter((v) => v > 0); return n.length ? Math.min(...n) / 60 : null; }
