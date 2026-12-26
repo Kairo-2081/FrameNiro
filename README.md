@@ -32,11 +32,11 @@ with the clock standing behind the subject.
 
 ## Make a wallpaper
 
-No photo needed. Press **Make a wallpaper** and describe anything, or pick one of 36 ready ones, sorted into nature, water, city, space, abstract and storybook.
+No photo needed. Press **Make a wallpaper** and describe anything, or pick one of 39 ready ones: 33 real photographs with the clock behind the peaks, towers and petals, and 6 scenes that move.
 
 <img src="./.github/assets/living.jpg" alt="The Make a wallpaper screen, with a box to describe one and a grid of ready ones" width="900" />
 
-**Places move.** *A snowy forest at night* gives you four living scenes in a moment: snow falls, water ripples, city lights flicker. Point at one to see it move.
+**Places you describe move.** *A snowy forest at night* gives you four living scenes in a moment: snow falls, water ripples, city lights flicker. Point at one to see it move.
 
 **People, animals, cartoons and objects are drawn as pictures.** Short descriptions are met with up to three questions, only about what's missing. Type *a fox* and it asks how it should look, what it's doing and where it is. Write it all yourself and it asks nothing.
 
