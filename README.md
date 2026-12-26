@@ -116,6 +116,8 @@ The watcher runs in its own process, compares each key with the Windows key and 
 
 </details>
 
+If Windows' graphics fail and the design can't be drawn, FrameNiro locks Windows instead of leaving a black screen, then starts itself again.
+
 Turning the switch off, or uninstalling FrameNiro, brings the Windows lock screen back. Both ask for permission.
 
 Matching the lock picture also switches off Windows Spotlight for the lock screen, since Spotlight would replace the picture.
