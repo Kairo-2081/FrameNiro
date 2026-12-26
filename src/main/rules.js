@@ -16,7 +16,16 @@ export const PHOTO = /^[a-f0-9-]{36}$/;
 export function cleanBoard(b) {
   const list = (v) => (Array.isArray(v) ? v : []), id = (v) => (ID.test(v) ? v : null);
   return { tasks: list(b?.tasks).filter((t) => id(t?.id) && text(t.text, 1)).slice(0, 100).map((t) => ({ id: t.id, text: text(t.text, 120), done: t.done === true })),
-    contacts: list(b?.contacts).filter((c) => id(c?.id) && text(c.name, 1)).slice(0, 20).map((c) => ({ id: c.id, name: text(c.name, 40), via: ["whatsapp", "phone", "email"].includes(c.via) ? c.via : "whatsapp", to: text(c.to, 120), photo: PHOTO.test(c.photo || "") ? c.photo : null })) };
+    contacts: list(b?.contacts).filter((c) => id(c?.id) && text(c.name, 1)).slice(0, 20).map((c) => ({ id: c.id, name: text(c.name, 40), via: ["whatsapp", "phone", "email"].includes(c.via) ? c.via : "whatsapp", to: text(c.to, 120), photo: PHOTO.test(c.photo || "") ? c.photo : null })),
+    apps: list(b?.apps).filter((a) => id(a?.id) && typeof a.path === "string" && a.path).slice(0, 20).map((a) => ({ id: a.id, name: text(a.name, 30), path: a.path.slice(0, 1000), icon: /^data:image\/png;base64,[\w+/=]+$/.test(a.icon || "") && a.icon.length < 2e5 ? a.icon : null })), focus: cleanFocus(b?.focus) };
+}
+const cleanFocus = (f) => { const n = (v, m) => (Number.isFinite(v) && v >= 0 && v <= m ? Math.round(v) : null), minutes = n(f?.minutes, 180); return minutes ? { minutes, end: n(f.end, 1e14), left: n(f.left, 10800) } : null; };
+/** What an editor window may change. It can reorder or remove apps but never point one at another file, and the timer isn't its business. */
+export const fromEditor = (b, now) => ({ ...b, focus: now.focus, apps: (Array.isArray(b?.apps) ? b.apps : now.apps).flatMap((a) => now.apps.find((x) => x.id === a?.id) || []) });
+/** Starts, pauses or resets the focus timer. */
+export function nextFocus(f, act, minutes, now) {
+  const m = Math.min(180, Math.max(1, Math.round(+minutes) || 25)); if (act === "refocus") return { minutes: m, end: null, left: null };
+  if (f?.end && f.end > now) return { ...f, end: null, left: Math.max(1, Math.round((f.end - now) / 1000)) }; const left = f?.left && !f.end ? f.left : m * 60; return { minutes: f?.left && !f.end ? f.minutes : m, end: now + left * 1000, left: null };
 }
 /** The one address a pinned person may open, or null if what was typed can't be one. */
 export function contactLink(c) {

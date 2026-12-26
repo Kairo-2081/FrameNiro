@@ -4,7 +4,7 @@ import { currentScene } from "/src/engine/scenes.js";
 const idle = new URLSearchParams(location.search).get("mode") === "idle", host = document.getElementById("host"), hint = document.getElementById("hint");
 let screen, floor = 0, gone = false;
 async function load() {
-  const st = await niro.state(), scene = currentScene(st); if (!scene) return; const data = { ...st.board, ...st.feeds }, act = async (k, id) => { if (k === "task") niro.task(id); if (k === "media") niro.media(id); if (k === "contact" && (await niro.contact(id)) && idle) leave(); };
+  const st = await niro.state(), scene = currentScene(st); if (!scene) return; const data = { ...st.board, ...st.feeds }, act = async (k, id) => { if (k === "task") niro.task(id); if (k === "media") niro.media(id); if (k === "focus" || k === "refocus") niro.focus(k, id); if (k === "app" && (await niro.app(id)) && idle) leave(); if (k === "contact" && (await niro.contact(id)) && idle) leave(); };
   const o = { act, data, h24: st.settings.h24, movement: st.settings.movement, grab: idle, floor: idle ? 0 : floor + 24 };
   if (screen) { screen.set(o); screen.setData(data); if (JSON.stringify([scene.id, scene.rev, scene.look]) !== screen.sign) await screen.setScene(scene); } else { screen = new Screen(host, scene, o); await screen.ready; document.body.classList.add("ready"); if (idle) start(); }
   screen.sign = JSON.stringify([scene.id, scene.rev, scene.look]);

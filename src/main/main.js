@@ -2,10 +2,13 @@ import { app, BrowserWindow, ipcMain, protocol, session, Tray, Menu, nativeImage
 import { join, extname, normalize } from "node:path";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import * as store from "./store.js";
 import * as screens from "./screens.js";
 import * as feeds from "./feeds.js";
-import { contactLink } from "./rules.js";
+import * as local from "./local.js";
+import { TAPPABLE } from "../engine/layout.js";
+import { contactLink, fromEditor, nextFocus } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
@@ -41,13 +44,17 @@ function cutout(tensor) {
     const got = (m) => (m.error ? end(no, new Error(m.error)) : end(ok, m.mask)), gone = () => { worker = null; end(no, new Error("The cutout stopped unexpectedly.")); }; w.on("message", got); w.on("exit", gone); w.postMessage({ model: MODEL, tensor }); });
 }
 
-const state = () => ({ board: store.board(), feeds: feeds.latest(),  settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion() });
+const facts = () => ({ ...feeds.latest(), ...local.latest() });
+const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion() });
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
 let editing = [];
 function needs() {
   const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || s.idle) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
-  feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); screens.setTappable(shown.some((k) => ["photos", "music", "tasks", "contacts"].includes(k)));
+  feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); local.want({ claude: all.includes("claude"), system: all.includes("system") }); screens.setTappable(shown.some((k) => TAPPABLE.includes(k)));
 }
+/** Says so when the focus timer runs out, even if no widget is in view. */
+let bell;
+function setBell() { clearTimeout(bell); const f = store.board().focus; if (!f?.end) return; const ring = () => { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); if (Notification.isSupported()) new Notification({ title: "Focus time is over", body: `${f.minutes} minute${f.minutes === 1 ? "" : "s"} done. Take a break.` }).show(); tell(); }; if (f.end <= Date.now()) { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); return; } bell = setTimeout(ring, f.end - Date.now()); }
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
@@ -77,10 +84,16 @@ app.whenReady().then(() => {
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });
   on("look", (look) => { store.ridgelineLook(look); tell(); });
   on("remove", (id) => { store.removeScene(id); if (!store.settings().current) screens.showDesktop(); tell(); });
-  on("board", (b) => { const r = store.board(b); tell(); return r; });
+  on("board", (b) => { const r = store.board(fromEditor(b, store.board())); tell(); return r; });
   on("task", (id) => { const b = store.board(); store.board({ ...b, tasks: b.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }); tell(); });
   on("media", (cmd) => feeds.send(cmd));
   on("contact", (id) => { const url = contactLink(store.board().contacts.find((c) => c.id === id)); if (url) shell.openExternal(url); return !!url; });
+  on("focus", (act, minutes) => { store.board({ ...store.board(), focus: nextFocus(store.board().focus, act, minutes, Date.now()) }); setBell(); tell(); });
+  on("app", async (id) => { const a = store.board().apps.find((x) => x.id === id); return a ? !(await shell.openPath(a.path)) : false; });
+  on("add-app", async () => {
+    const menuDir = join(process.env.ProgramData || "", "Microsoft", "Windows", "Start Menu", "Programs"), r = await dialog.showOpenDialog(studio, { title: "Choose an app", ...(existsSync(menuDir) ? { defaultPath: menuDir } : {}), properties: ["openFile", "noResolveAliases", "dontAddToRecent"], filters: [{ name: "Apps", extensions: ["lnk", "exe", "url"] }] }); if (r.canceled) return store.board();
+    const path = r.filePaths[0], b = store.board(); let pic = null; try { const i = await app.getFileIcon(path, { size: "large" }); if (!i.isEmpty()) pic = i.toDataURL(); } catch { /* its initials are shown instead */ }
+    const saved = store.board({ ...b, apps: [...b.apps, { id: randomUUID(), name: path.split(/[\\/]/).pop().replace(/\.(lnk|exe|url)$/i, ""), path, icon: pic }] }); tell(); return saved; });
   on("photo", (bytes) => store.addPhoto(bytes));
   on("photos", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose photos", properties: ["openFile", "multiSelections"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp"] }] }); return r.canceled ? [] : Promise.all(r.filePaths.slice(0, 30).map((f) => readFile(f))); });
   on("editing", (kinds) => { editing = Array.isArray(kinds) ? kinds : []; needs(); });
@@ -97,7 +110,7 @@ app.whenReady().then(() => {
   for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(screens.showDesktop, 1200); });
   powerMonitor.on("lock-screen", () => screens.nap(true)); powerMonitor.on("unlock-screen", () => screens.nap(false));
   setInterval(() => { if (screens.idleDue()) screens.showIdle(); }, 5000);
-  feeds.onFeed((d) => { screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }); store.sweepGallery(); needs();
+  const share = () => { const d = facts(); screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }; feeds.onFeed(share); local.onChange(share); setBell(); store.sweepGallery(); needs();
   login(); screens.showDesktop(); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
 let resize;
