@@ -1,0 +1,10 @@
+// Stands in for the picture program in tests: same command, same progress lines, but it draws a simple shape in a moment.
+import { readFileSync, writeFileSync, appendFileSync, copyFileSync } from "node:fs";
+import { deflateSync, crc32 } from "node:zlib";
+const a = process.argv.slice(2), get = (k) => (a.includes(k) ? a[a.indexOf(k) + 1] : null), W = +get("-W"), H = +get("-H"), prompt = get("-p"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export function png(w, h, at) { const raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) at(x, y).forEach((v, c) => (raw[y * (w * 3 + 1) + 1 + x * 3 + c] = v)); const part = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length); b.copy(o, 4); o.writeUInt32BE(crc32(b), b.length + 4); return o; }, head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head.set([8, 2, 0, 0, 0], 8); return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", head), part("IDAT", deflateSync(raw)), part("IEND", Buffer.alloc(0))]); }
+if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify(a) + "\n");
+if (get("--backend") === "vulkan0" && !process.env.FAKE_GRAPHICS) { console.error("no graphics chip"); process.exit(1); }
+const steps = +get("--steps"), slow = prompt.includes("slow") ? 1500 : 60, picture = png(W, H, (x, y) => { const inside = Math.hypot(x - W / 2, y - H * .62) < H * .28; return prompt.includes("green") ? [20, 200, 30] : inside ? [235, 140 + ((x * 7 + y * 3) % 40), 60] : [120 - y / 8, 60, 90 + y / 6]; });
+for (let i = 1; i <= steps; i++) { await wait(slow); if (get("--preview-path")) writeFileSync(get("--preview-path"), picture); process.stdout.write(`\r  |==>   | ${i}/${steps} - ${(slow / 1000).toFixed(2)}s/it`); }
+if (get("-i")) copyFileSync(get("-i"), get("-o")); else writeFileSync(get("-o"), process.env.FAKE_PICTURE ? readFileSync(process.env.FAKE_PICTURE) : picture);
