@@ -48,7 +48,7 @@ export class Screen {
     }
     const soft = this.look.backdrop === "blur", bg = this.look.backdrop === "colour" ? null : cut && !soft ? url(`bg${q}.jpg`) : soft ? url(`${cut ? "bg" : "photo"}-s.jpg`) : url(`photo${q}.jpg`);
     const key = [bg, cut && url(`cut${q}.webp`), s.rev].join(); if (key === this.src) return this.ready; this.src = key; const v = s.rev && !s.urls ? `?${s.rev}` : "";
-    return Promise.all([this.put(".bg", bg && bg + v), this.put(".cut", cut ? url(`cut${q}.webp`) + v : null)]);
+    return Promise.all([this.put(".bg", bg && bg + v), this.put(".front", null), this.put(".cut", cut ? url(`cut${q}.webp`) + v : null)]);
   }
   async put(sel, src) {
     const layer = this.$(sel), old = [...layer.children]; if (!src) return layer.replaceChildren();
