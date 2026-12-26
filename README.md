@@ -21,28 +21,91 @@ with the clock standing behind the subject.
 ## What it does
 
 1. **Drop in a photo.** The app finds the person, pet, object or skyline and cuts it out.
-2. **Pick one of six designs** made from that photo's shape and colours.
-3. **Adjust it.** Drag the clock, reframe the photo, change the face or fix the cutout with a brush.
-4. **Use it.** It sits behind your desktop icons, and fills the screen when the laptop is idle until you swipe up.
+2. **Fit it to your screen.** Crop it, or keep the whole photo and let AI fill the sides. Small or blurry photos can be made HD.
+3. **Pick one of six designs** made from that photo's shape and colours.
+4. **Adjust it.** Drag the clock, reframe the photo, change the face or fix the cutout with a brush.
+5. **Use it.** It sits behind your desktop icons, and fills the screen when the laptop is idle until you swipe up.
 
 <img src="./.github/assets/designs.jpg" alt="Six designs made from one photo of a rocket at night" width="900" />
 
 <img src="./.github/assets/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls" width="900" />
 
-## What it isn't
+## Crop, widen and HD
 
-**FrameNiro doesn't replace the Windows lock screen.** Windows doesn't let apps draw there. Two things bring them together:
+<img src="./.github/assets/fit.jpg" alt="A square photo of a dog in the laptop-shaped frame, and the same photo widened to fill the screen" width="900" />
 
-- **Match my Windows lock picture** sets your design, without its clock, as the lock screen's picture.
-- **Ask for my Windows PIN after the swipe** locks Windows as the idle screen closes. It's off by default, and without it the idle screen gives no protection.
+The frame has the shape of your screen. Zoom in to crop, or zoom out past the photo's edges and AI draws what's missing. A before-and-after view lets you check the result before you keep it.
+
+- **Widening** suits forests, sky, walls and blurred backgrounds. It struggles when a person or object is cut off at the photo's edge, and can draw odd shapes there.
+- **HD** makes a small photo four times larger and removes compression marks. It guesses fine detail, so faces can change slightly.
+- Both run on the laptop and usually take under a minute.
+
+## Widgets
+
+<img src="./.github/assets/widgets.jpg" alt="The idle screen with music, contacts, Claude Code, a countdown and tasks as liquid glass widgets" width="900" />
+
+<img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
+
+Press **Widgets** under any screen. Choose from 15 in the gallery, each previewed on your own photo, then drag them anywhere. The panels bend the picture behind them at their edges, like thick glass.
+
+| Widget | What it shows | Good to know |
+| --- | --- | --- |
+| **Photos** | Pictures you choose, taking turns | Click for the next one |
+| **Clock** | Any of 14 cities, round or digital | |
+| **Spotify and music** | What's playing, with previous, pause and next | Uses Windows' own media controls, so Spotify needs no login. Other players work too. |
+| **Tasks** | Your list | Click a task to tick it |
+| **Contacts** | People you pin | Opens a WhatsApp chat, a call or an email |
+| **Notifications** | Waiting notifications, grouped by app | Needs notification access in Windows Settings. Message text is hidden unless you turn it on. |
+| **Claude Code** | The project, the current step, and whether it needs you | Only sessions on this laptop, not claude.ai chats or cloud sessions |
+| **Apps** | Your favourite apps | Click to open one |
+| **Focus timer** | Time left | Windows notifies you when it ends |
+| **Countdown** | Days until an exam, trip or birthday | |
+| **Note** | A few words of your own | |
+| **System** | Processor, memory and disk use | |
+| **Month** | This month | |
+| **Week, Battery** | This week, and charge left | |
+
+The buttons work on the idle screen and on the desktop itself. On the desktop, keep widgets clear of your icons, because a click reaches both.
+
+## Where it appears
+
+The app asks once, and Settings can change it later. To remove Windows' own lock screen, see [below](#replace-the-windows-lock-screen).
+
+| Place | What you see |
+| --- | --- |
+| **When I sign in** | The full design with widgets, straight after Windows' PIN screen. Swipe up to get to work. |
+| **Windows lock screen** | Your design as the picture only. Windows adds its own clock and allows no widgets there. |
+| **When idle** | The full design, after the time you choose |
+| **Desktop** | Behind your icons |
+
+Press **Ctrl + Alt + L** anywhere to show the full design at once.
+
+### Replace the Windows lock screen
+
+Turn this on in Settings and FrameNiro takes the place of Windows' lock screen. It needs administrator permission once.
+
+| When | What happens |
+| --- | --- |
+| Idle, or **Ctrl + Alt + L** | FrameNiro, swipe, PIN |
+| **Win + L**, or starting the laptop | PIN, then FrameNiro |
+
+Windows doesn't let apps draw on its lock screen, so FrameNiro sets Windows' own `NoLockScreen` policy to skip that page. Your PIN stays exactly as it was. Some Windows builds may ignore the policy.
+
+**Until you swipe, the laptop isn't locked.** Switching away from FrameNiro locks it, but around other people use Win + L.
+
+Turning the switch off, or uninstalling FrameNiro, brings the Windows lock screen back. Both ask for permission.
+
+Matching the lock picture also switches off Windows Spotlight for the lock screen, since Spotlight would replace the picture.
 
 ## Privacy
 
-Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos are saved only in the app's data folder.
+Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos, tasks and contacts are saved only in the app's data folder. Notifications are read from Windows and never saved. The Claude Code widget reads the session files Claude Code keeps on the laptop, takes only the project name, file name and step, and saves nothing. Opening a contact hands the number or address to WhatsApp, your phone app or your email app.
 
 ## Limits
 
 - **Cutouts aren't perfect.** On 20 varied test photos, 15 gave a clean cutout, one was partly wrong, one was filled by its subject, and three had no usable cutout. Those last three still get six designs, with the clock in front.
+- The music and notification widgets keep a small Windows helper running, which used about 110 MB of memory in testing. It stops when neither widget is in use.
+- AI-filled edges are invented. In early tests on eight square or tall photos, five looked natural.
 - iPhone HEIC photos need converting to JPG first.
 - The installer isn't code-signed yet, so Windows SmartScreen warns on first run.
 
@@ -62,7 +125,7 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Tests the cutout maths, layout rules and settings |
+| `npm test` | Tests the cutout maths, layout, widgets and settings |
 | `npm run test:app` | Drives the real app from photo to idle screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 

@@ -1,0 +1,71 @@
+{
+  "name": "frameniro",
+  "productName": "FrameNiro",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Turns any photo into a phone-style lock screen for your Windows laptop, with the clock behind the subject.",
+  "author": "Raian Rashid Mayel",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "src/main/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1",
+    "onnxruntime-node": "^1.31.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "onnx-proto": "^8.0.1"
+  },
+  "scripts": {
+    "model": "node scripts/get-model.mjs",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "test:app": "playwright test",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.kairo.frameniro",
+    "productName": "FrameNiro",
+    "artifactName": "FrameNiro-Setup-${version}.${ext}",
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
+    ],
+    "asarUnpack": [
+      "src/main/feeds.ps1",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**",
+      "assets/models/**"
+    ],
+    "extraResources": [
+      {
+        "from": "model",
+        "to": "model"
+      }
+    ],
+    "electronLanguages": [
+      "en-US",
+      "en-GB"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

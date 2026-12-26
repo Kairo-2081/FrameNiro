@@ -1,0 +1,14 @@
+# Third-party parts
+
+| Part | Used for | Licence |
+| --- | --- | --- |
+| [IS-Net / DIS](https://github.com/xuebinqin/DIS), ONNX file from [rembg](https://github.com/danielgatis/rembg) | Cutting out the subject | Apache 2.0 |
+| [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN), traced file from [Sanster/models](https://github.com/Sanster/models) | Filling in beyond a photo's edges | MIT, in [assets/models/LICENSES.txt](./assets/models/LICENSES.txt) |
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) | Making photos HD | BSD 3-Clause, in the same file |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the model | MIT |
+| [Electron](https://github.com/electron/electron) | App shell | MIT |
+| [Koffi](https://koffi.dev) | Calling Windows | MIT |
+| Sofia Sans Extra Condensed, Bodoni Moda, Outfit, Figtree | Clock and interface type | SIL Open Font Licence 1.1, in [assets/fonts/LICENSES.txt](./assets/fonts/LICENSES.txt) |
+| Coffee and rocket photos in `test/photos` | Tests and README pictures | CC0, from [scikit-image](https://github.com/scikit-image/scikit-image) |
+
+Before charging money for the app, have the models' licences and their training data terms checked.
