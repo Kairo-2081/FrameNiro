@@ -1,5 +1,6 @@
 // Living scenes. Each one is a short description (a place, a light, some weather, six colours) drawn by the graphics chip.
-// One program draws two pictures: what's behind the clock, and what stands in front of it.
+// Each place gets its own small program, because Windows takes seconds to prepare one that can draw everything.
+// It draws two pictures: what's behind the clock, and what stands in front of it.
 export const PLACES = ["mountains", "lake", "dunes", "ocean", "forest", "hills", "city", "space", "waves", "orbs", "neon"];
 export const WEATHER = ["none", "rain", "snow", "fireflies", "petals", "mist"];
 export const BODIES = ["none", "sun", "moon", "planet"];
@@ -12,7 +13,7 @@ export function cleanWorld(w) {
 
 const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
 const FRAG = `precision highp float;
-uniform vec2 R;uniform float T,S,part,asp,stars,clouds,aurora,amount,bs,over;uniform vec2 bp;uniform int place,body,weather;uniform vec3 C[6];
+uniform vec2 R;uniform float T,S,asp,stars,clouds,aurora,amount,bs,over;uniform vec2 bp;uniform vec3 C[6];
 #define TOP C[0]
 #define MID C[1]
 #define LOW C[2]
@@ -33,12 +34,12 @@ vec3 grad(float y){vec3 c=mix(LOW,MID,smoothstep(.28,.62,y));return mix(c,TOP,sm
 vec3 starry(vec2 p){vec3 c=vec3(0.);for(int k=0;k<3;k++){float g=k==0?26.:k==1?52.:96.;vec2 q=p*g,i=floor(q),r=h22(i+float(k)*31.),d=fract(q)-.2-.6*r;float b=pow(h2(i+9.1),k==0?7.:5.),tw=.72+.28*sin(T*(1.+3.*r.x)+r.y*40.),s=(k==0?.075:k==1?.085:.1)*(.55+b);c+=mix(vec3(.78,.86,1.),vec3(1.,.86,.72),r.y*r.y)*smoothstep(s,s*.15,length(d))*b*tw*1.7;}return c;}
 vec3 sky(vec2 p){
   vec3 c=grad(p.y);vec2 b=vec2(bp.x*asp,bp.y);float d=length(p-b);
-  if(stars>0.)c+=starry(p)*stars*smoothstep(.22,.75,p.y);
-  if(aurora>0.){vec3 a=vec3(0.);for(int i=0;i<3;i++){float f=float(i),x=p.x*(1.1+f*.35)+f*2.7+S,w=fb3(vec2(x*.9+T*.035,f*4.+T*.02)),y0=.4+f*.075+w*.3,h=.24+.2*ns(vec2(x*2.3-T*.06,f)),v=(p.y-y0)/h,ray=.55+.45*ns(vec2(x*17.+w*9.,T*.22+f*3.));a+=mix(GLOW,MID*1.5+.12,sat(v*.95))*smoothstep(-.06,.05,v)*exp(-max(v,0.)*2.5)*ray*(.6-.12*f);}c+=a*aurora;}
+  if(STARS==1)c+=starry(p)*stars*smoothstep(.22,.75,p.y);
+  if(AURORA==1){vec3 a=vec3(0.);for(int i=0;i<3;i++){float f=float(i),x=p.x*(1.1+f*.35)+f*2.7+S,w=fb3(vec2(x*.9+T*.035,f*4.+T*.02)),y0=.4+f*.075+w*.3,h=.24+.2*ns(vec2(x*2.3-T*.06,f)),v=(p.y-y0)/h,ray=.55+.45*ns(vec2(x*17.+w*9.,T*.22+f*3.));a+=mix(GLOW,MID*1.5+.12,sat(v*.95))*smoothstep(-.06,.05,v)*exp(-max(v,0.)*2.5)*ray*(.6-.12*f);}c+=a*aurora;}
   if(body==1){float s=bs;c=mix(c,GLOW,.62*exp(-d*d/(s*s*7.))+.3*exp(-d*3.));c=mix(c,mix(GLOW,vec3(1.),.72),smoothstep(s+px*1.5,s-px*1.5,d));}
   if(body==2){float s=bs,m=smoothstep(s+px*1.5,s-px*1.5,d);vec2 q=(p-b)/s;c+=GLOW*(.22*exp(-d*d/(s*s*10.))+.1*exp(-d*3.5));float z=sqrt(max(0.,1.-dot(q,q))),cr=fbm(q*1.7+4.)*.6+fbm(q*4.5)*.25,li=sat(dot(vec3(q,z),normalize(vec3(-.45,.4,.75)))*1.35+.1);c=mix(c,mix(vec3(.72),vec3(1.),smoothstep(.25,.6,cr))*mix(vec3(1.),GLOW,.4)*(.3+.85*li),m);}
   if(body==3){float s=bs*1.7;vec2 q=(p-b)/s;float r=length(q),m=smoothstep(1.+px/s*1.5,1.-px/s*1.5,r);vec2 e=mat2(.94,.34,-.34,.94)*q;float z=sqrt(max(0.,1.-r*r)),l=sat(dot(vec3(q,z),normalize(vec3(-.6,.45,.55)))*1.3),bd=fb3(vec2(e.x*.6+T*.01,e.y*5.+fb3(e*2.)*1.2));vec3 pc=mix(mix(MID,GLOW,.35),GLOW,smoothstep(.25,.75,bd))*(.07+l);float er=length(e*vec2(1.,3.9)),ring=smoothstep(1.32,1.42,er)*smoothstep(2.25,2.12,er)*(.45+.55*ns(vec2(er*24.,3.)));vec3 rc=mix(GLOW,vec3(1.),.25);bool fr=e.y<0.;if(!fr)c=mix(c,rc,ring*.62);c+=GLOW*.16*exp(-max(0.,r-1.)*5.);c=mix(c,pc,m);if(fr)c=mix(c,rc,ring*.72);}
-  if(clouds>0.){vec2 q=vec2(p.x*1.15+T*.012,p.y*2.9);float n=fbm(q+fb3(q*1.4+T*.01)*.9+S),u=fbm(q+vec2(.05,.13)+fb3(q*1.4+T*.01)*.9+S),k=smoothstep(.62-.3*clouds,.86-.18*clouds,n)*smoothstep(.2,.42,p.y);vec3 lit=mix(LOW,GLOW,.45)+.05,dk=mix(MID,TOP,.3);c=mix(c,mix(dk,lit,sat(.5+(n-u)*4.2+exp(-d*2.4)*.3)),k*.86);}
+  if(CLOUDS==1){vec2 q=vec2(p.x*1.15+T*.012,p.y*2.9);float n=fbm(q+fb3(q*1.4+T*.01)*.9+S),u=fbm(q+vec2(.05,.13)+fb3(q*1.4+T*.01)*.9+S),k=smoothstep(.62-.3*clouds,.86-.18*clouds,n)*smoothstep(.2,.42,p.y);vec3 lit=mix(LOW,GLOW,.45)+.05,dk=mix(MID,TOP,.3);c=mix(c,mix(dk,lit,sat(.5+(n-u)*4.2+exp(-d*2.4)*.3)),k*.86);}
   return c;}
 
 /* ---- silhouettes: height of layer i at x ---- */
@@ -89,10 +90,10 @@ vec4 fall(vec2 p){ /* weather, in front of everything */
 
 void main(){
   vec2 u=gl_FragCoord.xy/R;u=(u-.5)*over+.5;vec2 p=vec2(u.x*asp,u.y);px=1.2*over/R.y;vec4 o;
-  if(part<.5){vec3 c;
+  if(PART==0){vec3 c;
     if(place==8){c=mix(MID,TOP,smoothstep(.55,1.,p.y));for(int k=0;k<5;k++){float n=float(k),h=crest(p.x,n);c*=1.-.3*exp(-max(0.,p.y-h)*26.)*step(h,p.y);vec4 b=band(p,n);c=mix(c,b.rgb,b.a);}}else if(place==10)c=neon(p);
     else if(place==9){c=grad(p.y*.8+.1)+LOW*.1*fb3(p*2.+T*.03);for(int k=0;k<6;k++){float n=float(k)+1.,r=.05+.1*h1(n+30.);vec4 b=orb(p,opos(n),r,n);c=mix(c,mix(b.rgb,grad(p.y),.25),b.a);}}
-    else if(place==7){c=mix(TOP,TOP*.5,p.y)*.75;float n=fbm(p*1.5+vec2(T*.006,0)+S),n2=fbm(p*2.6-T*.005+S*2.+n);c+=MID*pow(sat(n*1.35-.18),2.2)*1.5+LOW*pow(sat(n2*1.5-.42),2.6)*1.6*smoothstep(.15,.7,n);c+=starry(p)*(.7+.5*stars)+starry(p*1.7+5.)*.5;vec3 s=sky(p);if(body==3||body==2){vec3 g=grad(p.y);if(stars>0.)g+=starry(p)*stars*smoothstep(.22,.75,p.y);vec2 b=vec2(bp.x*asp,bp.y);if(length((p-b)*vec2(1.,1.))<bs*4.2)c+=s-g*step(0.,0.)-0.;float r=body==3?bs*1.7:bs;if(length(p-b)<r-px)c=s;}}
+    else if(place==7){c=mix(TOP,TOP*.5,p.y)*.75;float n=fbm(p*1.5+vec2(T*.006,0)+S),n2=fbm(p*2.6-T*.005+S*2.+n);c+=MID*pow(sat(n*1.35-.18),2.2)*1.5+LOW*pow(sat(n2*1.5-.42),2.6)*1.6*smoothstep(.15,.7,n);c+=starry(p)*(.7+.5*stars)+starry(p*1.7+5.)*.5;vec3 s=sky(p);if(body==3||body==2){vec3 g=grad(p.y);if(STARS==1)g+=starry(p)*stars*smoothstep(.22,.75,p.y);vec2 b=vec2(bp.x*asp,bp.y);if(length((p-b)*vec2(1.,1.))<bs*4.2)c+=s-g*step(0.,0.)-0.;float r=body==3?bs*1.7:bs;if(length(p-b)<r-px)c=s;}}
     else{c=sky(p);bool wet=place==1||place==3;for(int i=0;i<2;i++){vec4 l=land(p,float(i));c=mix(c,l.rgb,l.a);}if(wet&&p.y<HZ)c=water(p);}
     c+=(h2(gl_FragCoord.xy+fract(T))-.5)/160.;o=vec4(c,1.);
   }else{vec3 c=vec3(0.);float a=0.;
@@ -104,25 +105,38 @@ void main(){
   }
   gl_FragColor=o;}`;
 
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), pause = (ms) => new Promise((r) => setTimeout(r, ms));
+/** What a scene needs drawing. Scenes that need the same things share a program. */
+const recipe = (w, part) => `#define PART ${part}\n#define place ${PLACES.indexOf(w.place)}\n#define body ${BODIES.indexOf(w.body)}\n#define weather ${part ? WEATHER.indexOf(w.weather) : 0}\n#define STARS ${+(w.stars > 0)}\n#define CLOUDS ${+(w.clouds > 0)}\n#define AURORA ${+(w.aurora > 0)}\n`;
+const NAMES = ["R", "T", "S", "asp", "stars", "clouds", "aurora", "amount", "bs", "over", "bp", "C[0]"];
 export class World {
-  /** Draws `spec` into two canvases. `still` draws once. Call `run(true)` to start it moving. */
-  constructor(spec, { still = false, time = 40, back = document.createElement("canvas"), front = document.createElement("canvas") } = {}) { this.still = still; this.time = time; this.spec = cleanWorld(spec); this.parts = [back, front].map((c, i) => this.program(c, i)); this.set(spec);
+  /** Draws `spec` into two canvases once `ready`. `still` draws once. Call `run(true)` to start it moving. */
+  constructor(spec, { still = false, time = 40 } = {}) {
+    this.still = still; this.time = time; this.parts = [0, 1].map((part) => { const p = { part, canvas: document.createElement("canvas"), made: new Map() }; this.open(p); return p; }); this.set(spec);
     // the graphics chip can drop everything, for example after sleep, so each picture is built again when it returns
-    [back, front].forEach((c, i) => { c.addEventListener("webglcontextlost", (e) => { if (!this.gone) e.preventDefault(); }); c.addEventListener("webglcontextrestored", () => { if (this.gone) return; this.parts[i] = this.program(c, i); this.set(this.spec); if (this.size) this.resize(this.size.w, this.size.h, this.size.aspect, this.size.over); }); }); }
-  program(canvas, part) {
-    const g = canvas.getContext("webgl", { alpha: part === 1, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: "low-power" }); if (!g) return { canvas, part };
-    const p = g.createProgram(); for (const [type, src] of [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, FRAG]]) { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS) && !g.isContextLost()) throw new Error(g.getShaderInfoLog(s)); g.attachShader(p, s); }
-    g.linkProgram(p); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const a = g.getAttribLocation(p, "a"); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
-    return { canvas, part, g, at: Object.fromEntries(["R", "T", "S", "part", "asp", "stars", "clouds", "aurora", "amount", "bs", "over", "bp", "place", "body", "weather", "C[0]"].map((n) => [n, g.getUniformLocation(p, n)])) };
+    for (const p of this.parts) { p.canvas.addEventListener("webglcontextlost", (e) => { if (!this.gone) e.preventDefault(); p.use = null; p.made.clear(); }); p.canvas.addEventListener("webglcontextrestored", () => { if (!this.gone) { this.open(p); this.set(this.spec); } }); }
+  }
+  open(p) { const g = (p.g = p.canvas.getContext("webgl", { alpha: p.part === 1, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: "low-power" })); if (!g) return; p.later = g.getExtension("KHR_parallel_shader_compile"); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); }
+  /** Prepares a program without holding up the window. */
+  build(p, w) {
+    const key = recipe(w, p.part), g = p.g; if (!g) return Promise.resolve(null); if (p.made.has(key)) return p.made.get(key);
+    const job = (async () => {
+      const q = g.createProgram(), shaders = [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, key + FRAG]].map(([type, src]) => { const x = g.createShader(type); g.shaderSource(x, src); g.compileShader(x); g.attachShader(q, x); return x; }); g.bindAttribLocation(q, 0, "a"); g.linkProgram(q);
+      while (p.later && !g.isContextLost() && !g.getProgramParameter(q, p.later.COMPLETION_STATUS_KHR)) await pause(12); if (g.isContextLost() || this.gone) return null;
+      if (!g.getProgramParameter(q, g.LINK_STATUS)) throw new Error(g.getShaderInfoLog(shaders[1]) || g.getProgramInfoLog(q) || "The scene couldn't be prepared"); return { q, at: Object.fromEntries(NAMES.map((n) => [n, g.getUniformLocation(q, n)])) };
+    })(); p.made.set(key, job); return job;
+  }
+  get works() { return this.parts.every((p) => p.use && !p.g.isContextLost()); }
+  /** Changes the scene. The old one stays up until the new one is ready. */
+  set(spec) { const w = (this.next = cleanWorld(spec)); this.spec ??= w; return (this.ready = Promise.all(this.parts.map((p) => this.build(p, w))).then((use) => { if (this.gone || this.next !== w) return; this.spec = w; use.forEach((u, i) => (this.parts[i].use = u)); this.draw(); })); }
+  /** `w`×`h` are the drawn pixels, `aspect` is the shape of the screen itself, and `over` how far the picture reaches past it. */
+  resize(w, h, aspect, over = 1) { w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); this.size = { w, h, aspect, over }; for (const { canvas } of this.parts) if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } this.draw(); }
+  draw() {
+    if (!this.size) return; const w = this.spec, z = this.size;
+    for (const { g, use } of this.parts) { if (!use || g.isContextLost()) continue; const a = use.at; g.useProgram(use.q); g.viewport(0, 0, z.w, z.h); g.uniform2f(a.R, z.w, z.h); g.uniform1f(a.T, this.time); g.uniform1f(a.S, w.seed % 997); g.uniform1f(a.asp, z.aspect); g.uniform1f(a.over, z.over); for (const k of ["stars", "clouds", "aurora", "amount"]) g.uniform1f(a[k], w[k]); g.uniform1f(a.bs, w.size); g.uniform2f(a.bp, w.x, w.y); g.uniform3fv(a["C[0]"], w.colours.flatMap(hex)); g.drawArrays(g.TRIANGLES, 0, 3); }
   }
   /** True when there's no graphics chip and the processor has to draw everything. Scenes then hold still, because glass over a moving picture would slow the whole laptop. */
   get soft() { if (this.softly === undefined) { const g = this.parts[0].g, e = g?.getExtension("WEBGL_debug_renderer_info"); this.softly = !g || /swiftshader|basic render|llvmpipe|software/i.test(String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER))); } return this.softly; }
-  get works() { return this.parts.every((p) => p.g && !p.g.isContextLost()); }
-  set(spec, draw = true) { const w = (this.spec = cleanWorld(spec)); for (const { g, at, part } of this.parts) { if (!g) continue; g.uniform1f(at.part, part); g.uniform1f(at.S, w.seed % 997); for (const k of ["stars", "clouds", "aurora", "amount"]) g.uniform1f(at[k], w[k]); g.uniform1f(at.bs, w.size); g.uniform2f(at.bp, w.x, w.y); g.uniform1i(at.place, PLACES.indexOf(w.place)); g.uniform1i(at.body, BODIES.indexOf(w.body)); g.uniform1i(at.weather, WEATHER.indexOf(w.weather)); g.uniform3fv(at["C[0]"], w.colours.flatMap(hex)); } if (draw) this.draw(); }
-  /** `w`×`h` are the drawn pixels, `aspect` is the shape of the screen itself, and `over` how far the picture reaches past it. */
-  resize(w, h, aspect, over = 1) { w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); this.size = { w, h, aspect, over }; for (const { canvas, g, at } of this.parts) { if (!g) continue; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } g.viewport(0, 0, w, h); g.uniform2f(at.R, w, h); g.uniform1f(at.asp, aspect); g.uniform1f(at.over, over); } this.draw(); }
-  draw() { if (!this.size) return; for (const { g, at, part } of this.parts) { if (!g || g.isContextLost()) continue; g.uniform1f(at.T, this.time); g.drawArrays(g.TRIANGLES, 0, 3); } }
   /** About 30 pictures a second. When a picture takes long, the next one waits at least as long again, so the rest of the app always gets its turn. */
   run(on) {
     if (this.still || (on && this.soft) || on === !!this.loop) return; if (!on) { cancelAnimationFrame(this.loop); this.loop = 0; return; } let last = 0, wait = 31, drew = false;
@@ -133,11 +147,12 @@ export class World {
   destroy() { this.gone = true; cancelAnimationFrame(this.loop); this.loop = 0; for (const { g } of this.parts) g?.getExtension("WEBGL_lose_context")?.loseContext(); }
 }
 
-let shared;
-/** One still picture of a scene as two canvases, back and front. Every card shares a single graphics connection, because Windows allows only a few. */
-export function snapshot(spec, w, h, aspect, over = 1) {
-  w = Math.round(w); h = Math.round(h); const out = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width: w, height: h })); shared ??= new World(spec, { still: true }); shared.set(spec, false); shared.resize(w, h, aspect, over);
+let shared, queue = Promise.resolve();
+/** One still picture of a scene as two canvases, back and front. Cards take turns on a single graphics connection, because Windows allows only a few. */
+export function snapshot(spec, w, h, aspect, over = 1) { const job = queue.then(() => picture(spec, Math.round(w), Math.round(h), aspect, over)); queue = job.catch(() => {}); return job; }
+async function picture(spec, w, h, aspect, over) {
+  const out = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width: w, height: h })); shared ??= new World(spec, { still: true }); await shared.set(spec).catch((e) => console.error(e)); shared.resize(w, h, aspect, over);
   if (shared.works) shared.parts.forEach((p, i) => out[i].getContext("2d").drawImage(p.canvas, 0, 0));
   else { const g = out[0].getContext("2d"), f = g.createLinearGradient(0, 0, 0, h); cleanWorld(spec).colours.slice(0, 3).forEach((c, i) => f.addColorStop(i / 2, c)); g.fillStyle = f; g.fillRect(0, 0, w, h); } // no graphics chip to ask: the colours alone
-  return out;
+  await pause(0); return out;
 }

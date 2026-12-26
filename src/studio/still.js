@@ -6,7 +6,7 @@ import { snapshot } from "/src/engine/world.js";
 const get = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 export async function still(scene, W, H) {
   const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), m = scene.meta, L = scene.look, b = scene.base, p = scene.kind === "world" ? null : photoRect(W, H, m.w, m.h, L.photo), put = (i, r) => g.drawImage(i, r.x, r.y, r.w, r.h);
-  if (scene.kind === "world") for (const layer of snapshot(L.world, W, H, W / H)) g.drawImage(layer, 0, 0);
+  if (scene.kind === "world") for (const layer of await snapshot(L.world, W, H, W / H)) g.drawImage(layer, 0, 0);
   else if (scene.kind === "ridgeline") { const l = L.light && L.light !== "auto" ? L.light : lightAt(new Date()); for (const n of ["sky", "hero", "front"]) put(await get(`${b}/${l}-${n}.webp`), p); }
   else {
     if (L.backdrop === "colour") { const t = tones(scene.palette), q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, t.tint); q.addColorStop(.5, t.mid); q.addColorStop(1, t.deep); g.save(); g.fillStyle = t.deep; g.fillRect(0, 0, W, H); g.translate(W / 2, H * .62); g.scale(W, H * 1.06); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }

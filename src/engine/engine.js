@@ -42,7 +42,7 @@ export class Screen {
 
   images() {
     const s = this.scene, b = s.base, url = (f) => (s.urls ? s.urls[f] : `${b}/${f}`), q = this.o.small ? "-s" : "", cut = s.meta.cut;
-    if (s.kind === "world") { this.$(".cut").replaceChildren(); this.$(".stars").replaceChildren(); return Promise.resolve(); } // drawn in scenery(), once the size is known
+    if (s.kind === "world") { this.$(".cut").replaceChildren(); this.$(".stars").replaceChildren(); return new Promise((done) => { this.shownOnce?.(); this.shownOnce = done; }); } // drawn in scenery(), once the size is known
     if (this.world) { this.world.destroy(); this.world = null; }
     if (s.kind === "ridgeline") {
       const l = this.look.light && this.look.light !== "auto" ? this.look.light : lightAt(this.now());
@@ -79,8 +79,8 @@ export class Screen {
   /** A living scene: moving where it's used, one shared still picture on cards. */
   scenery() {
     const live = !this.o.still || this.o.live, k = Math.min(1, (live ? 1600 : this.o.small ? 720 : 1400) / (this.W * devicePixelRatio * OVERSCAN)) * devicePixelRatio, w = this.photo.w * k, h = this.photo.h * k, key = JSON.stringify([this.look.world, Math.round(w), Math.round(h), live]); if (key === this.drawn) return this.pace(); this.drawn = key;
-    if (!live) { if (this.world) { this.world.destroy(); this.world = null; } const [a, b] = snapshot(this.look.world, w, h, this.W / this.H, OVERSCAN); this.$(".bg").replaceChildren(a); this.$(".front").replaceChildren(b); return; }
-    if (!this.world) { this.world = new World(this.look.world); this.$(".bg").replaceChildren(this.world.parts[0].canvas); this.$(".front").replaceChildren(this.world.parts[1].canvas); } else this.world.set(this.look.world, false); const e = Math.min(this.world.eased || 1, this.world.soft ? 900 / w : 1); this.world.resize(w * e, h * e, this.W / this.H, OVERSCAN); this.pace();
+    if (!live) { if (this.world) { this.world.destroy(); this.world = null; } snapshot(this.look.world, w, h, this.W / this.H, OVERSCAN).then(([a, b]) => { if (this.dead || this.drawn !== key) return; this.$(".bg").replaceChildren(a); this.$(".front").replaceChildren(b); this.shownOnce?.(); }); return; }
+    if (!this.world) { const w = (this.world = new World(this.look.world)); w.ready.catch((e) => console.error(e)).then(() => { if (this.world !== w || this.dead) return; this.$(".bg").replaceChildren(w.parts[0].canvas); this.$(".front").replaceChildren(w.parts[1].canvas); this.shownOnce?.(); this.pace(); }); } else this.world.set(this.look.world).catch((e) => console.error(e)); const e = Math.min(this.world.eased || 1, this.world.soft ? 900 / w : 1); this.world.resize(w * e, h * e, this.W / this.H, OVERSCAN); this.pace();
   }
   /** Moves only while someone can see it. On battery, the desktop holds still if asked to, and a full-screen one settles after three minutes. */
   pace() {
