@@ -116,7 +116,7 @@ export class World {
     g.linkProgram(p); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const a = g.getAttribLocation(p, "a"); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
     return { canvas, part, g, at: Object.fromEntries(["R", "T", "S", "part", "asp", "stars", "clouds", "aurora", "amount", "bs", "over", "bp", "place", "body", "weather", "C[0]"].map((n) => [n, g.getUniformLocation(p, n)])) };
   }
-  /** True when there's no graphics chip and the processor has to draw everything. */
+  /** True when there's no graphics chip and the processor has to draw everything. Scenes then hold still, because glass over a moving picture would slow the whole laptop. */
   get soft() { if (this.softly === undefined) { const g = this.parts[0].g, e = g?.getExtension("WEBGL_debug_renderer_info"); this.softly = !g || /swiftshader|basic render|llvmpipe|software/i.test(String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER))); } return this.softly; }
   get works() { return this.parts.every((p) => p.g && !p.g.isContextLost()); }
   set(spec, draw = true) { const w = (this.spec = cleanWorld(spec)); for (const { g, at, part } of this.parts) { if (!g) continue; g.uniform1f(at.part, part); g.uniform1f(at.S, w.seed % 997); for (const k of ["stars", "clouds", "aurora", "amount"]) g.uniform1f(at[k], w[k]); g.uniform1f(at.bs, w.size); g.uniform2f(at.bp, w.x, w.y); g.uniform1i(at.place, PLACES.indexOf(w.place)); g.uniform1i(at.body, BODIES.indexOf(w.body)); g.uniform1i(at.weather, WEATHER.indexOf(w.weather)); g.uniform3fv(at["C[0]"], w.colours.flatMap(hex)); } if (draw) this.draw(); }
@@ -125,8 +125,8 @@ export class World {
   draw() { if (!this.size) return; for (const { g, at, part } of this.parts) { if (!g || g.isContextLost()) continue; g.uniform1f(at.T, this.time); g.drawArrays(g.TRIANGLES, 0, 3); } }
   /** About 30 pictures a second. When a picture takes long, the next one waits at least as long again, so the rest of the app always gets its turn. */
   run(on) {
-    if (this.still || on === !!this.loop) return; if (!on) { cancelAnimationFrame(this.loop); this.loop = 0; return; } let last = 0, wait = 31, drew = false;
-    const f = (t) => { this.loop = requestAnimationFrame(f); const gap = t - (last || t - 33); if (drew) { drew = false; this.ease(gap); wait = Math.max(this.soft ? 100 : 31, gap > 60 ? gap * 2 : 0); } if (gap < wait) return; last = t; drew = true; this.time += Math.min(.1, gap / 1000) * this.spec.speed; this.draw(); }; this.loop = requestAnimationFrame(f);
+    if (this.still || (on && this.soft) || on === !!this.loop) return; if (!on) { cancelAnimationFrame(this.loop); this.loop = 0; return; } let last = 0, wait = 31, drew = false;
+    const f = (t) => { this.loop = requestAnimationFrame(f); const gap = t - (last || t - 33); if (drew) { drew = false; this.ease(gap); wait = Math.max(31, gap > 60 ? gap * 2 : 0); } if (gap < wait) return; last = t; drew = true; this.time += Math.min(.1, gap / 1000) * this.spec.speed; this.draw(); }; this.loop = requestAnimationFrame(f);
   }
   /** Draws fewer pixels when a picture (`gap`, in milliseconds) takes too long: at once if it's very late, otherwise after a second or so of falling behind. */
   ease(gap) { this.slow = (this.slow || 0) * .95 + (gap > 45 ? .05 : 0); const by = gap > 220 ? .5 : this.slow > .5 ? .75 : 1; if (by === 1 || this.size.w * by < 300) return; const s = this.size; this.slow = 0; this.eased = (this.eased || 1) * by; this.resize(s.w * by, s.h * by, s.aspect, s.over); }

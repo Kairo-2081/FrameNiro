@@ -42,6 +42,7 @@ Type something like *a snowy forest at night* and you get four versions. Point a
 
 - **How the AI works.** A small language model on the laptop works out what your words mean, so *where camels walk* gives you dunes. The app then draws the scene itself. Nothing is sent anywhere and it takes a moment, not minutes.
 - **What it can draw.** Mountains, lakes, dunes, sea, forests, hills, cities, space, waves, glossy balls and retro neon, in any colours, light and weather. It can't draw people, animals or objects, and says so when it isn't sure. Descriptions need to be in English.
+- **Older laptops.** Without a working graphics chip the wallpapers hold still, so the laptop stays quick.
 - **Battery.** They move only while you can see them. Unplugged, a full-screen one settles after three minutes, and the desktop holds still if **Hold still on battery** is on.
 
 ## Crop, widen and HD
