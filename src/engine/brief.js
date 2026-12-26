@@ -4,19 +4,19 @@ import { IDEAS } from "./describe.js";
 
 /** What the picture is of. The small language model compares a sentence with these when no word settles it. */
 export const KINDS = {
-  person: [["a person", "a portrait of a woman", "a man standing", "someone's face"], /\b(m[ae]n|wom[ae]n|boys?|girls?|persons?|people|portrait|lady|guy|child(ren)?|kids?|baby|babies|human|grand(mother|father|ma|pa)|mother|father|farmer|dancer|warrior|samurai|knight|king|queen|princess|wizard|witch|astronaut|pirate|ninja|player|cricketer|footballer|batsman|bowler|student|doctor|monk|couple|friends?)\b/],
+  person: [["a person", "a portrait of a woman", "a man standing", "someone's face"], /\b(m[ae]n|wom[ae]n|boys?|girls?|persons?|people|portrait|lady|guy|child(ren)?|kids?|baby|babies|human|grand(mother|father|ma|pa)|mother|father|farmer|dancer|warrior|samurai|knight|king|queen|princess|wizard|witch|astronaut|pirate|ninja|player|cricketer|footballer|batsman|bowler|student|doctor|monk|fisherm[ae]n|sailors?|chefs?|singers?|guitarists?|soldiers?|cyclists?|drivers?|teachers?|nurses?|villagers?|travell?ers?|hikers?|surfers?|artists?|writers?|elders?|angels?|vikings?|cowboys?|detectives?|scientists?|racers?|couple|friends?)\b/],
   animal: [["an animal", "a wild cat", "a pet dog", "a bird"], /\b(animals?|cats?|kittens?|dogs?|pupp(y|ies)|fox(es)?|lions?|tigers?|wol(f|ves)|bears?|pandas?|birds?|owls?|eagles?|parrots?|peacocks?|kingfishers?|horses?|deer|elephants?|monkeys?|rabbits?|bunn(y|ies)|hares?|whales?|dolphins?|sharks?|turtles?|butterfl(y|ies)|cows?|goats?|leopards?|cheetahs?|jaguars?|panthers?|giraffes?|zebras?|penguins?|squirrels?|hedgehogs?|frogs?|snakes?|dragons?|unicorns?|phoenix|camels?|crows?|ducks?|swans?|koalas?|raccoons?|hamsters?|dinosaurs?)\b/],
   character: [["a cartoon character", "a cute robot", "a video game hero"], /\b(characters?|robots?|monsters?|creatures?|aliens?|mascots?|superhero(es)?|hero(es)?|ghosts?|fair(y|ies)|elf|elves|gnomes?|snowm[ae]n|toys?)\b/],
   thing: [["an object", "a sports car", "food on a table"], /\b(cars?|bikes?|motorbikes?|motorcycles?|trains?|planes?|aeroplanes?|airplanes?|ships?|rockets?|spaceships?|houses?|cottages?|castles?|temples?|mosques?|towers?|bridges?|books?|guitars?|pianos?|cameras?|laptops?|keyboards?|coffee|tea|cups?|cakes?|food|fruit|sword|crown|clock|lamp|rickshaws?|bat and ball|cricket|football|stadium)\b/],
 };
-/** How it should look. Each has words that name it, and what the picture model is told. */
+/** How it should look. Each has words that name it, and what the picture model is told first and last. */
 export const STYLES = {
-  photo: ["Photo", /\b(photo(graph|realistic|graphic)?s?|realistic|real life|dslr|cinematic)\b/, "photograph, sharp focus, natural detail, soft depth of field"],
-  cartoon: ["Cartoon", /\b(cartoons?|flat|vector|comic|cute|chibi|sticker)\b/, "cartoon illustration, clean shapes, smooth flat colours, charming"],
-  anime: ["Anime", /\b(anime|manga|japanese animation)\b/, "anime illustration, detailed painted background, soft light"],
-  toy: ["3D film", /\b(3d|clay|render(ed)?|plasticine|animated film)\b/, "3d animated film still, soft rounded shapes, warm studio light"],
-  paint: ["Painting", /\b(paint(ing|ed)?|oil|canvas|impressionist|brush ?strokes?)\b/, "oil painting, visible brush strokes, rich colours"],
-  water: ["Watercolour", /\b(watercolou?rs?|storybook|ink|sketch(ed)?|drawing|drawn|pencil|illustrat(ion|ed))\b/, "watercolour storybook illustration, soft paper texture"],
+  photo: ["Photo", /\b(photo(graph|realistic|graphic)?s?|realistic|real life|dslr|cinematic)\b/, "photograph", "sharp focus, natural detail, soft depth of field"],
+  cartoon: ["Cartoon", /\b(cartoons?|flat|vector|comic|cute|chibi|sticker)\b/, "flat cartoon illustration", "2d vector art, bold clean outlines, simple shapes, smooth flat colours"],
+  anime: ["Anime", /\b(anime|manga|japanese animation)\b/, "anime illustration", "2d animation art, detailed painted background"],
+  toy: ["3D film", /\b(3d|clay|render(ed)?|plasticine|animated film)\b/, "3d animated film still", "soft rounded shapes, big expressive eyes, warm studio light"],
+  paint: ["Painting", /\b(paint(ing|ed)?|oil|canvas|impressionist|brush ?strokes?)\b/, "oil painting", "visible brush strokes, rich colours"],
+  water: ["Watercolour", /\b(watercolou?rs?|storybook|ink|sketch(ed)?|drawing|drawn|pencil|illustrat(ion|ed))\b/, "watercolour storybook illustration", "loose ink lines, soft paper texture"],
 };
 const LIGHTS = [["Golden evening", "warm golden evening light"], ["Night, soft glow", "at night, soft glowing light"], ["Bright day", "bright clear daylight"], ["Misty morning", "misty early morning light"]];
 const DOING = {
@@ -51,9 +51,9 @@ export function questions(text, near) {
   if (!u.light) ask("light", "What light?", LIGHTS);
   return q.slice(0, 3);
 }
-/** The full sentence for the picture model. The person's own words always come first, because the model listens to the start most. */
+/** The full sentence for the picture model. It opens with the style, because the model listens to the start most, and the person's own words follow straight after. */
 export function compose(text, answers = {}, near) {
-  const u = understand(text, near), style = STYLES[answers.style] ? answers.style : u.style || (u.kind === "character" ? "cartoon" : "photo"), close = /close|portrait|face/.test(`${answers.doing || ""} ${text}`.toLowerCase()), parts = [clean(text).replace(/[.,\s]+$/, ""), ...["subject", "doing", "where", "light"].map((k) => clean(answers[k])), u.kind === "person" || answers.subject === "a person" ? "fully dressed" : "", STYLES[style][2], close ? "" : "wide composition, calm open space at the top"];
+  const u = understand(text, near), style = STYLES[answers.style] ? answers.style : u.style || (u.kind === "character" ? "cartoon" : "photo"), close = /close|portrait|face/.test(`${answers.doing || ""} ${text}`.toLowerCase()), parts = [`${STYLES[style][2]} of ${clean(text).replace(/[.,\s]+$/, "")}`, ...["subject", "doing", "where", "light"].map((k) => clean(answers[k])), u.kind === "person" || answers.subject === "a person" ? "fully dressed" : "", STYLES[style][3], close ? "" : "wide composition, calm open space at the top"];
   return parts.filter(Boolean).join(", ").slice(0, 600);
 }
 

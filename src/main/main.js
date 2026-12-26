@@ -116,7 +116,7 @@ app.on("web-contents-created", (_e, c) => { c.setWindowOpenHandler(() => ({ acti
 
 app.whenReady().then(() => {
   protocol.handle("frameniro", serve);
-  // FrameNiro has no reason to go online, so nothing in it can.
+  // The app's pages have no reason to go online, so they can't. Only painter.js can, to fetch the picture model when asked.
   session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(frameniro|blob|data|devtools|file):/.test(d.url) }));
   session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.setSpellCheckerDictionaryDownloadURL("http://127.0.0.1:9/");
   session.defaultSession.setPermissionRequestHandler((_c, _p, cb) => cb(false));

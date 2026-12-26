@@ -30,20 +30,27 @@ with the clock standing behind the subject.
 
 <img src="./.github/assets/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls" width="900" />
 
-## Living wallpapers
+## Make a wallpaper
 
-No photo needed. Press **Living wallpapers**, then pick one of 12 ready ones or describe your own. They all move: water ripples, snow falls, city lights flicker.
+No photo needed. Press **Make a wallpaper** and describe anything, or pick one of 36 ready ones, sorted into nature, water, city, space, abstract and storybook.
 
-<img src="./.github/assets/living.jpg" alt="The living wallpapers screen, with a box to describe one and a grid of ready ones including a fjord, dunes and a planet" width="900" />
+<img src="./.github/assets/living.jpg" alt="The Make a wallpaper screen, with a box to describe one and a grid of ready ones" width="900" />
 
-Type something like *a snowy forest at night* and you get four versions. Point at one to see it move, click it to change the clock, weather, speed or arrangement, then use it.
+**Places move.** *A snowy forest at night* gives you four living scenes in a moment: snow falls, water ripples, city lights flicker. Point at one to see it move.
 
-<img src="./.github/assets/living-made.jpg" alt="Four snowy forests made from the words a snowy forest at night" width="900" />
+**People, animals, cartoons and objects are drawn as pictures.** Short descriptions are met with up to three questions, only about what's missing. Type *a fox* and it asks how it should look, what it's doing and where it is. Write it all yourself and it asks nothing.
 
-- **How the AI works.** A small language model on the laptop works out what your words mean, so *where camels walk* gives you dunes. The app then draws the scene itself. Nothing is sent anywhere and it takes a moment, not minutes.
-- **What it can draw.** Mountains, lakes, dunes, sea, forests, hills, cities, space, waves, glossy balls and retro neon, in any colours, light and weather. It can't draw people, animals or objects, and says so when it isn't sure. Descriptions need to be in English.
-- **Older laptops.** Without a working graphics chip the wallpapers hold still, so the laptop stays quick.
-- **Battery.** They move only while you can see them. Unplugged, a full-screen one settles after three minutes, and the desktop holds still if **Hold still on battery** is on.
+<img src="./.github/assets/ask.jpg" alt="Three questions about a fox: how it should look, how it should appear and where it is, with the full description below" width="900" />
+
+The finished picture is made sharp for your screen, cut out, and turned into six designs with the clock behind the subject, like any photo.
+
+- **The download.** Drawing needs a picture model: 2.2 GB, once, only if you ask for it. It carries on where it stopped if your internet drops. You can delete it in Settings.
+- **How long it takes.** About two minutes for each picture on a plain two-core computer without a graphics card. The first one takes longer, because the app times your processor against your graphics chip and keeps the faster one.
+- **Memory.** It needs about 2 GB free while it draws.
+- **What it gets wrong.** Hands, writing inside pictures, and exact numbers of things. Press **Draw another** for a new try.
+- **What it won't make.** Nude, sexual or violent pictures, and pictures of real people. Every finished picture is also checked before you see it. No check is perfect.
+- **Descriptions need to be in English.**
+- **Battery.** Living scenes move only while you can see them. Unplugged, a full-screen one settles after three minutes, and the desktop holds still if **Hold still on battery** is on. Without a working graphics chip they hold still, so the laptop stays quick.
 
 ## Crop, widen and HD
 
@@ -51,9 +58,9 @@ Type something like *a snowy forest at night* and you get four versions. Point a
 
 The frame has the shape of your screen. Zoom in to crop, or zoom out past the photo's edges and AI draws what's missing. A before-and-after view lets you check the result before you keep it.
 
-- **Widening** suits forests, sky, walls and blurred backgrounds. It struggles when a person or object is cut off at the photo's edge, and can draw odd shapes there.
-- **HD** makes a small photo four times larger and removes compression marks. It guesses fine detail, so faces can change slightly.
-- Both run on the laptop and usually take under a minute.
+- **Widening** first makes a quick fill. If you have the picture model, it then draws the gap properly, following the photo's light and shapes. Your own photo in the middle is never redrawn. It can still draw odd shapes where a person or object is cut off at the edge.
+- **HD** looks at how much detail a photo really holds, not just how many pixels it has. A blurry 4000-pixel photo gets help and a sharp one is left alone. It guesses fine detail, so faces can change slightly.
+- Both run on the laptop. The quick versions usually take under a minute.
 
 ## Widgets
 
@@ -124,7 +131,7 @@ Matching the lock picture also switches off Windows Spotlight for the lock scree
 
 ## Privacy
 
-Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos, tasks and contacts are saved only in the app's data folder. Notifications are read from Windows and never saved. The Claude Code widget reads the session files Claude Code keeps on the laptop, takes only the project name, file name and step, and saves nothing. Opening a contact hands the number or address to WhatsApp, your phone app or your email app.
+Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. The one download is the picture model, from Hugging Face, and only after you press the button. Photos, tasks and contacts are saved only in the app's data folder. Notifications are read from Windows and never saved. The Claude Code widget reads the session files Claude Code keeps on the laptop, takes only the project name, file name and step, and saves nothing. Opening a contact hands the number or address to WhatsApp, your phone app or your email app.
 
 ## Limits
 

@@ -60,7 +60,21 @@ Windows has to translate each scene's drawing code before its first use. Keeping
 
 To save power, scenes stop while hidden, locked or covered by a full-screen app. A laptop that can't keep up gets fewer pixels instead of a stutter.
 
-## 6. On Windows
+## 6. Pictures of anything
+
+Scenes in section 5 are drawn by code, so they can only show what someone wrote code for. Everything else goes to a picture model.
+
+1. **Understanding.** `engine/brief.js` looks for the subject, style, pose, place and light in the description. The language model from section 5 settles the subject when no word does. What's missing becomes a question, at most three. The answers and the person's own words are joined into one sentence, which the app shows before drawing.
+2. **Drawing.** `main/painter.js` starts [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with DreamShaper 8 LCM, a Stable Diffusion 1.5 model that needs five steps instead of the usual 20 or more. A small decoder does the last step in seconds. Pictures are 896×512 on a 16:9 screen, because the model repeats itself in larger ones, and the HD model enlarges them.
+3. **Checking.** The description is checked before drawing and the picture after. If the picture check can't run, the picture isn't shown.
+
+Bigger models were tried. FLUX.2 klein didn't finish a small picture in ten minutes on a computer without a graphics card, so it isn't used.
+
+**Sides of a photo** use the same model with a fixed description that can't be changed, so the app can't be used to alter a photo of someone by typing. It starts from the quick fill, redraws only the gap, and `meet()` shifts the new part's colours until they match the photo at the join.
+
+**The download** is the one thing that goes online, and only after a click. Each file's size and SHA-256 fingerprint are in `main/recipe.js`, and a file that doesn't match is thrown away.
+
+## 7. On Windows
 
 The desktop version is a window placed between the wallpaper and the icons. Windows 11 24H2 changed how those layers are arranged, so both arrangements are handled. If Explorer restarts, the window is placed again.
 
