@@ -18,7 +18,7 @@ const gb = (n) => Math.round(n / 1e8) / 10, listed = (level) => files.filter((f)
 export const checker = () => join(root, "check.onnx");
 /** Each quality: is it here, how big is it, how much of it is here, and how long a picture took. */
 export function status() {
-  const p = pace(), levels = Object.fromEntries(LEVELS.map((l) => { const all = listed(l).reduce((n, f) => n + f.size, 0), todo = left(l); return [l, { ready: !!program && !need(l).length, size: gb(all), left: gb(todo), got: 1 - todo / all, seconds: p?.[l]?.seconds || null }]; }));
+  const p = pace(), levels = Object.fromEntries(LEVELS.map((l) => { const all = listed(l).reduce((n, f) => n + f.size, 0), todo = left(l); return [l, { ready: !!program && !need(l).length, size: gb(all), left: gb(todo), got: 1 - todo / all, seconds: p?.[l]?.shown || p?.[l]?.seconds || null, change: p?.[l]?.changeShown || p?.[l]?.change || null }]; }));
   return { possible: !!program, ready: LEVELS.some((l) => levels[l].ready), levels, disk: gb(files.reduce((n, f) => n + sizeOf(at(f)), 0)), fetching: fetching?.level || null, trouble, painting: !!busy };
 }
 const paceFile = () => join(root, "pace.json");
@@ -45,6 +45,8 @@ export async function fetchModel(level = "quick") {
 export const stopFetching = () => fetching?.abort();
 export function removeModel() { stopFetching(); cancel(); rmSync(root, { recursive: true, force: true }); trouble = null; tell(); }
 
+/** How long it took until the designs were on screen, which is the wait people feel. */
+export function felt(level, change, seconds) { if (LEVELS.includes(level) && seconds > 0 && seconds < 7200) { setPace(level, { [change ? "changeShown" : "shown"]: Math.round(seconds) }); tell(); } }
 /** Runs the program once. Resolves when the picture is on disk. */
 function run(args, { onStep, limit, first }) {
   return new Promise((done, fail) => {
@@ -55,11 +57,11 @@ function run(args, { onStep, limit, first }) {
   });
 }
 /** Draws one picture and returns its bytes. `init` and `mask` redraw part of a picture instead. `onStep` hears {done, of, preview}. */
-export async function paint({ level = "quick", prompt, seed, init, mask, strength, w, h }, onStep = () => {}) {
+export async function paint({ level = "quick", prompt, seed, init, mask, ref, strength, w, h }, onStep = () => {}) {
   if (busy) throw new Error("busy"); if (!status().levels[level]?.ready) throw new Error("missing"); if (os.freemem() < MEMORY[level] && !process.env.FRAMENIRO_DATA) throw new Error("memory"); const job = (busy = { stopped: false }), work = join(root, "work"); rmSync(work, { recursive: true, force: true }); mkdirSync(work, { recursive: true }); tell();
   try {
     const out = join(work, "out.png"), seen = join(work, "seen.png"), give = (n, b) => { if (!b) return; const p = join(work, n); writeFileSync(p, Buffer.from(b)); return p; }, chip = pace()?.[level]?.chip || pace()?.quick?.chip || "graphics"; let shown = 0;
-    const go = (c) => { const t = Date.now(); return run(commandFor({ level, dir: root, out, prompt, w, h, seed, chip: c, preview: seen, init: give("in.png", init), mask: give("mask.png", mask), strength }), { limit: 90 * 60000, first: c === "graphics" && 150000, onStep: (s) => { let preview = null; try { const m = statSync(seen).mtimeMs; if (m !== shown) { shown = m; preview = readFileSync(seen); } } catch { /* nothing to show yet */ } onStep({ ...s, preview }); } }).then(() => { if (!init) setPace(level, { chip: c, seconds: Math.round((Date.now() - t) / 1000) }); }); };
+    const go = (c) => { const t = Date.now(); return run(commandFor({ level, dir: root, out, prompt, w, h, seed, chip: c, preview: seen, init: give("in.png", init), mask: give("mask.png", mask), ref: give("ref.png", ref), strength }), { limit: 90 * 60000, first: c === "graphics" && 150000, onStep: (s) => { let preview = null; try { const m = statSync(seen).mtimeMs; if (m !== shown) { shown = m; preview = readFileSync(seen); } } catch { /* nothing to show yet */ } onStep({ ...s, preview }); } }).then(() => { if (!init) setPace(level, { chip: c, [ref ? "change" : "seconds"]: Math.round((Date.now() - t) / 1000) }); }); };
     // The graphics chip goes first: it usually wins, and timing both would make the first picture wait. Without one, or if it takes too long over its first step, the processor takes over.
     try { await go(chip); } catch (e) { if (e.message === "stopped" || chip === "cpu") throw e; setPace(level, { chip: "cpu" }); await go("cpu"); }
     return readFileSync(out);

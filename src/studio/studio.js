@@ -96,7 +96,7 @@ async function choose(kind) {
 }
 function showChoices() {
   view("choose"); clear(); const deep = work.designs.filter((d) => d.depth).length;
-  $("chooseTitle").textContent = work.made ? "Six screens from your picture" : "Six screens from your photo"; $("refit").hidden = !!work.made; $("redraw").hidden = !work.made; $("chooseNote").textContent = work.failed ? "The cutout didn't run, so these use the whole photo." : work.kind === "none" ? "No clear subject here, so the clock sits in front." : deep ? "Pick one. You can change it afterwards." : "The subject fills this photo, so the clock stays in front where you can read it.";
+  $("chooseTitle").textContent = work.made ? "Six screens from your picture" : "Six screens from your photo"; $("refit").hidden = !!work.made; $("redraw").hidden = !work.made; $("alter").hidden = !work.made; if (work.made) { $("alterBack").hidden = !work.made.past?.length; $("alterIdeas").replaceChildren(...["Make it sunset", "Add falling snow", "Make it night", "Make it autumn"].map((t) => { const b = make(`<button type="button"></button>`); b.textContent = t; b.onclick = () => { $("alterText").value = t; $("alterText").focus(); }; return b; })); } $("chooseNote").textContent = work.failed ? "The cutout didn't run, so these use the whole photo." : work.kind === "none" ? "No clear subject here, so the clock sits in front." : deep ? "Pick one. You can change it afterwards." : "The subject fills this photo, so the clock stays in front where you can read it.";
   $("kinds").replaceChildren(...[["subject", "Subject"], ["skyline", "Skyline"], ["none", "No cutout"]].filter(([k]) => k === "none" || work.has[k]).map(([k, l]) => { const b = make(`<button role="radio" aria-checked="${k === work.kind}">${l}</button>`); b.onclick = async () => { if (k === work.kind) return; $("kinds").inert = true; await choose(k); $("kinds").inert = false; }; return b; }));
   $("grid").replaceChildren(...work.designs.map((d) => { const b = make(`<button><div class="screen"></div><span>${d.name}</span></button>`); b.onclick = () => openEditor({ scene: draft(d.look), design: d.name }); live.push(new Screen(b.firstChild, draft(d.look), { still: true, small: true, now: DEMO, h24: st.settings.h24})); return b; }));
 }
@@ -143,16 +143,28 @@ function askFoot(p) {
   else f.replaceChildren(pick, say(p.trouble ? problems(p.trouble) : `${about} One download, then everything happens on this laptop.`), instead, btn(it.left < it.size && it.got > .05 ? `Download the last ${it.left} GB` : `Download ${it.size} GB`, () => niro.painterFetch(level), true));
 }
 niro.onPainter((p) => { const was = painter; painter = p; if (body.dataset.view !== "living") return; if (!$("askFoot")) showAsk(); else askFoot(p); });
-const WHY = { unsuitable: "That one wasn't suitable to show. Try again, or describe it differently.", missing: "The picture model isn't on this laptop yet.", memory: "There isn't enough free memory right now. Close a few apps or browser tabs, then try again.", busy: "It's already drawing something. Wait for that one to finish.", failed: "The picture model couldn't finish that one. Try again.", empty: "Describe what you'd like first." };
+const WHY = { unsuitable: "That one wasn't suitable to show. Try again, or describe it differently.", missing: "The picture model isn't on this laptop yet.", memory: "There isn't enough free memory right now. Close a few apps or browser tabs, then try again.", busy: "It's already drawing something. Wait for that one to finish.", failed: "The picture model couldn't finish that one. Try again.", empty: "Describe what you'd like first.", notours: "Only pictures drawn here can be changed this way." };
 let looked, creeping, reached = 0;
 /** Moves the bar smoothly between steps, from how long the last picture took, so it never looks stuck. */
 function creep(seconds) { clearInterval(creeping); const began = Date.now(), all = seconds || 45; reached = 0; creeping = setInterval(() => { const t = (Date.now() - began) / 1000, left = Math.ceil((all - t) / 5) * 5; $("meter").firstChild.style.transform = `scaleX(${Math.max(reached, Math.min(.95, (t / all) * .9))})`; if (seconds && !$("stop").hidden) $("stageNote").textContent = left > 0 ? `About ${left} seconds left. You can use other apps meanwhile.` : "Nearly there."; }, 250); }
-async function draw() {
-  if (!idea || body.dataset.view === "making") return; const { text, answers, near } = idea; view("making"); body.classList.add("drawing"); $("proof").parentElement.hidden = true; $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = false; $("stop").hidden = false; stage("Reading your words", "You can use other apps meanwhile."); creep(painter?.levels[level].seconds);
-  const r = await niro.paint({ text, answers, near, ratio, level, seed: 1 + Math.floor(Math.random() * 2e9) }).catch((e) => (console.error(e), { problem: "failed" })); clearInterval(creeping); $("meter").hidden = true;
-  if (!r.png) { await openLiving(); if (r.problem !== "stopped") toast(r.why || WHY[r.problem] || WHY.failed); return; }
-  view("home"); await begin(new Blob([r.png], { type: "image/png" }), title(text), { text });
+/** Shows the drawing screen while `job` runs, then turns the picture into six designs. `back` runs if there's no picture. */
+async function produce({ job, seconds, name, made, back, how, change }) {
+  const began = Date.now(); view("making"); body.classList.add("drawing"); $("proof").parentElement.hidden = true; $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = false; $("stop").hidden = false; stage("Reading your words", "You can use other apps meanwhile."); creep(seconds);
+  const r = await job().catch((e) => (console.error(e), { problem: "failed" })); clearInterval(creeping); $("meter").hidden = true;
+  if (!r.png) { await back(); if (r.problem !== "stopped") toast(r.why || WHY[r.problem] || WHY.failed); return false; }
+  view("home"); await begin(new Blob([r.png], { type: "image/png" }), name, { ...made, png: r.png }); if (body.dataset.view === "choose") niro.felt(how, change, (Date.now() - began) / 1000); return true;
 }
+async function draw() {
+  if (!idea || body.dataset.view === "making") return; const { text, answers, near } = idea, seed = 1 + Math.floor(Math.random() * 2e9), how = level; painter = await niro.painter();
+  await produce({ job: () => niro.paint({ text, answers, near, ratio, level: how, seed }), seconds: painter.levels[how].seconds, name: title(text), made: { text, seed, past: [] }, back: openLiving, how });
+}
+/** Changes one thing in the picture on screen. The one before it is kept, so a change can be undone. */
+async function alter(e) {
+  e?.preventDefault(); const words = $("alterText").value.trim(), m = work?.made; if (!m || body.dataset.view !== "choose") return; if (!words) return $("alterText").focus(); const no = refuse(words); if (no) return toast(no); painter = await niro.painter();
+  if (!painter.levels.best.ready) return toast("Changing a picture needs the Best model. Press Make a wallpaper, describe something, then choose Best to download it.");
+  const name = work.name; if (await produce({ job: () => niro.alter({ picture: m.png, words, seed: m.seed, ratio }), seconds: painter.levels.best.change || 55, name, made: { ...m, past: [...m.past, m.png].slice(-8) }, back: showChoices, how: "best", change: true })) $("alterText").value = "";
+}
+$("alter").onsubmit = alter; $("alterBack").onclick = async () => { const m = work.made, png = m.past.at(-1); if (png && body.dataset.view === "choose") await begin(new Blob([png], { type: "image/png" }), work.name, { ...m, png, past: m.past.slice(0, -1) }); };
 niro.onPainting((s) => { if (body.dataset.view !== "making" || $("stop").hidden) return; if (body.classList.contains("drawing")) { reached = (s.done / s.of) * .9; stage(s.done >= s.of ? "Finishing the picture" : `Drawing, step ${Math.min(s.of, s.done + 1)} of ${s.of}`, $("stageNote").textContent); if (s.preview) { URL.revokeObjectURL(looked); looked = URL.createObjectURL(new Blob([s.preview], { type: "image/png" })); $("proof").src = looked; $("proof").parentElement.hidden = false; } } else if (s.of > 2) stage(`Drawing the gap, step ${Math.min(s.of, s.done + 1)} of ${s.of}`, $("stageNote").textContent); });
 $("stop").onclick = () => { $("stop").hidden = true; stage("Stopping"); niro.paintStop(); }; $("redraw").onclick = draw;
 $("say").onsubmit = say; $("sayText").oninput = () => { if (idea && !$("sayText").value.trim()) { idea = made = null; showLiving(); showAsk(); } }; $("livingBack").onclick = () => { made = null; idea = null; showLiving(); showAsk(); }; $("openLiving").onclick = $("addLiving").onclick = () => { if (ed) return; openLiving(); };

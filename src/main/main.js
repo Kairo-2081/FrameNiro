@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, protocol, session, Tray, Menu, nativeImage
 import { join, extname, normalize } from "node:path";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import * as store from "./store.js";
 import * as screens from "./screens.js";
 import * as feeds from "./feeds.js";
@@ -13,7 +13,7 @@ import { setLockPicture } from "./lockpicture.js";
 import { replaceInfo, replaceLock } from "./replace.js";
 import { openPolicy } from "./lockpolicy.js";
 import * as painter from "./painter.js";
-import { sidesFor, shapeFor, SHORT } from "./recipe.js";
+import { sidesFor, changeFor, shapeFor, SHORT } from "./recipe.js";
 import { compose, refuse } from "../engine/brief.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
@@ -91,14 +91,25 @@ const PICTURES = process.env.FRAMENIRO_DATA ? join(process.env.FRAMENIRO_DATA, "
 painter.setUp({ dir: PICTURES, bin: (!app.isPackaged && process.env.FRAMENIRO_PAINTER) || [join(process.resourcesPath || "", "model", "paint"), join(ROOT, "model", "paint")].find(existsSync) || join(ROOT, "model", "paint"), onChange: () => send("painter", painter.status()) });
 /** Looks at a finished picture. When it can't look, the picture isn't shown either. */
 async function decent(png) { const b = nativeImage.createFromBuffer(png).resize({ width: 384, height: 384, quality: "good" }).toBitmap(), n = 384 * 384, t = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) t[c * n + i] = b[i * 4 + 2 - c] / 127.5 - 1; const [ok, bad] = await runModel("check", t, [1, 3, 384, 384]); return ok > bad; }
-async function paint({ text, answers, near, seed, ratio, level } = {}) {
-  level = level === "best" ? "best" : "quick";
-  const said = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 300), extra = Object.fromEntries(Object.entries(answers || {}).filter(([k, v]) => /^[a-z]{1,10}$/.test(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 80)])); if (!said) return { problem: "empty" };
-  const no = refuse(`${said} ${Object.values(extra).join(" ")}`); if (no) return { problem: "refused", why: no };
+/** Fingerprints of the pictures drawn here, because only those can be changed by typing. Nobody's own photo ever can. */
+const drawn = new Set(), mark = (b) => createHash("sha256").update(Buffer.from(b)).digest("hex"), KNOWN = /^(stopped|busy|missing|memory)$/;
+async function drawing(job, body) {
   try {
-    const png = await painter.paint({ level, prompt: compose(said, extra, near && typeof near === "object" ? near : {}), seed: Math.abs(Math.floor(+seed || 1)) % 2 ** 31, ...shapeFor(+ratio, SHORT[level]) }, (s) => send("painting", s)); if (!(await decent(png))) return { problem: "unsuitable" };
-    if (studio && !studio.isDestroyed() && !studio.isFocused() && Notification.isSupported()) { const n = new Notification({ title: "Your wallpaper is ready", body: said.slice(0, 80) }); n.on("click", openStudio); n.show(); } return { png };
-  } catch (e) { if (!/^(stopped|busy|missing|memory)$/.test(e.message)) console.error(e.message); return { problem: /^(stopped|busy|missing|memory)$/.test(e.message) ? e.message : "failed" }; }
+    const png = await painter.paint(job, (s) => send("painting", s)); if (!(await decent(png))) return { problem: "unsuitable" }; drawn.add(mark(png));
+    if (studio && !studio.isDestroyed() && !studio.isFocused() && Notification.isSupported()) { const n = new Notification({ title: "Your wallpaper is ready", body: body.slice(0, 80) }); n.on("click", openStudio); n.show(); } return { png };
+  } catch (e) { if (!KNOWN.test(e.message)) console.error(e.message); return { problem: KNOWN.test(e.message) ? e.message : "failed" }; }
+}
+const tidyWords = (v, n) => String(v ?? "").replace(/[<>()[\]{}\\|]/g, " ").replace(/\s+/g, " ").trim().slice(0, n), seedOf = (v) => Math.abs(Math.floor(+v || 1)) % 2 ** 31;
+async function paint({ text, answers, near, seed, ratio, level } = {}) {
+  level = level === "best" ? "best" : "quick"; const said = tidyWords(text, 300), extra = Object.fromEntries(Object.entries(answers || {}).filter(([k, v]) => /^[a-z]{1,10}$/.test(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 80)])); if (!said) return { problem: "empty" };
+  const no = refuse(`${said} ${Object.values(extra).join(" ")}`); if (no) return { problem: "refused", why: no };
+  return drawing({ level, prompt: compose(said, extra, near && typeof near === "object" ? near : {}), seed: seedOf(seed), ...shapeFor(+ratio, SHORT[level]) }, said);
+}
+/** Changes one thing in a picture drawn here and keeps the rest. */
+async function alter({ picture, words, seed, ratio } = {}) {
+  const said = tidyWords(words, 200); if (!said) return { problem: "empty" }; const no = refuse(said); if (no) return { problem: "refused", why: no }; if (!(picture?.byteLength < 2e7) || !drawn.has(mark(picture))) return { problem: "notours" };
+  const shape = shapeFor(+ratio, SHORT.best), k = 400 / Math.max(shape.w, shape.h), ref = nativeImage.createFromBuffer(Buffer.from(picture)).resize({ width: Math.round((shape.w * k) / 16) * 16, height: Math.round((shape.h * k) / 16) * 16, quality: "best" }).toPNG(); // a small copy is enough to follow, and much faster
+  return drawing({ level: "best", prompt: changeFor(said), seed: seedOf(seed), ref, ...shape }, said);
 }
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
@@ -129,7 +140,7 @@ app.whenReady().then(() => {
   on("imagine", (text) => imagine(String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 200)));
   on("painter", () => painter.status());
   on("painter-fetch", (level) => { painter.fetchModel(level); }); on("painter-stop", () => painter.stopFetching()); on("painter-remove", () => painter.removeModel()); on("paint-stop", () => painter.cancel());
-  on("paint", (want) => paint(want));
+  on("paint", (want) => paint(want)); on("alter", (want) => alter(want)); on("felt", (level, change, seconds) => painter.felt(level, !!change, +seconds));
   on("sides", async (picture, mask, w, h, about) => { about = String(about ?? "").replace(/[<>()[\]{}\\|]/g, " ").trim().slice(0, 120); if (!about || refuse(about)) throw new Error("Not allowed"); if (![w, h].every((v) => Number.isInteger(v) && v >= 256 && v <= 1024 && v % 64 === 0) || !(picture?.byteLength < 1e7 && mask?.byteLength < 1e7)) throw new Error("Wrong shape"); return painter.paint({ prompt: sidesFor(about), init: picture, mask, strength: .65, w, h, seed: 7 }, (s) => send("painting", { ...s, preview: null })); });
   on("shown", (e) => !!BrowserWindow.fromWebContents(e.sender)?.isVisible());
   on("painted", (e) => screens.painted(e.sender));

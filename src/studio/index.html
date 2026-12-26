@@ -26,7 +26,7 @@
 <main id="result" class="view"><h2>Before and after</h2><div class="screen" id="cmpbox"><img id="cmpa" alt="The finished photo" draggable="false"><img id="cmpb" alt="The original photo" draggable="false"><div id="cmpline" role="slider" tabindex="0" aria-label="Compare before and after" aria-valuemin="0" aria-valuemax="100"></div></div><p id="cmpnote"></p><div class="acts"><button id="cmpno">Adjust it</button><button class="main" id="cmpok">Keep it</button></div></main>
 
 <main id="choose" class="view"><div class="head"><h2 id="chooseTitle">Six screens from your photo</h2><p><span id="chooseNote"></span> <button class="link" id="refit">Crop, widen or make it HD</button><button class="link" id="redraw" hidden>Draw another</button></p>
-  <div class="seg" id="kinds" role="radiogroup" aria-label="What the clock stands behind"></div></div><div class="grid" id="grid"></div></main>
+  <div class="seg" id="kinds" role="radiogroup" aria-label="What the clock stands behind"></div></div><form id="alter" hidden><input type="text" id="alterText" maxlength="200" autocomplete="off" aria-label="What should change?" placeholder="Change something: add a red scarf"><button class="main" id="alterGo">Change it</button><button type="button" id="alterBack" hidden>Undo</button><div class="ideas" id="alterIdeas"></div></form><div class="grid" id="grid"></div></main>
 
 <main id="living" class="view"><div class="ask-ai"><h2>Make a wallpaper</h2><p>Describe anything. Places move, and people, animals and cartoons are drawn as pictures.</p>
   <form id="say"><input id="sayText" type="text" maxlength="300" autocomplete="off" spellcheck="false" aria-label="Describe a wallpaper" placeholder="A cartoon fox in a red scarf"><button class="main" id="sayGo">Make it</button></form>

@@ -14,17 +14,19 @@ export const FILES = [
 ];
 export const LEVELS = ["quick", "best"];
 /** Free memory each one needs before it starts, in bytes. */
-export const MEMORY = { quick: 1.6e9, best: 3.6e9 };
+export const MEMORY = { quick: 1.6e9, best: 3.2e9 };
 /** What fills the sides of a photo. The words only reach the empty sides: the photo itself is covered by the mask, and put back on top afterwards. */
 export const sidesFor = (about) => `${about}${/\b(cartoon|drawing|illustration|painting|anime|art)\b/i.test(about) ? "" : ", photograph"}`;
+/** Asks for one change to a picture the app drew. */
+export const changeFor = (words) => `${words.replace(/[.!\s]+$/, "")}. Keep everything else the same.`;
 export const enoughRoom = (free, bytes) => free > bytes + 3e9; // Windows itself needs room to breathe
 /** The short side of a drawing, in pixels. Small pictures draw much faster, and the HD model enlarges them. */
 export const SHORT = { quick: 384, best: 320 };
 /** The command for one picture. What a person typed is always the value that follows -p, so it can never become an option. */
-export function commandFor({ level = "quick", dir, out, prompt, w, h, seed = 1, steps, chip = "cpu", preview, init, mask, strength = .75 }) {
+export function commandFor({ level = "quick", dir, out, prompt, w, h, seed = 1, steps, chip = "cpu", preview, init, mask, ref, strength = .75 }) {
   const f = (n) => join(dir, n), model = level === "best" ? ["--diffusion-model", f("best.gguf"), "--llm", f("best-reader.gguf"), "--vae", f("best-decoder.safetensors")] : ["-m", f("picture.safetensors"), "--taesd", f("decoder.safetensors"), "--sampling-method", "lcm"];
-  const a = [...model, "-p", prompt, "--cfg-scale", "1", "--steps", String(steps ?? (init ? 5 : level === "best" ? 3 : 4)), "-W", String(w), "-H", String(h), "--seed", String(seed), "--disable-image-metadata", "-o", out, "--backend", chip === "cpu" ? "cpu" : "vulkan0"];
-  if (preview) a.push("--preview", "proj", "--preview-path", preview); if (init) a.push("-i", init, "--strength", String(strength)); if (mask) a.push("--mask", mask); return a;
+  const a = [...model, "-p", prompt, "--cfg-scale", "1", "--steps", String(steps ?? (init ? 5 : ref ? 2 : level === "best" ? 3 : 4)), "-W", String(w), "-H", String(h), "--seed", String(seed), "--disable-image-metadata", "-o", out, "--backend", chip === "cpu" ? "cpu" : "vulkan0"];
+  if (preview) a.push("--preview", "proj", "--preview-path", preview); if (ref) a.push("-r", ref); if (level === "best" && chip !== "cpu") a.push("--max-vram", "3.2"); /* it reads the words, lets go of that part, then draws: same speed, 1.4 GB less memory */ if (init) a.push("-i", init, "--strength", String(strength)); if (mask) a.push("--mask", mask); return a;
 }
 /** Reads the program's progress bar: "| 2/6 - 8.31s/it". */
 export function progressOf(text) { const m = [...text.matchAll(/\|\s*(\d+)\/(\d+)\s*-\s*[\d.]+\s*(?:s\/it|it\/s)/g)].at(-1); return m && +m[2] < 200 ? { done: +m[1], of: +m[2] } : null; }

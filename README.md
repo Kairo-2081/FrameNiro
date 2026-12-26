@@ -57,6 +57,7 @@ The finished picture is made sharp for your screen, cut out, and turned into six
   | Good at | Animals, scenery, paintings | Following your words, flat cartoons, faces |
 
   The app draws on your graphics chip, and uses the processor if that doesn't work. A download carries on where it stopped if your internet drops, and Settings can delete the models.
+- **Changing a picture.** Above the six designs, type what should change, such as *add a red scarf* or *make it sunset*. The rest of the picture stays the same, and **Undo** brings the last one back. It needs Best, and takes about 45 seconds on Intel UHD graphics. It works on pictures drawn here, never on your own photos, so it can't be used to alter a photo of someone.
 - **What it gets wrong.** Hands, writing inside pictures and exact numbers of things. Quick also misses details: asked for a cricketer in a stadium, it drew a baseball field. Press **Draw another** for a new try.
 - **What it won't make.** Nude, sexual or violent pictures, and pictures of real people. Every finished picture is also checked before you see it. No check is perfect.
 - **Descriptions need to be in English.**

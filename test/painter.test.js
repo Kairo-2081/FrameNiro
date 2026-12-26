@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import * as painter from "../src/main/painter.js";
 import { FILES, commandFor, progressOf, shapeFor, enoughRoom } from "../src/main/recipe.js";
 import { detail, edges, meet, belongs } from "../src/studio/frame.js";
+import { doubt } from "../src/studio/mask.js";
 import { unzip } from "../scripts/get-model.mjs";
 process.env.FRAMENIRO_DATA ??= "test";
 const body = Buffer.from(Array.from({ length: 200000 }, (_, i) => (i * 31) % 251)), sha256 = createHash("sha256").update(body).digest("hex"), bin = join(import.meta.dirname, "helpers", "fake-painter.mjs");
@@ -36,3 +37,5 @@ test("a redrawn edge takes on the photo's colour at the join", () => { const w =
 test("a zip file can be opened without extra tools", () => { const z = Buffer.from("UEsDBBQAAAAAAAAAIQCGphA2BQAAAAUAAAAFAAAAYS50eHRoZWxsb1BLAQIUABQAAAAAAAAAIQCGphA2BQAAAAUAAAAFAAAAAAAAAAAAAAAAAAAAAABhLnR4dFBLBQYAAAAAAQABADMAAAAoAAAAAAA=", "base64"); assert.equal(unzip(z)["a.txt"].toString(), "hello"); });
 test("sides that turn out dark or odd are turned down", () => { const w = 128, h = 96, quick = new Float32Array(w * h * 3).fill(90), left = (x) => x < 40, dark = quick.map((v, i) => (((i / 3) | 0) % w < 40 ? 12 : v)), grain = quick.map((v, i) => v + ((i * 37) % 41) - 20); assert.equal(belongs(dark, quick, w, h, left), false); assert.equal(belongs(grain, quick, w, h, left), true); assert.equal(belongs(quick, quick, w, h, () => false), true); });
 test("busy edges are told apart from plain ones", () => { const w = 200, h = 100, g = Float32Array.from({ length: w * h }, (_, i) => (i % w < 100 ? .5 : ((i * 29) % 17) / 17)), e = edges(g, w, h); assert.equal(e.l, 0); assert.ok(e.r > .02); });
+test("a sky split in half by mistake is noticed", () => { const w = 120, h = 80, px = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { const land = i / w >= 60; px.set(land ? [60, 50, 40, 255] : [90, 120, 170, 255], i * 4); } const right = Float32Array.from({ length: w * h }, (_, i) => (i / w >= 60 ? 1 : 0)), wrong = right.map((v, i) => (i % w < 40 && i / w > 20 ? 1 : v)); assert.ok(doubt(px, right, w, h) < .05); assert.ok(doubt(px, wrong, w, h) > .25); });
+test("a change draws from a small copy, in two steps and with less memory", () => { const c = commandFor({ level: "best", dir: "/m", out: "o", prompt: "x", w: 576, h: 320, ref: "r.png", chip: "graphics" }).join(" "); assert.ok(c.includes("-r r.png") && c.includes("--steps 2") && c.includes("--max-vram 3.2")); assert.ok(!commandFor({ level: "best", dir: "/m", out: "o", prompt: "x", w: 576, h: 320, chip: "cpu" }).includes("--max-vram")); });
