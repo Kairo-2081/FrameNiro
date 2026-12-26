@@ -1,5 +1,5 @@
 // What may be stored, kept apart from Electron so tests can run it directly.
-export const DEFAULTS = { current: null, desktop: true, idle: true, idleMinutes: 5, lockAfter: false, h24: false, movement: 60, calmOnBattery: true, startWithWindows: true, seenTray: false };
+export const DEFAULTS = { current: null, desktop: true, idle: true, idleMinutes: 5, lockAfter: false, welcome: false, lockPicture: false, asked: false, h24: false, movement: 60, calmOnBattery: true, startWithWindows: true, seenTray: false };
 const LIMITS = { idleMinutes: [1, 60], movement: [0, 100] };
 export const FILES = ["photo.jpg", "photo-s.jpg", "bg.jpg", "bg-s.jpg", "cut.webp", "cut-s.webp"];
 export const ID = /^[a-f0-9-]{36}$/;
@@ -34,3 +34,5 @@ export function contactLink(c) {
   if (number.length < 6 || number.length > 15) return null; if (c.via === "phone") return `tel:${digits.startsWith("+") ? "+" : ""}${number}`;
   return `https://wa.me/${number.replace(/^00/, "").replace(/^0(?=1\d{9}$)/, "880")}`; // a local Bangladeshi number needs its country code
 }
+/** What Windows said after the lock picture was set. `ok` only if it names our file or won't say. */
+export function readAnswer(out, name) { let a; try { a = JSON.parse(out); } catch { a = {}; } const now = String(a.now || ""); return { ok: !now || decodeURIComponent(now).endsWith(name), sure: !!now && decodeURIComponent(now).endsWith(name), spotlight: a.spotlight === true }; }
