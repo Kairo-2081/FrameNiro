@@ -101,6 +101,9 @@ test("the Claude Code widget follows a session, and the others can be set up", a
   await w.locator('[data-act="app"]').click(); await expect.poll(() => app.evaluate(() => globalThis.ran)).toContain(win ? "notepad" : "node"); await expect.poll(() => w.isClosed(), { timeout: 5000 }).toBe(true);
   await page.evaluate(async () => { const s = (await niro.state()).scenes[0]; await niro.settings({ current: s.id }); }); await page.reload(); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 });
 });
+test("nothing of the old design is left when another is chosen", async () => {
+  await page.evaluate(() => niro.settings({ current: "ridgeline" })); await page.evaluate(() => niro.idleNow()); const w = await windowWith("mode=idle"); await expect(w.locator(".layer.front img")).toHaveCount(1, { timeout: 15000 }); await page.evaluate(async () => niro.settings({ current: (await niro.state()).scenes[0].id })); await expect(w.locator(".layer.front img")).toHaveCount(0, { timeout: 8000 }); await w.keyboard.press("Enter"); await expect.poll(() => w.isClosed(), { timeout: 5000 }).toBe(true);
+});
 test("a real Windows notification reaches the widget, without its text", async () => {
   test.skip(!win, "Windows only"); const w = await windowWith("mode=desktop");
   ps(`[void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];[void][Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime];$x=New-Object Windows.Data.Xml.Dom.XmlDocument;$x.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Secret title</text><text>Secret body</text></binding></visual></toast>');[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show([Windows.UI.Notifications.ToastNotification]::new($x))`);
@@ -108,9 +111,13 @@ test("a real Windows notification reaches the widget, without its text", async (
 });
 test("a click on the real desktop ticks a task", async () => {
   test.skip(!win, "Windows only"); const w = await windowWith("mode=desktop"); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes("studio")).minimize()); ps("(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2");
-  const b = await w.locator(".ts button", { hasText: "Print question paper" }).boundingBox(), k = await w.evaluate(() => devicePixelRatio), x = Math.round((b.x + 14) * k), y = Math.round((b.y + b.height / 2) * k);
-  ps(`Add-Type -Name M -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; [U.M]::SetCursorPos(${x},${y}); Start-Sleep -Milliseconds 300; [U.M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 90; [U.M]::mouse_event(4,0,0,0,0)`);
-  await expect.poll(async () => (await page.evaluate(() => niro.state())).board.tasks[1].done, { timeout: 8000 }).toBe(true); ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save('${join(shots, "windows-widgets.png")}')`);
+  for (let n = 0; n < 10; n++) { // several times, because one lucky click proves little
+    await w.waitForTimeout(300);
+    const b = await w.locator(".ts button", { hasText: "Print question paper" }).boundingBox(), k = await w.evaluate(() => devicePixelRatio), x = Math.round((b.x + 14) * k), y = Math.round((b.y + b.height / 2) * k);
+    const was = (await page.evaluate(() => niro.state())).board.tasks.find((t) => t.text === "Print question paper").done; ps(`Add-Type -Name M -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);'; [U.M]::SetCursorPos(${x},${y}); Start-Sleep -Milliseconds 300; [U.M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 60; [U.M]::mouse_event(4,0,0,0,0)`);
+    await expect.poll(async () => (await page.evaluate(() => niro.state())).board.tasks.find((t) => t.text === "Print question paper").done, { timeout: 5000, message: `click ${n + 1}` }).toBe(!was);
+  }
+  ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save('${join(shots, "windows-widgets.png")}')`);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes("studio")).restore());
 });
 test("a song playing on Windows shows up, and pause really pauses it", async () => {
