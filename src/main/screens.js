@@ -23,7 +23,7 @@ export function showDesktop() {
 export function hideDesktop(repaint = true) { clearInterval(cursor); clearInterval(watch); const had = wall.length; for (const { w } of wall) if (!w.isDestroyed()) w.destroy(); wall = []; if (had && repaint) win32.repaintDesktop(); }
 export function nap(on) { if (on === asleep) return; asleep = on; for (const { w } of wall) if (!w.isDestroyed()) w.webContents.send("sleep", on); }
 
-let idle = [], leaving = false, why = "", ownLock = 0;
+let idle = [], leaving = false, why = "", ownLock = 0, closing;
 export const idleShowing = () => idle.length > 0;
 /** `reason` is "idle", "lock" (the shortcut), "welcome" (after Windows' own lock) or "look" (just to see it). Only the first two may lock Windows. */
 export function showIdle(reason = "look") {
@@ -35,11 +35,12 @@ export function showIdle(reason = "look") {
 }
 const locks = () => settings().lockAfter && (why === "idle" || why === "lock");
 /** Windows has locked. The design is put up now, so it is already there when the person signs back in. */
-export function windowsLocked() { nap(true); if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); }
+export function windowsLocked() { nap(true); if (leaving && idle.length) return closeIdle(); if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); }
 export function windowsUnlocked() { nap(false); const w = idle.find((x) => !x.isDestroyed()); if (w) { w.show(); w.focus(); } }
 /** Swiping on one display lifts them all. */
 export function liftIdle(v, from) { for (const w of idle) if (!w.isDestroyed() && w.webContents !== from) w.webContents.send("lift", v); }
-export function endIdle() { if (leaving) return; leaving = true; if (idle.length && locks()) { ownLock = Date.now(); win32.lockWindows(); } for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; }
+export function endIdle() { if (leaving) return; leaving = true; if (!idle.length || !locks()) return closeIdle(); ownLock = Date.now(); win32.lockWindows(); closing = setTimeout(closeIdle, 2000); /* stays up until Windows has locked, so the desktop never shows in between */ }
+function closeIdle() { clearTimeout(closing); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; }
 export function idleDue() { const s = settings(); return s.idle && s.current && !idle.length && !asleep && powerMonitor.getSystemIdleTime() >= s.idleMinutes * 60 && !win32.fullscreenApp() && !win32.displayWanted(); }
 export function refresh() { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("state"); }
 export function feed(d) { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("feed", d); }
