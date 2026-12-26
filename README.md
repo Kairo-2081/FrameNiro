@@ -69,7 +69,7 @@ The buttons work on the idle screen and on the desktop itself. On the desktop, k
 
 ## Where it appears
 
-The app asks once, and Settings can change it later.
+The app asks once, and Settings can change it later. To remove Windows' own lock screen, see [below](#replace-the-windows-lock-screen).
 
 | Place | What you see |
 | --- | --- |
@@ -80,7 +80,20 @@ The app asks once, and Settings can change it later.
 
 Press **Ctrl + Alt + L** anywhere to show the full design at once.
 
-**FrameNiro doesn't replace the Windows lock screen**, because Windows doesn't let apps draw there. If you turn on **Ask for my Windows PIN after the swipe**, Windows locks when the idle or shortcut screen closes, or when someone switches away from it. For anything sensitive, use Win + L.
+### Replace the Windows lock screen
+
+Turn this on in Settings and FrameNiro takes the place of Windows' lock screen. It needs administrator permission once.
+
+| When | What happens |
+| --- | --- |
+| Idle, or **Ctrl + Alt + L** | FrameNiro, swipe, PIN |
+| **Win + L**, or starting the laptop | PIN, then FrameNiro |
+
+Windows doesn't let apps draw on its lock screen, so FrameNiro sets Windows' own `NoLockScreen` policy to skip that page. Your PIN stays exactly as it was. Some Windows builds may ignore the policy.
+
+**Until you swipe, the laptop isn't locked.** Switching away from FrameNiro locks it, but around other people use Win + L.
+
+Turning the switch off, or uninstalling FrameNiro, brings the Windows lock screen back. Both ask for permission.
 
 Matching the lock picture also switches off Windows Spotlight for the lock screen, since Spotlight would replace the picture.
 
