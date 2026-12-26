@@ -25,22 +25,42 @@ export function nap(on) { if (on === asleep) return; asleep = on; for (const { w
 
 let idle = [], leaving = false, why = "", ownLock = 0, closing;
 export const idleShowing = () => idle.length > 0;
-/** `reason` is "idle", "lock" (the shortcut), "welcome" (after Windows' own lock) or "look" (just to see it). Only the first two may lock Windows. */
-export function showIdle(reason = "look") {
-  if (!settings().current) return; if (idle.length) { if (reason === "welcome") why = reason; return; } leaving = false; why = reason;
-  for (const display of screen.getAllDisplays()) { const w = make(display, "idle", { alwaysOnTop: true, fullscreen: true, enableLargerThanScreen: true }); idle.push(w); w.setAlwaysOnTop(true, "screen-saver");
-    w.once("ready-to-show", () => { if (w.isDestroyed()) return; w.show(); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }); w.on("closed", () => { if (!leaving) endIdle(); });
-    // with the PIN on, switching away counts as leaving, so Alt+Tab or the Start menu can't get past it
-    w.on("blur", () => setTimeout(() => { if (idle.length && !leaving && locks() && !idle.some((x) => !x.isDestroyed() && x.isFocused())) endIdle(); }, 60)); }
+/** One full-screen window. Made hidden, so it can be ready before it's needed. */
+function cover(display) {
+  const w = make(display, "idle", { alwaysOnTop: true, fullscreen: true, enableLargerThanScreen: true }), item = { w, display, ready: false }; w.setAlwaysOnTop(true, "screen-saver");
+  w.once("ready-to-show", () => { item.ready = true; if (idle.includes(w)) reveal(item); }); w.on("closed", () => { if (idle.includes(w) && !leaving) endIdle(); });
+  // with the PIN on, switching away counts as leaving, so Alt+Tab or the Start menu can't get past it
+  w.on("blur", () => setTimeout(() => { if (idle.includes(w) && !leaving && locks() && !focused()) endIdle(); }, 60)); return item;
 }
-const locks = () => settings().lockAfter && (why === "idle" || why === "lock");
+const focused = () => idle.some((x) => !x.isDestroyed() && x.isFocused());
+function reveal({ w, display }) { if (w.isDestroyed()) return; w.show(); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }
+/** Keeps a hidden copy ready while the lock key is on, so the design appears at once. */
+let spare = [], preparing;
+export function prepare() { clearTimeout(preparing); for (const { w } of spare) if (!w.isDestroyed()) w.destroy(); spare = []; if (settings().lockKey && settings().current) preparing = setTimeout(() => { if (!idle.length) spare = screen.getAllDisplays().map(cover); }, 1500); }
+/** `reason` is "key" (Win + L), "idle", "lock" (the shortcut), "welcome" (after Windows' own lock) or "look" (just to see it). Only the first three may lock Windows, and "key" always does. */
+export function showIdle(reason = "look") {
+  if (!settings().current) return; if (idle.length) { if (reason === "welcome") why = reason; return; } leaving = false; why = reason; clearTimeout(preparing);
+  const all = screen.getAllDisplays(), fits = spare.length === all.length && spare.every((s, i) => !s.w.isDestroyed() && s.display.id === all[i].id), items = fits ? spare : all.map(cover); if (!fits) for (const { w } of spare) if (!w.isDestroyed()) w.destroy(); spare = [];
+  idle = items.map((i) => i.w); for (const i of items) if (i.ready) reveal(i);
+}
+const locks = () => why === "key" || (settings().lockAfter && (why === "idle" || why === "lock"));
+/** Win + L, or the laptop's lock key. A second press locks straight away, and so does anything that keeps the design from taking over the keyboard. */
+let pressed = 0;
+export function lockKey() {
+  if (Date.now() - pressed < 400) return; pressed = Date.now(); if (!settings().current) return win32.lockWindows(); if (idle.length) { why = "key"; return endIdle(); }
+  showIdle("key"); const mine = idle[0]; setTimeout(() => { if (idle.includes(mine) && !leaving && !focused()) for (const w of idle) { w.show(); w.focus(); } }, 400); setTimeout(() => { if (idle.includes(mine) && !leaving && !focused()) endIdle(); }, 2500);
+}
 /** Windows has locked. The design is put up now, so it is already there when the person signs back in. */
-export function windowsLocked() { nap(true); if (leaving && idle.length) return closeIdle(); if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); }
+export function windowsLocked() { nap(true); if (idle.length && (leaving || (locks() && !settings().welcome))) { leaving = true; return closeIdle(); } if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); }
 export function windowsUnlocked() { nap(false); const w = idle.find((x) => !x.isDestroyed()); if (w) { w.show(); w.focus(); } }
 /** Swiping on one display lifts them all. */
 export function liftIdle(v, from) { for (const w of idle) if (!w.isDestroyed() && w.webContents !== from) w.webContents.send("lift", v); }
-export function endIdle() { if (leaving) return; leaving = true; if (!idle.length || !locks()) return closeIdle(); ownLock = Date.now(); win32.lockWindows(); closing = setTimeout(closeIdle, 2000); /* stays up until Windows has locked, so the desktop never shows in between */ }
-function closeIdle() { clearTimeout(closing); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; }
+/** The swipe has begun. Locking starts now, behind the animation, so the PIN comes sooner. */
+export function leaveIdle() { if (locks()) endIdle(); }
+export function endIdle() { if (leaving) return; leaving = true; if (!idle.length || !locks()) return closeIdle(); ownLock = Date.now(); lock(3); }
+/** The design stays up until Windows has locked, so the desktop never shows in between. */
+function lock(tries) { win32.lockWindows(); closing = setTimeout(() => (tries > 1 ? lock(tries - 1) : closeIdle()), 1000); }
+function closeIdle() { clearTimeout(closing); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; prepare(); }
 export function idleDue() { const s = settings(); return s.idle && s.current && !idle.length && !asleep && powerMonitor.getSystemIdleTime() >= s.idleMinutes * 60 && !win32.fullscreenApp() && !win32.displayWanted(); }
-export function refresh() { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("state"); }
-export function feed(d) { for (const w of [...wall.map((i) => i.w), ...idle]) if (!w.isDestroyed()) w.webContents.send("feed", d); }
+export function refresh() { for (const w of [...wall.map((i) => i.w), ...idle, ...spare.map((i) => i.w)]) if (!w.isDestroyed()) w.webContents.send("state"); }
+export function feed(d) { for (const w of [...wall.map((i) => i.w), ...idle, ...spare.map((i) => i.w)]) if (!w.isDestroyed()) w.webContents.send("feed", d); }

@@ -11,6 +11,7 @@ import { TAPPABLE } from "../engine/layout.js";
 import { contactLink, fromEditor, nextFocus } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
 import { replaceInfo, replaceLock } from "./replace.js";
+import { openPolicy } from "./lockpolicy.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
 const ROOT = join(import.meta.dirname, "..", ".."), own = (n) => join(ROOT, "assets", "models", n).replace("app.asar", "app.asar.unpacked");
@@ -41,6 +42,17 @@ function openStudio() {
 }
 
 let shortcut = null;
+/** The watcher for Win + L runs only while that setting is on. If it ever stops, Win + L goes back to Windows. */
+let watcher, watching = false; const release = () => { try { openPolicy()?.(false); } catch { /* Windows has no such setting here */ } };
+function watchKey() {
+  const want = process.platform === "win32" && !quitting && store.settings().lockKey && !!store.settings().current; if (want === !!watcher) return;
+  if (!want) { const w = watcher; watcher = null; watching = false; w.kill(); release(); for (const k of OWN) globalShortcut.unregister(k); return; }
+  for (const k of OWN) globalShortcut.register(k, screens.lockKey);
+  const w = (watcher = utilityProcess.fork(join(ROOT, "src/main/lockkey.js"), [], { serviceName: "FrameNiro lock key" })), began = Date.now();
+  w.on("message", (m) => { if (watcher !== w) return; if (m === "ready") watching = true; if (m === "pressed") setTimeout(screens.lockKey, 120); if (m === "denied") { settingsChanged({ lockKey: false }); } });
+  w.on("exit", () => { release(); if (watcher !== w) return; watcher = null; watching = false; setTimeout(watchKey, Date.now() - began < 5000 ? 60000 : 1000); });
+}
+const OWN = ["F24", "Super+F24"]; // pressed by the watcher, never by a person
 let asked = 0; const waiting = new Map();
 function runModel(name, tensor, dims) {
   const m = MODELS[name]; if (!m || !(tensor instanceof Float32Array) || !Array.isArray(dims) || !m.fits(dims) || dims.reduce((a, b) => a * b, 1) !== tensor.length) return Promise.reject(new Error("Unknown model or shape")); if (!m.file) return Promise.reject(new Error("The cutout model is missing. Run: npm run model"));
@@ -50,7 +62,7 @@ function runModel(name, tensor, dims) {
 }
 
 const facts = () => ({ ...feeds.latest(), ...local.latest() });
-const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut });
+const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching });
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
 let editing = [];
 function needs() {
@@ -61,7 +73,7 @@ function needs() {
 let bell;
 function setBell() { clearTimeout(bell); const f = store.board().focus; if (!f?.end) return; const ring = () => { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); if (Notification.isSupported()) new Notification({ title: "Focus time is over", body: `${f.minutes} minute${f.minutes === 1 ? "" : "s"} done. Take a break.` }).show(); tell(); }; if (f.end <= Date.now()) { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); return; } bell = setTimeout(ring, f.end - Date.now()); }
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
-function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
+function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
 
 function menu() {
@@ -71,7 +83,7 @@ function menu() {
 }
 
 app.on("second-instance", openStudio);
-app.on("before-quit", () => { quitting = true; feeds.stop(); screens.hideDesktop(); });
+app.on("before-quit", () => { quitting = true; watchKey(); feeds.stop(); screens.hideDesktop(); });
 app.on("window-all-closed", () => { if (!store.settings().current || !tray) app.quit(); });
 app.on("web-contents-created", (_e, c) => { c.setWindowOpenHandler(() => ({ action: "deny" })); c.on("will-navigate", (e, url) => { if (!url.startsWith("frameniro://app/")) e.preventDefault(); }); });
 
@@ -106,20 +118,24 @@ app.whenReady().then(() => {
   on("retry-feeds", () => feeds.again());
   on("lock-settings", () => { shell.openExternal("ms-settings:lockscreen"); });
   on("replace-info", () => replaceInfo());
-  on("replace", async (on, minutes) => { const ok = await replaceLock(on === true); if (ok && on === true) settingsChanged({ idle: true, idleMinutes: minutes, lockAfter: true, welcome: true, startWithWindows: true }); return ok; });
+  on("replace", async (on, minutes, key) => {
+    if (on !== true) { settingsChanged({ lockKey: false }); return !(await replaceLock({ page: false, key: false })).page; }
+    const now = await replaceLock({ page: true, ...(key === true ? { key: true } : {}) }); if (now.page) settingsChanged({ idle: true, idleMinutes: minutes, lockAfter: true, welcome: true, startWithWindows: true, ...(key === true ? { lockKey: now.key } : {}) }); return now.page; });
+  on("lock-key", async (on) => { if (on !== true) { settingsChanged({ lockKey: false }); await replaceLock({ key: false }); return true; } const ok = (await replaceLock({ key: true })).key; if (ok) settingsChanged({ lockKey: true }); return ok; });
   on("lock-picture", (bytes) => setLockPicture(bytes));
   on("display", () => { const d = screen.getPrimaryDisplay(); return { w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor) }; });
   on("idle-now", () => screens.showIdle("look"));
+  on("leaving", () => screens.leaveIdle());
   on("idle-end", () => screens.endIdle());
   on("lift", (v, e) => screens.liftIdle(v, e.sender));
   on("pick", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose a photo", properties: ["openFile"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp"] }] }); if (r.canceled) return null; return { name: r.filePaths[0].split(/[\\/]/).pop(), bytes: await readFile(r.filePaths[0]) }; });
 
   const icon = nativeImage.createFromPath(join(ROOT, "assets/icon/tray.png")); try { tray = new Tray(icon); tray.setToolTip("FrameNiro"); tray.on("click", openStudio); menu(); } catch { tray = null; }
-  for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(screens.showDesktop, 1200); });
+  for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(() => { screens.showDesktop(); screens.prepare(); }, 1200); });
   powerMonitor.on("lock-screen", screens.windowsLocked); powerMonitor.on("unlock-screen", screens.windowsUnlocked);
   shortcut = ["Control+Alt+L", "Control+Alt+Shift+L"].find((k) => globalShortcut.register(k, () => screens.showIdle("lock"))) || null;
   setInterval(() => { if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
   const share = () => { const d = facts(); screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }; feeds.onFeed(share); local.onChange(share); setBell(); store.sweepGallery(); needs();
-  login(); screens.showDesktop(); if (process.argv.includes("--hidden") && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
+  login(); if (store.settings().lockKey) release(); watchKey(); screens.prepare(); screens.showDesktop(); if (process.argv.includes("--hidden") && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
 let resize;
