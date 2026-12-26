@@ -63,7 +63,7 @@ export const phrases = () => [...Object.values(IDEAS).flatMap((g) => Object.valu
 
 const FRONTLESS = { waves: 1, orbs: 1, neon: 1, space: 1, reef: 1 };
 /** `near` holds the model's numbers for each phrase. Returns four scenes and how sure the match is. */
-export function imagine(text, vector, near, random = Math.random) {
+export function imagine(text, vector, near, random = Math.random, kinds = []) {
   const t = ` ${text.toLowerCase()} `, score = (list, re) => Math.max(...list.map((p) => cos(vector, near.get(p)) * (p[0] === "~" ? .72 : 1))) + (re?.test(t) ? .5 : 0), rank = (g) => Object.entries(g).map(([k, [p, re]]) => [k, score(p, re)]).sort((a, b) => b[1] - a[1]);
   const places = rank(IDEAS.place), lights = rank(IDEAS.light), weathers = rank(IDEAS.weather), sky = Object.fromEntries(rank(IDEAS.sky)), pick = (lo, hi) => lo + (hi - lo) * random();
   const place0 = places[0][0], saidLight = lights[0][1] >= .5, saidWeather = weathers[0][1] >= .5 || weathers[0][1] > .47;
@@ -78,7 +78,7 @@ export function imagine(text, vector, near, random = Math.random) {
       stars: night ? pick(.65, 1) : light === "dusk" && sky.stars >= .5 ? .5 : 0, aurora: place !== "space" && land && (sky.aurora >= .5 || (night && place === "lake" && i % 2 === 0 && !hues.length)) ? pick(.8, 1) : 0, clouds: weathers[0][0] === "rain" && saidWeather ? .8 : sky.clouds >= .5 ? .8 : night ? 0 : pick(.2, .6),
       x: place === "ocean" ? pick(.36, .64) : side, y: night || place === "space" ? pick(.76, .86) : light === "day" ? pick(.74, .84) : place === "ocean" ? pick(.38, .44) : pick(.46, .54), size: place === "space" ? pick(.05, .075) : night ? pick(.035, .055) : light === "day" ? .045 : pick(.045, .075), speed: 1, seed: Math.floor(random() * 9000) + 1 }));
   }
-  return { worlds: out, unsure, sure: places[0][1], place: place0 };
+  return { near: Object.fromEntries(kinds.map(([k, list]) => [k, Math.max(...list.map((p) => (near.has(p) ? cos(vector, near.get(p)) : 0)))])), worlds: out, unsure, sure: places[0][1], place: place0 };
 }
 const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b; };
 /** The clock's look for a scene: dark figures on a bright sky, light ones otherwise. */
