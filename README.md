@@ -151,7 +151,7 @@ npm start
 | `npm run test:app` | Drives the real app from photo to idle screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
-To publish a release, push a tag such as `v1.0.0`. GitHub builds the installer and attaches it.
+To publish a release, raise the version in `package.json` and merge it into `main`. GitHub builds the installer and attaches it.
 
 ## How it's built
 
