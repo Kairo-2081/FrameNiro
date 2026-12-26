@@ -12,7 +12,9 @@ import { contactLink, fromEditor, nextFocus } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
-const ROOT = join(import.meta.dirname, "..", ".."), MODEL = [join(process.resourcesPath || "", "model", "cutout.onnx"), join(ROOT, "model", "cutout.onnx")].find(existsSync);
+const ROOT = join(import.meta.dirname, "..", ".."), own = (n) => join(ROOT, "assets", "models", n).replace("app.asar", "app.asar.unpacked");
+/** Each model's file, and the only input shapes it may be given. */
+const MODELS = { cutout: { file: [join(process.resourcesPath || "", "model", "cutout.onnx"), join(ROOT, "model", "cutout.onnx")].find(existsSync), fits: (d) => d.join() === "1,3,1024,1024" }, widen: { file: own("widen.onnx"), fits: (d) => d.join() === "1,4,512,512" }, hd: { file: own("hd.onnx"), fits: (d) => d.length === 4 && d[0] === 1 && d[1] === 3 && d[2] > 0 && d[2] <= 256 && d[3] > 0 && d[3] <= 256 } };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 protocol.registerSchemesAsPrivileged([{ scheme: "frameniro", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -37,11 +39,12 @@ function openStudio() {
   studio.on("close", (e) => { if (quitting || !store.settings().current) return; e.preventDefault(); studio.hide(); if (!store.settings().seenTray) { store.updateSettings({ seenTray: true }); if (Notification.isSupported()) new Notification({ title: "FrameNiro is still running", body: "It keeps your screen in place. Open it or quit from the icon near the clock." }).show(); } });
 }
 
-function cutout(tensor) {
-  if (!MODEL) return Promise.reject(new Error("The cutout model is missing. Run: npm run model"));
-  clearTimeout(workerTimer); worker ??= utilityProcess.fork(join(ROOT, "src/main/cutout.js"), [], { serviceName: "FrameNiro cutout" }); const w = worker;
-  return new Promise((ok, no) => { const end = (f, v) => { w.off("message", got); w.off("exit", gone); clearTimeout(workerTimer); workerTimer = setTimeout(() => { w.kill(); if (worker === w) worker = null; }, 30000); f(v); };
-    const got = (m) => (m.error ? end(no, new Error(m.error)) : end(ok, m.mask)), gone = () => { worker = null; end(no, new Error("The cutout stopped unexpectedly.")); }; w.on("message", got); w.on("exit", gone); w.postMessage({ model: MODEL, tensor }); });
+let asked = 0; const waiting = new Map();
+function runModel(name, tensor, dims) {
+  const m = MODELS[name]; if (!m || !(tensor instanceof Float32Array) || !Array.isArray(dims) || !m.fits(dims) || dims.reduce((a, b) => a * b, 1) !== tensor.length) return Promise.reject(new Error("Unknown model or shape")); if (!m.file) return Promise.reject(new Error("The cutout model is missing. Run: npm run model"));
+  clearTimeout(workerTimer);
+  if (!worker) { const w = (worker = utilityProcess.fork(join(ROOT, "src/main/models.js"), [], { serviceName: "FrameNiro models" })); w.on("message", ({ id, data, error }) => { const p = waiting.get(id); if (!p) return; waiting.delete(id); if (!waiting.size) workerTimer = setTimeout(() => { if (worker === w) worker = null; w.kill(); }, 30000); error ? p[1](new Error(error)) : p[0](data); }); w.on("exit", () => { if (worker === w) worker = null; for (const [id, p] of waiting) if (p[2] === w) { waiting.delete(id); p[1](new Error("The model stopped unexpectedly.")); } }); }
+  const w = worker; return new Promise((ok, no) => { const id = ++asked; waiting.set(id, [ok, no, w]); w.postMessage({ id, file: m.file, tensor, dims }); });
 }
 
 const facts = () => ({ ...feeds.latest(), ...local.latest() });
@@ -80,7 +83,7 @@ app.whenReady().then(() => {
   const on = (name, f) => ipcMain.handle(name, (e, ...a) => { fromApp(e); return f(...a, e); });
   on("state", () => state());
   on("settings", (patch) => settingsChanged(patch));
-  on("cutout", (tensor) => cutout(tensor));
+  on("model", (name, tensor, dims) => runModel(name, tensor, dims));
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });
   on("look", (look) => { store.ridgelineLook(look); tell(); });
   on("remove", (id) => { store.removeScene(id); if (!store.settings().current) screens.showDesktop(); tell(); });
