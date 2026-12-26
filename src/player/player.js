@@ -12,14 +12,14 @@ async function load() {
 niro.onState(load); niro.onFeed((d) => screen?.setData(d)); niro.onTap((x, y) => document.elementFromPoint(x * innerWidth, y * innerHeight)?.closest("[data-act]")?.click()); niro.onSleep((on) => screen?.sleep(on)); niro.onFloor((px) => { floor = px; screen?.set({ floor: px + 24 }); });
 niro.onPoint((x, y) => screen?.point(x, y)); niro.onLift((v) => { if (v >= 1) leave(false); else screen?.lift(v); });
 
-function leave(tell = true) { if (gone) return; gone = true; if (tell) niro.lift(1); screen.onlifted = () => niro.idleEnd(); screen.lift(1); setTimeout(() => niro.idleEnd(), 1200); }
+function leave(tell = true) { if (gone) return; gone = true; if (tell) niro.lift(1); niro.leaving(); screen.onlifted = () => niro.idleEnd(); screen.lift(1); setTimeout(() => niro.idleEnd(), 1200); }
 function start() {
   let drag = null, quiet, first = null; const show = () => { document.body.classList.remove("quiet"); hint.classList.add("on"); clearTimeout(quiet); quiet = setTimeout(() => { document.body.classList.add("quiet"); hint.classList.remove("on"); }, 2600); };
   document.body.classList.add("quiet");
   addEventListener("pointermove", (e) => { if (gone) return; first ??= [e.clientX, e.clientY]; if (Math.hypot(e.clientX - first[0], e.clientY - first[1]) > 6) show(); screen.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
     if (drag) { const v = Math.max(0, Math.min(.98, ((drag.y - e.clientY) / innerHeight) * 1.9)); screen.lift(v); niro.lift(v); } });
   addEventListener("pointerdown", (e) => { drag = { button: !!e.target.closest?.("[data-act]"), y: e.clientY, t: performance.now() }; });
-  addEventListener("pointerup", (e) => { if (!drag || gone) return; const d = (drag.y - e.clientY) / innerHeight, onButton = drag.button, v = d / Math.max(.03, (performance.now() - drag.t) / 1000); drag = null; if (d > .2 || (d > .05 && v > .7)) return leave(); if (onButton && Math.abs(d) < .02) return; if (Math.abs(d) < .02) { screen.lift(.09); setTimeout(() => { if (!gone) { screen.lift(0); niro.lift(0); } }, 170); show(); } else { screen.lift(0); niro.lift(0); } });
+  addEventListener("pointerup", (e) => { if (!drag || gone) return; const d = (drag.y - e.clientY) / innerHeight, onButton = drag.button, v = d / Math.max(.03, (performance.now() - drag.t) / 1000); drag = null; if (d > .2 || (d > .05 && v > .7)) return leave(); if (onButton && Math.abs(d) < .02) return; if (Math.abs(d) < .02) leave(); else { screen.lift(0); niro.lift(0); } });
   addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > 20) leave(); }); addEventListener("keydown", (e) => { if (!["Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); leave(); } });
 }
 loadFonts().finally(load);
