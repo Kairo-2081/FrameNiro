@@ -80,7 +80,7 @@ export class Screen {
   scenery() {
     const live = !this.o.still || this.o.live, k = Math.min(1, (live ? 1600 : this.o.small ? 720 : 1400) / (this.W * devicePixelRatio * OVERSCAN)) * devicePixelRatio, w = this.photo.w * k, h = this.photo.h * k, key = JSON.stringify([this.look.world, Math.round(w), Math.round(h), live]); if (key === this.drawn) return this.pace(); this.drawn = key;
     if (!live) { if (this.world) { this.world.destroy(); this.world = null; } const [a, b] = snapshot(this.look.world, w, h, this.W / this.H, OVERSCAN); this.$(".bg").replaceChildren(a); this.$(".front").replaceChildren(b); return; }
-    if (!this.world) { this.world = new World(this.look.world); this.$(".bg").replaceChildren(this.world.parts[0].canvas); this.$(".front").replaceChildren(this.world.parts[1].canvas); } else this.world.set(this.look.world, false); this.world.resize(w * (this.world.eased || 1), h * (this.world.eased || 1), this.W / this.H, OVERSCAN); this.pace();
+    if (!this.world) { this.world = new World(this.look.world); this.$(".bg").replaceChildren(this.world.parts[0].canvas); this.$(".front").replaceChildren(this.world.parts[1].canvas); } else this.world.set(this.look.world, false); const e = Math.min(this.world.eased || 1, this.world.soft ? 560 / w : 1); this.world.resize(w * e, h * e, this.W / this.H, OVERSCAN); this.pace();
   }
   /** Moves only while someone can see it. On battery, the desktop holds still if asked to, and a full-screen one settles after three minutes. */
   pace() {
