@@ -46,15 +46,19 @@ jobs:
         run: |
           $key = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization"
           New-Item $key -Force | Out-Null; Set-ItemProperty $key NoLockScreen 1 -Type DWord
-          New-Item "HKCU:\Software\FrameNiro" -Force | Out-Null; Set-ItemProperty "HKCU:\Software\FrameNiro" RemovedLockScreen 1 -Type DWord
+          New-Item "HKCU:\Software\FrameNiro" -Force | Out-Null; Set-ItemProperty "HKCU:\Software\FrameNiro" RemovedLockScreen 1 -Type DWord; Set-ItemProperty "HKCU:\Software\FrameNiro" AnswersLockKey 1 -Type DWord
+          $own = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System"; New-Item $own -Force | Out-Null; Set-ItemProperty $own DisableLockWorkstation 1 -Type DWord
+          $me = [Security.Principal.WindowsIdentity]::GetCurrent().User; $acl = Get-Acl $own; $acl.AddAccessRule((New-Object Security.AccessControl.RegistryAccessRule($me, "SetValue", "Allow"))); Set-Acl $own $acl
+          function Extra { @((Get-Acl $own).Access | Where-Object { $_.RegistryRights -eq "SetValue" }).Count + @((Get-Item $own).Property | Where-Object { $_ -eq "DisableLockWorkstation" }).Count }
           function Gone { (Get-ItemProperty $key).NoLockScreen -eq 1 }
           $setup = Get-ChildItem dist/FrameNiro-Setup-*.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList "/S" -Wait
           if (!(Gone)) { throw "Reinstalling brought the Windows lock screen back" }
           $un = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Uninstall FrameNiro.exe" | Select-Object -First 1
           Start-Process $un.FullName -ArgumentList "/S" -Wait
-          for ($i = 0; $i -lt 30 -and (Gone); $i++) { Start-Sleep 1 }
+          for ($i = 0; $i -lt 30 -and ((Gone) -or (Extra)); $i++) { Start-Sleep 1 }
           if (Gone) { throw "Uninstalling left the Windows lock screen removed" }
+          if (Extra) { throw "Uninstalling left Win + L changed" }
           "Reinstall kept the setting, uninstall undid it"
       - uses: actions/upload-artifact@v6
         with: { name: FrameNiro-Setup, path: dist/FrameNiro-Setup-*.exe }

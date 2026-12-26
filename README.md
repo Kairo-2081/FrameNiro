@@ -86,12 +86,20 @@ Turn this on in Settings and FrameNiro takes the place of Windows' lock screen. 
 
 | When | What happens |
 | --- | --- |
-| Idle, or **Ctrl + Alt + L** | FrameNiro, swipe, PIN |
-| **Win + L**, or starting the laptop | PIN, then FrameNiro |
+| Idle, **Win + L**, the laptop's lock key, or **Ctrl + Alt + L** | FrameNiro, then any key, click or swipe, then PIN |
+| Starting the laptop, or waking it from sleep | PIN, then FrameNiro |
 
 Windows doesn't let apps draw on its lock screen, so FrameNiro sets Windows' own `NoLockScreen` policy to skip that page. Your PIN stays exactly as it was. Some Windows builds may ignore the policy.
 
-**Until you swipe, the laptop isn't locked.** Switching away from FrameNiro locks it, but around other people use Win + L.
+**The laptop locks when you leave FrameNiro, not when it appears.** Switching away from it locks too. Around other people, press the lock key twice to lock at once.
+
+<details><summary>How Win + L works</summary>
+
+Windows answers Win + L before any app can. FrameNiro watches for the Windows key, and holds Windows' `DisableLockWorkstation` setting only while that key is down. If FrameNiro isn't running, or an administrator window is in front, Win + L locks as usual. Changing that setting normally needs an administrator, so turning this on gives your account permission to change values under your own `Policies\System` settings. Other apps you run could then change those too. Turning it off removes the permission.
+
+The watcher runs in its own process, compares each key with the Windows key and L, and keeps nothing.
+
+</details>
 
 Turning the switch off, or uninstalling FrameNiro, brings the Windows lock screen back. Both ask for permission.
 

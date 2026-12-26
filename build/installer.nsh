@@ -1,4 +1,4 @@
-; If FrameNiro removed the Windows lock screen, uninstalling puts it back. Reinstalls and updates leave it alone.
+; If FrameNiro changed how Windows locks, uninstalling puts it back. Reinstalls and updates leave it alone.
 !macro customUnInstall
   ${GetParameters} $R8
   ClearErrors
@@ -6,7 +6,11 @@
   ${If} ${Errors}
     ${IfNot} ${isUpdated}
       ReadRegDWORD $R9 HKCU "Software\FrameNiro" "RemovedLockScreen"
-      ${If} $R9 == 1
+      ReadRegDWORD $R8 HKCU "Software\FrameNiro" "AnswersLockKey"
+      ${If} $R8 == 1
+        ExecShellWait "runas" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" "-NoProfile -NonInteractive -Command $\"Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' NoLockScreen -ErrorAction SilentlyContinue; $$s=[Security.Principal.WindowsIdentity]::GetCurrent().User; $$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Policies\System','ReadWriteSubTree','FullControl'); $$a=$$k.GetAccessControl('Access'); $$a.RemoveAccessRuleSpecific((New-Object Security.AccessControl.RegistryAccessRule($$s,'SetValue','Allow'))); $$k.SetAccessControl($$a); $$k.DeleteValue('DisableLockWorkstation',$$false)$\"" SW_HIDE
+        DeleteRegKey HKCU "Software\FrameNiro"
+      ${ElseIf} $R9 == 1
         ExecShellWait "runas" "$SYSDIR\reg.exe" 'delete "HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization" /v NoLockScreen /f /reg:64' SW_HIDE
         DeleteRegKey HKCU "Software\FrameNiro"
       ${EndIf}
