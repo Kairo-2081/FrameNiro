@@ -45,7 +45,20 @@ Each glass panel has a lens map: a small picture that says how far to bend the p
 
 The Claude Code widget reads the end of each recent session file every two seconds. The last entry says whether Claude is working, waiting for an answer or finished. A long command and a permission prompt look the same in that file, so after ten quiet minutes the widget says "No activity lately" instead of guessing.
 
-## 5. On Windows
+## 5. Living wallpapers
+
+A living wallpaper is a short description, not a picture: a place, a light, weather, six colours and a seed. `engine/world.js` draws it on the graphics chip about 30 times a second, at the size of the screen. It draws two pictures, one behind the clock and one in front, so a mountain can cover part of the time.
+
+Turning a sentence into that description takes two steps:
+
+1. `main/words.js` runs [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), which turns a sentence into 384 numbers. Sentences that mean similar things get similar numbers.
+2. `engine/describe.js` compares yours with about 100 phrases, such as "desert sand dunes" or "cold blue and teal", and picks the closest place, light, weather and colours. A word like *rain* or *green* settles its part outright.
+
+If nothing is close, the app says it isn't sure and offers four different places.
+
+To save power, scenes stop while hidden, locked or covered by a full-screen app. A laptop that can't keep up gets fewer pixels instead of a stutter.
+
+## 6. On Windows
 
 The desktop version is a window placed between the wallpaper and the icons. Windows 11 24H2 changed how those layers are arranged, so both arrangements are handled. If Explorer restarts, the window is placed again.
 

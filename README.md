@@ -4,9 +4,9 @@
 
 # FrameNiro
 
-**Any photo, made into a screen worth waking up to.**
+**Any photo or idea, made into a screen worth waking up to.**
 
-A Windows app that turns a photo into a phone-style lock screen design,
+A Windows app that turns a photo, or a sentence, into a phone-style lock screen design,
 with the clock standing behind the subject.
 
 [![CI](https://github.com/Kairo-2081/FrameNiro/actions/workflows/ci.yml/badge.svg)](https://github.com/Kairo-2081/FrameNiro/actions/workflows/ci.yml)
@@ -29,6 +29,20 @@ with the clock standing behind the subject.
 <img src="./.github/assets/designs.jpg" alt="Six designs made from one photo of a rocket at night" width="900" />
 
 <img src="./.github/assets/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls" width="900" />
+
+## Living wallpapers
+
+No photo needed. Press **Living wallpapers**, then pick one of 12 ready ones or describe your own. They all move: water ripples, snow falls, city lights flicker.
+
+<img src="./.github/assets/living.jpg" alt="The living wallpapers screen, with a box to describe one and a grid of ready ones including a fjord, dunes and a planet" width="900" />
+
+Type something like *a snowy forest at night* and you get four versions. Point at one to see it move, click it to change the clock, weather, speed or arrangement, then use it.
+
+<img src="./.github/assets/living-made.jpg" alt="Four snowy forests made from the words a snowy forest at night" width="900" />
+
+- **How the AI works.** A small language model on the laptop works out what your words mean, so *where camels walk* gives you dunes. The app then draws the scene itself. Nothing is sent anywhere and it takes a moment, not minutes.
+- **What it can draw.** Mountains, lakes, dunes, sea, forests, hills, cities, space, waves, glossy balls and retro neon, in any colours, light and weather. It can't draw people, animals or objects, and says so when it isn't sure. Descriptions need to be in English.
+- **Battery.** They move only while you can see them. Unplugged, a full-screen one settles after three minutes, and the desktop holds still if **Hold still on battery** is on.
 
 ## Crop, widen and HD
 

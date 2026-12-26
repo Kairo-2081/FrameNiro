@@ -5,6 +5,7 @@
 | [IS-Net / DIS](https://github.com/xuebinqin/DIS), ONNX file from [rembg](https://github.com/danielgatis/rembg) | Cutting out the subject | Apache 2.0 |
 | [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN), traced file from [Sanster/models](https://github.com/Sanster/models) | Filling in beyond a photo's edges | MIT, in [assets/models/LICENSES.txt](./assets/models/LICENSES.txt) |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) | Making photos HD | BSD 3-Clause, in the same file |
+| [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), 8-bit file from [@clay-design-system/embeddings](https://www.npmjs.com/package/@clay-design-system/embeddings) | Reading wallpaper descriptions | Apache 2.0, Copyright the Sentence-Transformers authors and Microsoft |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the model | MIT |
 | [Electron](https://github.com/electron/electron) | App shell | MIT |
 | [Koffi](https://koffi.dev) | Calling Windows | MIT |

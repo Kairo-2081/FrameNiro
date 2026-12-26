@@ -1,9 +1,9 @@
 {
   "name": "frameniro",
   "productName": "FrameNiro",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "private": true,
-  "description": "Turns any photo into a phone-style lock screen for your Windows laptop, with the clock behind the subject.",
+  "description": "Turns any photo or idea into a phone-style lock screen for your Windows laptop, with the clock behind the subject.",
   "author": "Raian Rashid Mayel",
   "license": "UNLICENSED",
   "type": "module",
