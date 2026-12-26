@@ -12,11 +12,14 @@ import { contactLink, fromEditor, nextFocus } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
 import { replaceInfo, replaceLock } from "./replace.js";
 import { openPolicy } from "./lockpolicy.js";
+import * as painter from "./painter.js";
+import { SIDES, shapeFor } from "./recipe.js";
+import { compose, refuse } from "../engine/brief.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
 const ROOT = join(import.meta.dirname, "..", ".."), own = (n) => join(ROOT, "assets", "models", n).replace("app.asar", "app.asar.unpacked");
 /** Each model's file, and the only input shapes it may be given. */
-const MODELS = { cutout: { file: [join(process.resourcesPath || "", "model", "cutout.onnx"), join(ROOT, "model", "cutout.onnx")].find(existsSync), fits: (d) => d.join() === "1,3,1024,1024" }, widen: { file: own("widen.onnx"), fits: (d) => d.join() === "1,4,512,512" }, hd: { file: own("hd.onnx"), fits: (d) => d.length === 4 && d[0] === 1 && d[1] === 3 && d[2] > 0 && d[2] <= 256 && d[3] > 0 && d[3] <= 256 } };
+const MODELS = { cutout: { file: [join(process.resourcesPath || "", "model", "cutout.onnx"), join(ROOT, "model", "cutout.onnx")].find(existsSync), fits: (d) => d.join() === "1,3,1024,1024" }, widen: { file: own("widen.onnx"), fits: (d) => d.join() === "1,4,512,512" }, hd: { file: own("hd.onnx"), fits: (d) => d.length === 4 && d[0] === 1 && d[1] === 3 && d[2] > 0 && d[2] <= 256 && d[3] > 0 && d[3] <= 256 }, check: { get file() { return painter.checker(); }, fits: (d) => d.join() === "1,3,384,384" } };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 protocol.registerSchemesAsPrivileged([{ scheme: "frameniro", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -62,7 +65,7 @@ function runModel(name, tensor, dims) {
 }
 
 const facts = () => ({ ...feeds.latest(), ...local.latest() });
-const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching, gentle: !!again, version: app.getVersion() });
+const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching, painter: painter.status(), gentle: !!again, version: app.getVersion() });
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
 let editing = [];
 function needs() {
@@ -83,6 +86,19 @@ function imagine(text) {
 const again = +(process.argv.find((a) => a.startsWith("--again="))?.slice(8) || 0), crashes = [];
 function restart() { if (process.env.FRAMENIRO_DATA) { globalThis.restarts = (globalThis.restarts || 0) + 1; return; } if (Date.now() - again < 600000) return; setTimeout(() => { app.relaunch({ args: ["--hidden", `--again=${Date.now()}`] }); app.quit(); }, 4000); }
 screens.onBroken(restart); app.on("child-process-gone", (_e, d) => { if (d.type !== "GPU" || d.reason === "clean-exit") return; crashes.push(Date.now()); if (crashes.filter((t) => Date.now() - t < 600000).length === 3) restart(); });
+/** The picture model: where it lives, and what the window hears while it works. */
+const PICTURES = process.env.FRAMENIRO_DATA ? join(process.env.FRAMENIRO_DATA, "picture-model") : join(process.env.LOCALAPPDATA || app.getPath("userData"), "FrameNiro", "picture-model"), send = (name, d) => { if (studio && !studio.isDestroyed()) studio.webContents.send(name, d); };
+painter.setUp({ dir: PICTURES, bin: (!app.isPackaged && process.env.FRAMENIRO_PAINTER) || [join(process.resourcesPath || "", "model", "paint"), join(ROOT, "model", "paint")].find(existsSync) || join(ROOT, "model", "paint"), onChange: () => send("painter", painter.status()) });
+/** Looks at a finished picture. When it can't look, the picture isn't shown either. */
+async function decent(png) { const b = nativeImage.createFromBuffer(png).resize({ width: 384, height: 384, quality: "good" }).toBitmap(), n = 384 * 384, t = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) t[c * n + i] = b[i * 4 + 2 - c] / 127.5 - 1; const [ok, bad] = await runModel("check", t, [1, 3, 384, 384]); return ok > bad; }
+async function paint({ text, answers, near, seed, ratio } = {}) {
+  const said = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 300), extra = Object.fromEntries(Object.entries(answers || {}).filter(([k, v]) => /^[a-z]{1,10}$/.test(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 80)])); if (!said) return { problem: "empty" };
+  const no = refuse(`${said} ${Object.values(extra).join(" ")}`); if (no) return { problem: "refused", why: no };
+  try {
+    const png = await painter.paint({ prompt: compose(said, extra, near && typeof near === "object" ? near : {}), seed: Math.abs(Math.floor(+seed || 1)) % 2 ** 31, ...shapeFor(+ratio) }, (s) => send("painting", s)); if (!(await decent(png))) return { problem: "unsuitable" };
+    if (studio && !studio.isDestroyed() && !studio.isFocused() && Notification.isSupported()) { const n = new Notification({ title: "Your wallpaper is ready", body: said.slice(0, 80) }); n.on("click", openStudio); n.show(); } return { png };
+  } catch (e) { if (!/^(stopped|busy|missing|memory)$/.test(e.message)) console.error(e.message); return { problem: /^(stopped|busy|missing|memory)$/.test(e.message) ? e.message : "failed" }; }
+}
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
@@ -94,7 +110,7 @@ function menu() {
 }
 
 app.on("second-instance", openStudio);
-app.on("before-quit", () => { quitting = true; watchKey(); feeds.stop(); screens.hideDesktop(); });
+app.on("before-quit", () => { quitting = true; painter.stopFetching(); painter.cancel(); watchKey(); feeds.stop(); screens.hideDesktop(); });
 app.on("window-all-closed", () => { if (!store.settings().current || !tray) app.quit(); });
 app.on("web-contents-created", (_e, c) => { c.setWindowOpenHandler(() => ({ action: "deny" })); c.on("will-navigate", (e, url) => { if (!url.startsWith("frameniro://app/")) e.preventDefault(); }); });
 
@@ -110,6 +126,10 @@ app.whenReady().then(() => {
   on("settings", (patch) => settingsChanged(patch));
   on("model", (name, tensor, dims) => runModel(name, tensor, dims));
   on("imagine", (text) => imagine(String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 200)));
+  on("painter", () => painter.status());
+  on("painter-fetch", () => { painter.fetchModel(); }); on("painter-stop", () => painter.stopFetching()); on("painter-remove", () => painter.removeModel()); on("paint-stop", () => painter.cancel());
+  on("paint", (want) => paint(want));
+  on("sides", async (picture, mask, w, h) => { if (![w, h].every((v) => Number.isInteger(v) && v >= 256 && v <= 1024 && v % 64 === 0) || !(picture?.byteLength < 1e7 && mask?.byteLength < 1e7)) throw new Error("Wrong shape"); return painter.paint({ prompt: SIDES, init: picture, mask, strength: .72, w, h, seed: 7 }, (s) => send("painting", { ...s, preview: null })); });
   on("shown", (e) => !!BrowserWindow.fromWebContents(e.sender)?.isVisible());
   on("painted", (e) => screens.painted(e.sender));
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });

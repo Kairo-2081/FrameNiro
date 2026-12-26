@@ -1,6 +1,8 @@
 import { Screen, loadFonts, faceMetrics } from "/src/engine/engine.js";
 import { FACES } from "/src/engine/faces.js";
-import { hydrate, living, READY } from "/src/engine/scenes.js";
+import { hydrate, living, READY, GROUPS } from "/src/engine/scenes.js";
+import { understand, questions, compose, refuse } from "/src/engine/brief.js";
+import { cover } from "./frame.js";
 import { tones, mix } from "/src/engine/colour.js";
 import { designs, integral } from "./compose.js";
 import { fitPhoto, compare } from "./fit.js";
@@ -15,13 +17,13 @@ let st, at = 0, items = [], live = [], work = null, ed = null, ratio = 1.6;
 
 /* ---------- photo worker ---------- */
 const worker = new Worker("worker.js", { type: "module" }), waits = new Map(); let n = 0;
-worker.onmessage = async ({ data: { id, ok, error, ask, model, data, dims, progress } }) => {
-  if (ask) { try { const r = await niro.model(model, data, dims); worker.postMessage({ answer: ask, data: r }, [r.buffer]); } catch (e) { worker.postMessage({ answer: ask, error: e.message }); } return; }
+worker.onmessage = async ({ data: { id, ok, error, ask, model, data, dims, progress, sides } }) => {
+  if (ask) { try { const r = sides ? await niro.sides(await sides[0].arrayBuffer().then((b) => new Uint8Array(b)), await sides[1].arrayBuffer().then((b) => new Uint8Array(b)), sides[2], sides[3]) : await niro.model(model, data, dims); worker.postMessage({ answer: ask, data: r }, sides ? [] : [r.buffer]); } catch (e) { worker.postMessage({ answer: ask, error: e.message }); } return; }
   if (progress !== undefined) { $("meter").firstChild.style.transform = `scaleX(${progress})`; return; }
   const w = waits.get(id); waits.delete(id); error ? w[1](new Error(error)) : w[0](ok); };
 const step = (name, args, transfer) => new Promise((a, b) => { waits.set(++n, [a, b]); worker.postMessage({ id: n, step: name, args }, transfer || []); });
 
-const view = (v) => { if (v !== "editor") niro.editing([]); $("toast").hidden = true; body.dataset.view = v; $("back").hidden = v === "home" || v === "making"; $("brand").hidden = !$("back").hidden; if (v !== "choose" && v !== "living") clear(); for (const m of document.querySelectorAll(".view")) m.inert = m.id !== v; };
+const view = (v) => { if (v !== "editor") niro.editing([]); $("stop").hidden = true; body.classList.remove("drawing"); $("toast").hidden = true; body.dataset.view = v; $("back").hidden = v === "home" || v === "making"; $("brand").hidden = !$("back").hidden; if (v !== "choose" && v !== "living") clear(); for (const m of document.querySelectorAll(".view")) m.inert = m.id !== v; };
 const clear = () => { live.forEach((s) => s.destroy()); live = []; };
 let toastT; function toast(text, ...acts) { const t = $("toast"); t.replaceChildren(document.createTextNode(text), ...acts.map(([label, f]) => { const b = document.createElement("button"); b.textContent = label; b.onclick = () => { t.hidden = true; f(); }; return b; })); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), acts.length ? 14000 : 6000); }
 
@@ -60,10 +62,11 @@ async function pick() { const f = await niro.pick(); if (f) begin(new Blob([f.by
 const SAY = { unreadable: ["That file couldn't be opened as a photo.", "Use a JPG, PNG, WebP or AVIF. iPhone HEIC photos need converting to JPG first."], small: ["That photo is too small to fill a laptop screen.", "Choose one at least 200 pixels on its short side."] };
 const stage = (a, b = "") => { $("stage").textContent = a; $("stageNote").textContent = b; };
 let flow; // cancels a fitting screen that is left behind
-async function begin(file, name = "Photo") {
+async function begin(file, name = "Photo", made = null) {
   if (body.dataset.view === "making") return; flow?.abort(); flow = new AbortController(); view("making"); $("meter").hidden = true; $("proof").parentElement.hidden = true; stage("Opening your photo");
-  try { const o = await step("open", { file }), width = (await niro.display()).w; show(o.preview); work = { name: tidyName(name), file, open: o, width };
-    const off = Math.abs(o.w / o.h / ratio - 1) > .12, soft = Math.min(o.real.w, o.real.h * ratio) < width * .6; if (off || soft) return await fitting(); await finish(); } catch (e) { trouble(e); }
+  try { const o = await step("open", { file }), width = (await niro.display()).w; show(o.preview); work = { name: made ? name : tidyName(name), file, open: o, width, made };
+    if (made) { stage("Making it sharp", "Nearly done."); $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = false; const f = await step("frame", { frame: cover(o.w, o.h, ratio), hd: true, width }); $("meter").hidden = true; show(f.file); await step("open", { file: f.file }); return await finish(); }
+    const off = Math.abs(o.w / o.h / ratio - 1) > .12, soft = Math.min(o.real.w, o.real.h * ratio) * o.detail < width * .6; if (off || soft) return await fitting(); await finish(); } catch (e) { trouble(e); }
 }
 const show = (b) => { URL.revokeObjectURL($("proof").src); $("proof").src = URL.createObjectURL(b); $("proof").parentElement.hidden = false; };
 function trouble(e) { const s = SAY[e.message] || ["Something went wrong with that photo.", "Try another one."]; stage(...s); if (!SAY[e.message]) console.error(e); setTimeout(() => { home(); toast(s.join(" ")); }, 50); }
@@ -72,8 +75,8 @@ async function fitting() {
   const { signal } = flow, w = work, o = w.open, src = URL.createObjectURL(o.preview); let start = w.fit;
   try {
     for (;;) {
-      view("fit"); const r = await fitPhoto({ src, w: o.w, h: o.h, real: o.real, ratio, screenWidth: w.width, start, signal }); if (r === undefined) return; w.fit = start = r; view("making"); show(o.preview); if (r) { const g = r.frame, ai = g.x < -.5 || g.y < -.5 || g.x + g.w > o.w + .5 || g.y + g.h > o.h + .5; $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = !(ai || r.hd); stage(ai ? "Filling the gaps" : r.hd ? "Making it HD" : "Cropping", ai || r.hd ? "This can take up to a minute, all on this laptop." : ""); }
-      await step("open", { file: w.file }); if (!r) break; let f; try { f = await step("frame", { frame: r.frame, hd: r.hd, width: w.width }); } catch (e) { console.error(e); toast("That didn't work on this laptop. Try a plain crop."); continue; } $("meter").hidden = true;
+      view("fit"); const r = await fitPhoto({ src, w: o.w, h: o.h, real: o.real, detail: o.detail, painter: (await niro.painter()).ready, ratio, screenWidth: w.width, start, signal }); if (r === undefined) return; w.fit = start = r; view("making"); show(o.preview); if (r) { const g = r.frame, ai = g.x < -.5 || g.y < -.5 || g.x + g.w > o.w + .5 || g.y + g.h > o.h + .5; $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = !(ai || r.hd); stage(ai ? "Filling the gaps" : r.hd ? "Making it HD" : "Cropping", r.redraw ? "Drawing the gap carefully takes a minute or more. Stop keeps the quick version." : ai || r.hd ? "This can take up to a minute, all on this laptop." : ""); $("stop").hidden = !r.redraw; }
+      await step("open", { file: w.file }); if (!r) break; let f; try { f = await step("frame", { frame: r.frame, hd: r.hd, width: w.width, redraw: r.redraw }); $("stop").hidden = true; if (f.quick && f.quick !== "stopped") toast(f.quick === "memory" ? "There wasn't enough free memory for the picture model, so this is the quick fill." : "The picture model didn't finish, so this is the quick fill."); } catch (e) { console.error(e); toast("That didn't work on this laptop. Try a plain crop."); continue; } $("meter").hidden = true;
       if (!$("fitgo").textContent.startsWith("Use")) { const b = URL.createObjectURL(f.before), a = URL.createObjectURL(f.file); view("result"); const keep = await compare({ before: b, after: a, signal, note: $("fitgo").textContent.startsWith("Fill") ? "Drag the line to compare. The filled edges are invented by AI, so check them for odd shapes." : "Drag the line to compare. HD guesses fine detail, so faces can change slightly." }); URL.revokeObjectURL(a); URL.revokeObjectURL(b); if (keep === undefined) return; if (!keep) continue; view("making"); }
       show(f.file); await step("open", { file: f.file }); break;
     }
@@ -93,27 +96,56 @@ async function choose(kind) {
 }
 function showChoices() {
   view("choose"); clear(); const deep = work.designs.filter((d) => d.depth).length;
-  $("chooseTitle").textContent = "Six screens from your photo"; $("chooseNote").textContent = work.failed ? "The cutout didn't run, so these use the whole photo." : work.kind === "none" ? "No clear subject here, so the clock sits in front." : deep ? "Pick one. You can change it afterwards." : "The subject fills this photo, so the clock stays in front where you can read it.";
+  $("chooseTitle").textContent = work.made ? "Six screens from your picture" : "Six screens from your photo"; $("refit").hidden = !!work.made; $("redraw").hidden = !work.made; $("chooseNote").textContent = work.failed ? "The cutout didn't run, so these use the whole photo." : work.kind === "none" ? "No clear subject here, so the clock sits in front." : deep ? "Pick one. You can change it afterwards." : "The subject fills this photo, so the clock stays in front where you can read it.";
   $("kinds").replaceChildren(...[["subject", "Subject"], ["skyline", "Skyline"], ["none", "No cutout"]].filter(([k]) => k === "none" || work.has[k]).map(([k, l]) => { const b = make(`<button role="radio" aria-checked="${k === work.kind}">${l}</button>`); b.onclick = async () => { if (k === work.kind) return; $("kinds").inert = true; await choose(k); $("kinds").inert = false; }; return b; }));
   $("grid").replaceChildren(...work.designs.map((d) => { const b = make(`<button><div class="screen"></div><span>${d.name}</span></button>`); b.onclick = () => openEditor({ scene: draft(d.look), design: d.name }); live.push(new Screen(b.firstChild, draft(d.look), { still: true, small: true, now: DEMO, h24: st.settings.h24})); return b; }));
 }
-/* ---------- living wallpapers: ready ones, and ones made from a description ---------- */
-const IDEAS = ["Cyberpunk city in the rain", "Northern lights over a quiet lake", "Cherry blossoms on a spring day", "Green and gold abstract", "A misty forest at dawn", "Cox's Bazar at sunset"];
-let made = null; // what the last description gave, so Back from the editor returns to it
-function openLiving() { view("living"); $("ideas").replaceChildren(...IDEAS.map((t) => { const b = make(`<button type="button"></button>`); b.textContent = t; b.onclick = () => { $("sayText").value = t; say(); }; return b; })); showLiving(); }
+/* ---------- make a wallpaper: ready ones, moving scenes from a sentence, and pictures of anything ---------- */
+const IDEAS = ["A cartoon fox in a red scarf", "Close-up of a lion, golden light", "Northern lights over a quiet lake", "An astronaut fishing among the stars", "A nouka on the Padma at sunset", "Green and gold abstract"];
+let made = null, idea = null, group = GROUPS[0], painter = null; // `made` and `idea` keep the last description, so Back from the editor returns to it
+async function openLiving() { painter = await niro.painter(); view("living"); $("ideas").replaceChildren(...IDEAS.map((t) => { const b = make(`<button type="button"></button>`); b.textContent = t; b.onclick = () => { $("sayText").value = t; say(); }; return b; })); showLiving(); showAsk(); }
 function showLiving() {
-  clear(); const list = made ? made.scenes : READY; $("livingTitle").textContent = made ? "Four from your words" : "Ready to use"; $("livingNote").textContent = made ? made.note : ""; $("livingBack").hidden = !made; $("ideas").hidden = !!made; $("livingGrid").classList.toggle("four", !!made);
+  clear(); const list = made ? made.scenes : READY.filter((s) => s.group === group); $("livingTitle").textContent = made ? "Four from your words" : "Ready to use"; $("livingNote").textContent = made ? made.note : ""; $("livingBack").hidden = !made; $("ideas").hidden = !!made || !!idea; $("livingGrid").classList.toggle("four", !!made); $("groups").hidden = !!made;
+  $("groups").replaceChildren(...GROUPS.map((g) => { const b = make(`<button role="radio" aria-checked="${g === group}">${g}</button>`); b.onclick = () => { group = g; showLiving(); }; return b; }));
   $("livingGrid").replaceChildren(...list.map((s) => { const b = make(`<button><div class="screen"></div><span></span></button>`), v = new Screen(b.firstChild, s, { still: true, small: true, now: DEMO, h24: st.settings.h24 }); b.lastChild.textContent = made ? s.look.world.place[0].toUpperCase() + s.look.world.place.slice(1) : s.name; live.push(v); let t; b.onpointerenter = () => { t = setTimeout(() => v.dead || v.live(true), 120); }; b.onpointerleave = () => { clearTimeout(t); v.live(false); }; b.onclick = () => openEditor({ scene: structuredClone(s) }); return b; }));
 }
 /** A short name, cut between words. */
 const title = (t) => { const s = t.length <= 26 ? t : t.slice(0, 27).replace(/\s+\S*$/, "") || t.slice(0, 26); return s[0].toUpperCase() + s.slice(1).replace(/\s+(the|a|an|of|in|on|at|over|and|under|with|to)$/i, ""); };
+const moving = (note) => { made = { scenes: idea.worlds.map((w) => living(title(idea.text), w)), note: note || "Point at one to see it move. Press Make it for four more." }; showLiving(); };
 async function say(e) {
-  e?.preventDefault(); const text = $("sayText").value.trim() || $("sayText").placeholder; $("sayText").value = text; $("sayGo").disabled = true; $("livingGrid").classList.add("busy");
-  try { const r = await niro.imagine(text), name = title(text); made = { scenes: r.worlds.map((w) => living(name, w)), note: r.unsure ? "I wasn't sure about that one, so these are four guesses. It draws places, skies and shapes, not people, animals or objects." : "Point at one to see it move. Press Make it for four more." }; if (body.dataset.view === "living") showLiving(); }
-  catch (x) { console.error(x); toast("The AI couldn't start. The ready ones still work."); }
-  $("sayGo").disabled = false; $("livingGrid").classList.remove("busy");
+  e?.preventDefault(); const text = $("sayText").value.trim() || $("sayText").placeholder; $("sayText").value = text; const no = refuse(text); if (no) return toast(no); $("sayGo").disabled = true; $("livingGrid").classList.add("busy");
+  try {
+    const r = await niro.imagine(text), kind = understand(text, r.near).kind; if (body.dataset.view !== "living") return; idea = { text, near: r.near, worlds: r.worlds, answers: idea?.text === text ? idea.answers : {}, place: kind === "place" }; made = null;
+    if (idea.place || !painter?.possible) moving(r.unsure && !idea.place ? "These are four guesses, because this laptop can only draw places, skies and shapes." : ""); else showLiving(); showAsk();
+  } catch (x) { console.error(x); toast("The AI couldn't start. The ready ones still work."); } finally { $("sayGo").disabled = false; $("livingGrid").classList.remove("busy"); }
 }
-$("say").onsubmit = say; $("livingBack").onclick = () => { made = null; showLiving(); }; $("openLiving").onclick = $("addLiving").onclick = () => { if (ed) return; openLiving(); };
+const roughly = (s) => (s < 50 ? "under a minute" : s < 100 ? "about a minute" : `about ${Math.round(s / 60)} minutes`), problems = (t) => (t?.startsWith("room:") ? `There isn't enough free space. It needs ${t.slice(5)} GB free on your main drive.` : t === "wrong" ? "The download was damaged, so it was thrown away. Try again." : "The download stopped. Check your internet, then carry on from where it was.");
+/** What's still missing from the description, and the button that draws it. */
+function showAsk() {
+  const box = $("ask"); box.hidden = !idea || !painter?.possible; if (box.hidden) return; const p = painter;
+  if (idea.place && !idea.paint) { box.innerHTML = `<div class="askfoot"><p>Rather have a still picture with more detail?</p><button id="askPaint">Draw it as a picture</button></div>`; $("askPaint").onclick = () => { idea.paint = true; made = null; showLiving(); showAsk(); }; return; }
+  const qs = questions(idea.text, idea.near), row = (q) => { const f = make(`<fieldset><legend></legend><div class="chips"></div></fieldset>`); f.firstChild.textContent = q.title; f.lastChild.append(...[...q.options, { label: "You choose", adds: "" }].map((o) => { const b = make(`<button type="button" aria-pressed="${(idea.answers[q.id] || "") === o.adds}"></button>`); b.textContent = o.label; b.onclick = () => { o.adds ? (idea.answers[q.id] = o.adds) : delete idea.answers[q.id]; f.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); tellPlan(); }; return b; })); return f; };
+  box.innerHTML = `<h3></h3><div id="askList"></div><p class="plan" id="plan"></p><div class="askfoot" id="askFoot"></div>`; box.firstChild.textContent = qs.length ? "Help me get it right" : "That's clear enough to draw"; $("askList").append(...qs.map(row)); tellPlan(); askFoot(p);
+}
+const tellPlan = () => { $("plan").textContent = `I'll draw: ${compose(idea.text, idea.answers, idea.near)}.`; };
+function askFoot(p) {
+  const f = $("askFoot"); if (!f) return; const say = (t) => { const e = document.createElement("p"); e.textContent = t; return e; }, btn = (t, go, main) => { const b = document.createElement("button"); b.textContent = t; b.className = main ? "main" : ""; b.onclick = go; return b; }, instead = btn("Make a moving scene instead", () => moving("These move, but they can only show places, skies and shapes."));
+  if (p.ready) f.replaceChildren(say(p.pace?.seconds ? `This takes ${roughly(p.pace.seconds)} on your laptop.` : "The first one takes a few minutes longer, while FrameNiro finds out how to draw fastest here."), instead, btn("Draw it", draw, true));
+  else if (p.fetching) { const m = make(`<div class="meter"><i></i></div>`); m.firstChild.style.transform = `scaleX(${p.got})`; f.replaceChildren(say(`Downloading the picture model. ${(p.size * p.got).toFixed(1)} of ${p.size} GB. You can keep using the app.`), m, btn("Pause", () => niro.painterStop())); }
+  else f.replaceChildren(say(p.trouble ? problems(p.trouble) : `Drawing people, animals and cartoons needs a picture model. It's one ${p.size} GB download, and after that everything happens on this laptop.`), instead, btn(p.got > 0 ? "Carry on downloading" : `Download ${p.size} GB`, () => niro.painterFetch(), true));
+}
+niro.onPainter((p) => { const was = painter; painter = p; if (body.dataset.view !== "living") return; if (!was || was.ready !== p.ready || !$("askFoot")) showAsk(); else askFoot(p); });
+const WHY = { unsuitable: "That one wasn't suitable to show. Try again, or describe it differently.", missing: "The picture model isn't on this laptop yet.", memory: "There isn't enough free memory right now. Close a few apps or browser tabs, then try again.", busy: "It's already drawing something. Wait for that one to finish.", failed: "The picture model couldn't finish that one. Try again.", empty: "Describe what you'd like first." };
+let looked;
+async function draw() {
+  if (!idea || body.dataset.view === "making") return; const { text, answers, near } = idea; view("making"); body.classList.add("drawing"); $("proof").parentElement.hidden = true; $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = false; $("stop").hidden = false; stage("Getting ready to draw", painter?.pace?.seconds ? `This takes ${roughly(painter.pace.seconds)}. You can use other apps meanwhile.` : "The first one takes a few minutes longer. You can use other apps meanwhile.");
+  const r = await niro.paint({ text, answers, near, ratio, seed: 1 + Math.floor(Math.random() * 2e9) }).catch((e) => (console.error(e), { problem: "failed" })); $("meter").hidden = true;
+  if (!r.png) { await openLiving(); if (r.problem !== "stopped") toast(r.why || WHY[r.problem] || WHY.failed); return; }
+  view("home"); await begin(new Blob([r.png], { type: "image/png" }), title(text), { text });
+}
+niro.onPainting((s) => { if (body.dataset.view !== "making" || $("stop").hidden) return; if (body.classList.contains("drawing")) { $("meter").firstChild.style.transform = `scaleX(${s.done / s.of})`; stage(s.of <= 2 ? "Finding the fastest way to draw here" : s.done >= s.of ? "Finishing the picture" : `Drawing, step ${Math.min(s.of, s.done + 1)} of ${s.of}`, $("stageNote").textContent); if (s.preview) { URL.revokeObjectURL(looked); looked = URL.createObjectURL(new Blob([s.preview], { type: "image/png" })); $("proof").src = looked; $("proof").parentElement.hidden = false; } } else if (s.of > 2) stage(`Drawing the gap, step ${Math.min(s.of, s.done + 1)} of ${s.of}`, $("stageNote").textContent); });
+$("stop").onclick = () => { $("stop").hidden = true; stage("Stopping"); niro.paintStop(); }; $("redraw").onclick = draw;
+$("say").onsubmit = say; $("sayText").oninput = () => { if (idea && !$("sayText").value.trim()) { idea = made = null; showLiving(); showAsk(); } }; $("livingBack").onclick = () => { made = null; idea = null; showLiving(); showAsk(); }; $("openLiving").onclick = $("addLiving").onclick = () => { if (ed) return; openLiving(); };
 
 const draft = (look) => ({ id: null, kind: "photo", name: work.name, base: "", urls: work.urls, meta: work.r.meta, palette: work.r.palette, look });
 
@@ -204,10 +236,11 @@ async function settings() {
     ${sw("welcome", "When I sign in", "Your full design, straight after Windows' PIN screen.")}${info ? `<div class="line"><label for="s-replace">Replace the Windows lock screen<small>FrameNiro first, then your PIN. Needs administrator permission.</small></label><input class="sw" type="checkbox" role="switch" id="s-replace" ${info.on ? "checked" : ""} ${s.current ? "" : "disabled"}></div>${info.on ? `<div class="line"><label for="s-lockKey">Also for Win + L and the lock key<small>FrameNiro at once, then your PIN. The laptop locks when you leave FrameNiro. Press twice to lock straight away.</small></label><input class="sw" type="checkbox" role="switch" id="s-lockKey" ${s.lockKey ? "checked" : ""}></div>` : ""}` : ""}${st.windows ? sw("lockPicture", "Match the Windows lock picture", "Updates it whenever you change your screen. Windows draws its own clock there.") : ""}
     ${sw("lockAfter", "Ask for my Windows PIN after the swipe", `When it appears because the laptop is idle${st.shortcut ? ` or you press ${st.shortcut.replace("Control", "Ctrl").replaceAll("+", " + ")}` : ""}. Windows locks as it closes.`)}${st.shortcut ? `<div class="line"><label>Show it now<small>Works anywhere in Windows.</small></label><b>${st.shortcut.replace("Control", "Ctrl").replaceAll("+", " + ")}</b></div>` : ""}${sw("h24", "24-hour clock")}
     <div class="line"><label for="s-movement">Depth movement</label><input type="range" id="s-movement" min="0" max="100" value="${s.movement}"></div>${sw("calmOnBattery", "Hold still on battery", "Stops desktop movement when unplugged.")}${sw("startWithWindows", "Start with Windows")}
-    ${st.windows ? `<div class="line"><label>Set the lock picture now<small>Checks that Windows is really using it.</small></label><button id="s-match" ${s.current ? "" : "disabled"}>Match</button></div>` : ""}<div class="acts"><span class="ver">FrameNiro ${st.version}</span><button class="main" id="s-done">Done</button></div>`;
+    ${st.windows ? `<div class="line"><label>Set the lock picture now<small>Checks that Windows is really using it.</small></label><button id="s-match" ${s.current ? "" : "disabled"}>Match</button></div>` : ""}${st.painter?.ready ? `<div class="line"><label>Picture model<small>${st.painter.size} GB on this laptop. You can download it again later.</small></label><button id="s-model">Delete</button></div>` : ""}<div class="acts"><span class="ver">FrameNiro ${st.version}</span><button class="main" id="s-done">Done</button></div>`;
   if (info) $("s-replace").onchange = async (e) => { d.close(); if (e.target.checked) return swap(info); const ok = await niro.replace(false); toast(ok ? "Windows' own lock screen is back. If it doesn't appear, restart once." : "Nothing was changed, because Windows didn't get permission."); };
   if ($("s-lockKey")) $("s-lockKey").onchange = async (e) => { const on = e.target.checked; d.close(); toast("Waiting for Windows…"); const ok = await niro.lockKey(on); st = await niro.state(); toast(!on ? "Windows answers Win + L again." : ok ? "Done. Press your lock key or Win + L to try it." : "Nothing was changed, because Windows didn't get permission."); };
   d.querySelectorAll(".sw:not(#s-replace):not(#s-lockKey)").forEach((i) => (i.onchange = async () => { st.settings = await niro.settings({ [i.id.slice(2)]: i.checked }); if (i.id === "s-lockPicture" && i.checked) { d.close(); match(items.find((x) => x.id === st.settings.current)); } })); $("s-idleMinutes").onchange = async (e) => { st.settings = await niro.settings({ idleMinutes: +e.target.value }); }; $("s-movement").onchange = async (e) => { st.settings = await niro.settings({ movement: +e.target.value }); };
+  if ($("s-model")) $("s-model").onclick = async () => { await niro.painterRemove(); d.close(); toast("The picture model is gone from this laptop. Wallpapers you made with it stay."); };
   if ($("s-match")) $("s-match").onclick = () => { d.close(); match(items.find((i) => i.id === st.settings.current)); }; $("s-done").onclick = () => d.close(); d.onclose = () => body.dataset.view === "home" && home(); d.showModal();
 }
 
