@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { KINDS, boxOf, widgetsOf, snap, freeSpot, toPx, unit, GAP } from "../src/engine/layout.js";
 import { lensMap } from "../src/engine/glass.js";
 import { stack, ago, initials, daysTo, focusLeft, preview } from "../src/engine/widgets.js";
-import { readAnswer, cleanBoard, contactLink, fromEditor, nextFocus } from "../src/main/rules.js";
+import { idleBefore } from "../src/studio/idle.js";
+import { readFlag, readScreenOff, readAnswer, cleanBoard, contactLink, fromEditor, nextFocus } from "../src/main/rules.js";
 import { readSession, cpuUse } from "../src/main/local.js";
 import { fold } from "../src/main/feeds.js";
 
@@ -34,3 +35,8 @@ test("the editor can remove an app but not point one somewhere else", () => { co
 test("processor use compares two readings", () => { const c = (user, idle) => [{ times: { user, nice: 0, sys: 0, irq: 0, idle } }]; assert.equal(cpuUse(c(100, 100), c(125, 175)), 25); assert.equal(cpuUse(c(1, 1), c(1, 1)), 0); });
 test("every widget draws in every size, with and without data, and escapes what it shows", () => { const now = new Date(T), bad = "<img src=x onerror=1>", full = { now, battery: { level: .5 }, media: { ok: true, song: { title: bad, artist: bad, length: 9 } }, notes: { ok: true, items: [{ app: bad, title: bad, body: bad, at: T }] }, tasks: [{ id, text: bad, done: false }], contacts: [{ id, name: bad }], apps: [{ id, name: bad }], claude: { ok: true, sessions: [{ project: bad, step: bad, state: "working", at: T }] }, system: { cpu: 1, memory: 2, disk: null } }; for (const [kind, k] of Object.entries(KINDS)) for (let size = 0; size < k.sizes.length; size++) for (const d of [{ now }, full]) { const h = preview({ id, kind, size, open: true, text: bad, title: bad, date: "2027-01-01" }, d); assert.ok(h.length > 10, kind); assert.ok(!h.includes("<img src=x") && !h.includes("undefined") && !h.includes("NaN"), `${kind} ${size}: ${h}`); } });
 test("the lock picture counts as set only if Windows names it", () => { assert.deepEqual(readAnswer('{"spotlight":true,"now":"file:///C:/Users/A%20B/lock-5.jpg"}', "lock-5.jpg"), { ok: true, sure: true, spotlight: true }); assert.equal(readAnswer('{"now":"file:///C:/Windows/img100.jpg"}', "lock-5.jpg").ok, false); assert.deepEqual(readAnswer("", "x.jpg"), { ok: true, sure: false, spotlight: false }); });
+
+test("the lock screen setting is read whatever language Windows uses", () => { const out = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization\r\n    NoLockScreen    REG_DWORD    0x1\r\n\r\n"; assert.equal(readFlag(out, "NoLockScreen"), true); assert.equal(readFlag(out.replace("0x1", "0x0"), "NoLockScreen"), false); assert.equal(readFlag(out.replace("0x1", "0x10"), "NoLockScreen"), false); assert.equal(readFlag("", "NoLockScreen"), false); });
+test("the idle time offered comes before the screen turns off", () => { const out = (ac, dc) => `  Minimum: 0x00000000\r\n  Maximum: 0xffffffff\r\n  Step: 0x00000001\r\n  AC: 0x${ac.toString(16).padStart(8, "0")}\r\n  DC: 0x${dc.toString(16).padStart(8, "0")}\r\n`, all = [1, 2, 3, 5, 10, 15, 30];
+  assert.equal(readScreenOff(out(600, 300)), 5); assert.equal(readScreenOff(out(0, 180)), 3); assert.equal(readScreenOff(out(0, 0)), null); assert.equal(readScreenOff("nothing"), null);
+  assert.equal(idleBefore(30, 5, all), 3); assert.equal(idleBefore(30, null, all), 30); assert.equal(idleBefore(2, 10, all), 2); assert.equal(idleBefore(5, 1, all), 1); });

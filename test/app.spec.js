@@ -63,6 +63,16 @@ test("it is waiting after Windows locks, and swiping it away doesn't lock again"
   await page.evaluate(() => niro.settings({ welcome: true, lockAfter: true })); await app.evaluate(({ powerMonitor }) => powerMonitor.emit("lock-screen")); const w = await windowWith("mode=idle"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); await app.evaluate(({ powerMonitor }) => powerMonitor.emit("unlock-screen")); await w.waitForTimeout(900); expect(w.isClosed()).toBe(false);
   await w.keyboard.press("Enter"); await expect.poll(() => w.isClosed(), { timeout: 5000 }).toBe(true); await page.waitForTimeout(700); expect(app.windows().some((x) => x.url().includes("mode=idle"))).toBe(false); await page.evaluate(() => niro.settings({ welcome: false, lockAfter: false }));
 });
+test("one switch replaces the Windows lock screen, and puts it back", async () => {
+  test.skip(!win, "Windows only"); const key = "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization", gone = () => ps(`[string](Get-ItemProperty '${key}' -ErrorAction SilentlyContinue).NoLockScreen`).trim(), before = (await page.evaluate(() => niro.state())).settings; expect(gone()).toBe("");
+  await page.locator("#openSettings").click(); await expect(page.locator("#s-replace")).not.toBeChecked(); await page.locator("#s-replace").click(); await expect(page.locator("#swap")).toBeVisible(); await page.waitForTimeout(400); await page.screenshot({ path: join(shots, "replace.png") }); await page.locator("#sw-min").selectOption("3"); await page.locator("#sw-yes").click(); await expect(page.locator("#swap")).toBeHidden({ timeout: 60000 });
+  expect(gone()).toBe("1"); const s = (await page.evaluate(() => niro.state())).settings; expect([s.idle, s.idleMinutes, s.lockAfter, s.welcome]).toEqual([true, 3, true, true]); await page.evaluate(() => niro.settings({ idle: false }));
+  await page.locator("#openSettings").click(); await expect(page.locator("#s-replace")).toBeChecked(); await page.screenshot({ path: join(shots, "replace-on.png") }); await page.locator("#s-replace").click(); await expect.poll(gone, { timeout: 60000 }).toBe(""); await page.evaluate((b) => niro.settings(b), before);
+});
+test("the idle screen stays up until Windows has locked", async () => {
+  test.skip(win, "would lock the test machine"); await app.evaluate(({ powerMonitor }) => { powerMonitor.getSystemIdleTime = () => 9999; }); await page.evaluate(() => niro.settings({ idle: true, lockAfter: true })); const w = await windowWith("mode=idle"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); await app.evaluate(({ powerMonitor }) => { powerMonitor.getSystemIdleTime = () => 0; }); await page.evaluate(() => niro.settings({ idle: false }));
+  await page.evaluate(() => niro.idleEnd()); await page.waitForTimeout(700); expect(w.isClosed()).toBe(false); await app.evaluate(({ powerMonitor }) => powerMonitor.emit("lock-screen")); await expect.poll(() => w.isClosed(), { timeout: 1000 }).toBe(true); await app.evaluate(({ powerMonitor }) => powerMonitor.emit("unlock-screen")); await page.evaluate(() => niro.settings({ lockAfter: false }));
+});
 const addWidget = async (kind, size) => { await page.locator("#addw").click(); const card = page.locator(`.gallery [data-kind=${kind}]`); if (size) await card.getByRole("radio", { name: size }).click(); await card.locator(".show").click(); await expect(page.locator("#canvas .pick")).toHaveClass(new RegExp(`w-${kind}`)); };
 const session = (type, content, stop) => JSON.stringify({ type, cwd: join(data, "my-website"), timestamp: new Date().toISOString(), message: { role: type, content, stop_reason: stop } }) + "\n";
 test("widgets can be added, filled and moved", async () => {
@@ -130,3 +140,7 @@ test("settings are kept, and a screen can be deleted", async () => {
   await page.locator("#remove").click(); await page.locator("#remove").click(); await expect.poll(async () => (await page.evaluate(() => niro.state())).scenes.length).toBe(0);
 });
 test("no errors were logged along the way", () => expect(errors).toEqual([]));
+test("the swipe really locks Windows", async () => { // last, because the test machine stays locked
+  test.skip(!win, "Windows only"); await app.evaluate(({ powerMonitor }) => { globalThis.locked = 0; powerMonitor.on("lock-screen", () => globalThis.locked++); powerMonitor.getSystemIdleTime = () => 9999; }); await page.evaluate(() => niro.settings({ current: "ridgeline", idle: true, lockAfter: true, welcome: true }));
+  const w = await windowWith("mode=idle"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); await page.evaluate(() => niro.settings({ idle: false })); await w.keyboard.press("Enter"); await expect.poll(() => app.evaluate(() => globalThis.locked), { timeout: 8000 }).toBeGreaterThan(0); await expect.poll(() => w.isClosed(), { timeout: 6000 }).toBe(true);
+});
