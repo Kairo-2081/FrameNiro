@@ -3,6 +3,7 @@ import { FACES } from "/src/engine/faces.js";
 import { hydrate } from "/src/engine/scenes.js";
 import { tones, mix } from "/src/engine/colour.js";
 import { designs, integral } from "./compose.js";
+import { fitPhoto, compare } from "./fit.js";
 import { widgetTools } from "./widget-tools.js";
 import { widgetsOf, snap, boxOf, fromPx } from "/src/engine/layout.js";
 import { still } from "./still.js";
@@ -13,7 +14,10 @@ let st, at = 0, items = [], live = [], work = null, ed = null, ratio = 1.6;
 
 /* ---------- photo worker ---------- */
 const worker = new Worker("worker.js", { type: "module" }), waits = new Map(); let n = 0;
-worker.onmessage = ({ data: { id, ok, error } }) => { const w = waits.get(id); waits.delete(id); error ? w[1](new Error(error)) : w[0](ok); };
+worker.onmessage = async ({ data: { id, ok, error, ask, model, data, dims, progress } }) => {
+  if (ask) { try { const r = await niro.model(model, data, dims); worker.postMessage({ answer: ask, data: r }, [r.buffer]); } catch (e) { worker.postMessage({ answer: ask, error: e.message }); } return; }
+  if (progress !== undefined) { $("meter").firstChild.style.transform = `scaleX(${progress})`; return; }
+  const w = waits.get(id); waits.delete(id); error ? w[1](new Error(error)) : w[0](ok); };
 const step = (name, args, transfer) => new Promise((a, b) => { waits.set(++n, [a, b]); worker.postMessage({ id: n, step: name, args }, transfer || []); });
 
 const view = (v) => { if (v !== "editor") niro.editing([]); $("toast").hidden = true; body.dataset.view = v; $("back").hidden = v === "home" || v === "making"; $("brand").hidden = !$("back").hidden; if (v !== "choose") clear(); for (const m of document.querySelectorAll(".view")) m.inert = m.id !== v; };
@@ -41,15 +45,32 @@ async function match(sc) { toast("Setting the picture…"); const d = await niro
 
 /* ---------- a photo becomes six designs ---------- */
 async function pick() { const f = await niro.pick(); if (f) begin(new Blob([f.bytes]), f.name); }
-const SAY = { unreadable: ["That file couldn't be opened as a photo.", "Use a JPG, PNG, WebP or AVIF. iPhone HEIC photos need converting to JPG first."], small: ["That photo is too small to fill a laptop screen.", "Choose one at least 400 pixels on its short side."] };
+const SAY = { unreadable: ["That file couldn't be opened as a photo.", "Use a JPG, PNG, WebP or AVIF. iPhone HEIC photos need converting to JPG first."], small: ["That photo is too small to fill a laptop screen.", "Choose one at least 200 pixels on its short side."] };
 const stage = (a, b = "") => { $("stage").textContent = a; $("stageNote").textContent = b; };
+let flow; // cancels a fitting screen that is left behind
 async function begin(file, name = "Photo") {
-  if (body.dataset.view === "making") return; view("making"); $("proof").parentElement.hidden = true; stage("Opening your photo");
+  if (body.dataset.view === "making") return; flow?.abort(); flow = new AbortController(); view("making"); $("meter").hidden = true; $("proof").parentElement.hidden = true; stage("Opening your photo");
+  try { const o = await step("open", { file }), width = (await niro.display()).w; show(o.preview); work = { name: tidyName(name), file, open: o, width };
+    const off = Math.abs(o.w / o.h / ratio - 1) > .12, soft = Math.min(o.real.w, o.real.h * ratio) < width * .6; if (off || soft) return await fitting(); await finish(); } catch (e) { trouble(e); }
+}
+const show = (b) => { URL.revokeObjectURL($("proof").src); $("proof").src = URL.createObjectURL(b); $("proof").parentElement.hidden = false; };
+function trouble(e) { const s = SAY[e.message] || ["Something went wrong with that photo.", "Try another one."]; stage(...s); if (!SAY[e.message]) console.error(e); setTimeout(() => { home(); toast(s.join(" ")); }, 50); }
+/** Crop, widen or sharpen, as many times as it takes, always starting from the original photo. */
+async function fitting() {
+  const { signal } = flow, w = work, o = w.open, src = URL.createObjectURL(o.preview); let start = w.fit;
   try {
-    const o = await step("open", { file }); $("proof").src = URL.createObjectURL(o.preview); $("proof").parentElement.hidden = false; stage("Finding the subject", "This takes a few seconds, all on this laptop.");
-    let raw = null; try { raw = await niro.cutout((await step("tensor")).data); } catch (e) { console.error(e); }
-    const m = await step("masks", { raw }); stage("Designing six screens"); work = { name: tidyName(name), has: m.has, failed: !raw }; await choose(m.best);
-  } catch (e) { const s = SAY[e.message] || ["Something went wrong with that photo.", "Try another one."]; stage(...s); if (!SAY[e.message]) console.error(e); setTimeout(() => { home(); toast(s.join(" ")); }, 50); }
+    for (;;) {
+      view("fit"); const r = await fitPhoto({ src, w: o.w, h: o.h, real: o.real, ratio, screenWidth: w.width, start, signal }); if (r === undefined) return; w.fit = start = r; view("making"); show(o.preview); if (r) { const g = r.frame, ai = g.x < -.5 || g.y < -.5 || g.x + g.w > o.w + .5 || g.y + g.h > o.h + .5; $("meter").firstChild.style.transform = "scaleX(0)"; $("meter").hidden = !(ai || r.hd); stage(ai ? "Filling the gaps" : r.hd ? "Making it HD" : "Cropping", ai || r.hd ? "This can take up to a minute, all on this laptop." : ""); }
+      await step("open", { file: w.file }); if (!r) break; let f; try { f = await step("frame", { frame: r.frame, hd: r.hd, width: w.width }); } catch (e) { console.error(e); toast("That didn't work on this laptop. Try a plain crop."); continue; } $("meter").hidden = true;
+      if (!$("fitgo").textContent.startsWith("Use")) { const b = URL.createObjectURL(f.before), a = URL.createObjectURL(f.file); view("result"); const keep = await compare({ before: b, after: a, signal, note: $("fitgo").textContent.startsWith("Fill") ? "Drag the line to compare. The filled edges are invented by AI, so check them for odd shapes." : "Drag the line to compare. HD guesses fine detail, so faces can change slightly." }); URL.revokeObjectURL(a); URL.revokeObjectURL(b); if (keep === undefined) return; if (!keep) continue; view("making"); }
+      show(f.file); await step("open", { file: f.file }); break;
+    }
+    await finish();
+  } catch (e) { trouble(e); } finally { URL.revokeObjectURL(src); }
+}
+async function finish() {
+  view("making"); stage("Finding the subject", "This takes a few seconds, all on this laptop."); let raw = null; try { raw = await niro.model("cutout", (await step("tensor")).data, [1, 3, 1024, 1024]); } catch (e) { console.error(e); }
+  const m = await step("masks", { raw }); stage("Designing six screens"); work.has = m.has; work.failed = !raw; await choose(m.best);
 }
 const tidyName = (s) => { const t = s.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(); return !t || /^(img|dsc|pxl|screenshot|whatsapp image|photo)?[\s\d()]*$/i.test(t) || /\d{6}/.test(t) ? "My photo" : t[0].toUpperCase() + t.slice(1, 40); };
 const metrics = () => Object.fromEntries(Object.keys(FACES).map((k) => [k, faceMetrics(k)]));
@@ -147,7 +168,8 @@ function settings() {
 /* ---------- wiring ---------- */
 $("use").onclick = () => use(items[at].id); $("add").onclick = pick; $("openSettings").onclick = settings;
 $("edit").onclick = () => openEditor({ scene: items[at], saved: items[at].kind === "photo" }); $("remove").onclick = async () => { const it = items[at], b = $("remove"); if (b.dataset.sure !== it.id) { b.dataset.sure = it.id; b.textContent = "Delete for good?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 4000); return; } b.dataset.sure = ""; b.textContent = "Delete"; await niro.remove(it.id); home(); };
-$("back").onclick = () => { if (body.dataset.view === "editor" && ed && !ed.saved && ed.scene.kind === "photo") { ed.screen.destroy(); const L = ed.recut; ed = null; if (L) { work.designs = plan(work.r); } return showChoices(); } ed?.screen.destroy(); ed = null; home(); };
+$("refit").onclick = fitting;
+$("back").onclick = () => { if (["fit", "result"].includes(body.dataset.view)) { flow?.abort(); return home(); } if (body.dataset.view === "editor" && ed && !ed.saved && ed.scene.kind === "photo") { ed.screen.destroy(); const L = ed.recut; ed = null; if (L) { work.designs = plan(work.r); } return showChoices(); } ed?.screen.destroy(); ed = null; home(); };
 $("rail").addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); }); let wheelT = 0; $("rail").addEventListener("wheel", (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) < 12 || Date.now() - wheelT < 320) return; wheelT = Date.now(); go(at + Math.sign(d)); });
 let depth = 0; const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 addEventListener("dragenter", (e) => { if (files(e)) { depth++; body.classList.add("dragover"); } }); addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; body.classList.remove("dragover"); } }); addEventListener("dragover", (e) => e.preventDefault());
