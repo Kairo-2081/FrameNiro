@@ -31,18 +31,27 @@ with the clock standing behind the subject.
 
 ## Widgets
 
-<img src="./.github/assets/widgets.jpg" alt="The idle screen with photos, clock, notifications, contacts, music and tasks as liquid glass widgets" width="900" />
+<img src="./.github/assets/widgets.jpg" alt="The idle screen with music, contacts, Claude Code, a countdown and tasks as liquid glass widgets" width="900" />
 
-Drag them anywhere in the editor. The panels bend the picture behind them at their edges, like thick glass.
+<img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
+
+Choose from 15 widgets in the gallery, each previewed on your own photo, then drag them anywhere. The panels bend the picture behind them at their edges, like thick glass.
 
 | Widget | What it shows | Good to know |
 | --- | --- | --- |
 | **Photos** | Pictures you choose, taking turns | Click for the next one |
 | **Clock** | Any of 14 cities, round or digital | |
-| **Music** | What's playing, with previous, pause and next | Uses Windows' own media controls, so Spotify needs no login. Other players work too. |
+| **Spotify and music** | What's playing, with previous, pause and next | Uses Windows' own media controls, so Spotify needs no login. Other players work too. |
 | **Tasks** | Your list | Click a task to tick it |
 | **Contacts** | People you pin | Opens a WhatsApp chat, a call or an email |
 | **Notifications** | Waiting notifications, grouped by app | Needs notification access in Windows Settings. Message text is hidden unless you turn it on. |
+| **Claude Code** | The project, the current step, and whether it needs you | Only sessions on this laptop, not claude.ai chats or cloud sessions |
+| **Apps** | Your favourite apps | Click to open one |
+| **Focus timer** | Time left | Windows notifies you when it ends |
+| **Countdown** | Days until an exam, trip or birthday | |
+| **Note** | A few words of your own | |
+| **System** | Processor, memory and disk use | |
+| **Month** | This month | |
 | **Week, Battery** | This week, and charge left | |
 
 The buttons work on the idle screen and on the desktop itself. On the desktop, keep widgets clear of your icons, because a click reaches both.
@@ -56,7 +65,7 @@ The buttons work on the idle screen and on the desktop itself. On the desktop, k
 
 ## Privacy
 
-Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos, tasks and contacts are saved only in the app's data folder. Notifications are read from Windows and never saved. Opening a contact hands the number or address to WhatsApp, your phone app or your email app.
+Everything runs on the laptop. The app blocks its own pages from making any internet request, and a test checks that on every change. Photos, tasks and contacts are saved only in the app's data folder. Notifications are read from Windows and never saved. The Claude Code widget reads the session files Claude Code keeps on the laptop, takes only the project name, file name and step, and saves nothing. Opening a contact hands the number or address to WhatsApp, your phone app or your email app.
 
 ## Limits
 

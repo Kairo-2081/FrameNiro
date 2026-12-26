@@ -35,6 +35,8 @@ Each glass panel has a lens map: a small picture that says how far to bend the p
 
 `feeds.ps1` asks Windows for the current song and waiting notifications. It runs only while a widget needs it.
 
+The Claude Code widget reads the end of each recent session file every two seconds. The last entry says whether Claude is working, waiting for an answer or finished. A long command and a permission prompt look the same in that file, so after ten quiet minutes the widget says "No activity lately" instead of guessing.
+
 ## 5. On Windows
 
 The desktop version is a window placed between the wallpaper and the icons. Windows 11 24H2 changed how those layers are arranged, so both arrangements are handled. If Explorer restarts, the window is placed again.
