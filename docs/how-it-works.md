@@ -56,6 +56,8 @@ Turning a sentence into that description takes two steps:
 
 If nothing is close, the app says it isn't sure and offers four different places.
 
+Windows has to translate each scene's drawing code before its first use. Keeping that code short matters more than anything else here: random numbers come from a small prepared picture, and each point of the scene is worked out once. `test/gpu.spec.js` times it on Windows' own graphics route.
+
 To save power, scenes stop while hidden, locked or covered by a full-screen app. A laptop that can't keep up gets fewer pixels instead of a stutter.
 
 ## 6. On Windows
