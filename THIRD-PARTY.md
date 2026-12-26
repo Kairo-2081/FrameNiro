@@ -8,6 +8,8 @@
 | [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), 8-bit file from [@clay-design-system/embeddings](https://www.npmjs.com/package/@clay-design-system/embeddings) | Reading wallpaper descriptions | Apache 2.0, Copyright the Sentence-Transformers authors and Microsoft |
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), with ggml, libwebp, libwebm and BoringSSL | Running the picture model | MIT and others, in the `model/paint` folder beside the program |
 | [DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), downloaded by the person using the app | Drawing pictures and the sides of photos | [CreativeML OpenRAIL-M](https://huggingface.co/spaces/CompVis/stable-diffusion-license). Its use restrictions, such as no harm to minors and no harassment, apply to everyone who uses it |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) and its [small decoder](https://huggingface.co/black-forest-labs/FLUX.2-small-decoder), 4-bit file from [leejet](https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF), downloaded by the person using the app | Drawing pictures at Best quality | Apache 2.0 |
+| [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), 4-bit file from [Unsloth](https://huggingface.co/unsloth/Qwen3-4B-GGUF), downloaded with it | Reading descriptions at Best quality | Apache 2.0 |
 | [TAESD](https://huggingface.co/madebyollin/taesd), downloaded with it | The last step of drawing | MIT |
 | [vit-base-nsfw-detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector), downloaded with it | Spotting unsuitable pictures | Apache 2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the model | MIT |

@@ -44,10 +44,17 @@ No photo needed. Press **Make a wallpaper** and describe anything, or pick one o
 
 The finished picture is made sharp for your screen, cut out, and turned into six designs with the clock behind the subject, like any photo.
 
-- **The download.** Drawing needs a picture model: 2.2 GB, once, only if you ask for it. It carries on where it stopped if your internet drops. You can delete it in Settings.
-- **How long it takes.** About two minutes for each picture on a plain two-core computer without a graphics card. The first one takes longer, because the app times your processor against your graphics chip and keeps the faster one.
-- **Memory.** It needs about 2 GB free while it draws.
-- **What it gets wrong.** Hands, writing inside pictures, and exact numbers of things. Press **Draw another** for a new try.
+- **Two qualities.** You choose which to download, and only if you want pictures.
+
+  | | Quick | Best |
+  | --- | --- | --- |
+  | Download, once | 2.2 GB | 5.2 GB |
+  | Free memory while drawing | about 2 GB | about 4 GB |
+  | One picture on two processor cores, no graphics card | about 3 minutes | about 15 minutes or more |
+  | Good at | Animals, scenery, paintings | Following your words, flat cartoons, faces |
+
+  More cores are faster. The first picture takes longer, because the app times your processor against your graphics chip and keeps the faster one. A download carries on where it stopped if your internet drops, and Settings can delete the models.
+- **What it gets wrong.** Hands, writing inside pictures and exact numbers of things. Quick also misses details: asked for a cricketer in a stadium, it drew a baseball field. Press **Draw another** for a new try.
 - **What it won't make.** Nude, sexual or violent pictures, and pictures of real people. Every finished picture is also checked before you see it. No check is perfect.
 - **Descriptions need to be in English.**
 - **Battery.** Living scenes move only while you can see them. Unplugged, a full-screen one settles after three minutes, and the desktop holds still if **Hold still on battery** is on. Without a working graphics chip they hold still, so the laptop stays quick.

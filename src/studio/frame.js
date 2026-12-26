@@ -73,5 +73,5 @@ export function meet(made, real, w, h, side, strip = 16) {
   return o;
 }
 const by64 = (v) => clamp(Math.round(v / 64) * 64, 256, 1024);
-/** The size the picture model draws for a screen of this shape. It works in steps of 64. Larger ones take far longer and start to repeat things, so the HD model does the enlarging. */
-export const shapeFor = (ratio) => (!(ratio > 0) || !Number.isFinite(ratio) ? { w: 704, h: 448 } : ratio >= 1 ? { w: by64(448 * Math.min(ratio, 2)), h: 448 } : { w: 448, h: by64(448 / Math.max(ratio, .5)) });
+/** The size the picture model draws for a screen of this shape, in steps of 64. Larger ones take far longer and start to repeat things, so the HD model does the enlarging. */
+export const shapeFor = (ratio, short = 448) => { const r = ratio > 0 && Number.isFinite(ratio) ? clamp(ratio, .5, 2) : 1.6; return r >= 1 ? { w: by64(short * r), h: short } : { w: short, h: by64(short / r) }; };
