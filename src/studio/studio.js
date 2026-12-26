@@ -37,11 +37,22 @@ function go(i) {
     if (far <= 2 && !e.screen && items[k].id !== "add") e.screen = new Screen(e.firstChild, items[k], { still: true, small: k !== at, data: { ...st.board, ...st.feeds }, h24: st.settings.h24 }); });
   const add = it.id === "add", on = st.settings.current === it.id; $("name").textContent = add ? "Make one of your own" : it.name;
   $("status").textContent = add ? "Everything happens on this laptop. Your photo is never uploaded." : on ? (st.problem ? "Windows didn't let FrameNiro onto the desktop. It still appears when you're idle." : place()) : it.id === "ridgeline" ? "Built in. The light follows the time of day." : "";
-  $("use").hidden = add || on; $("edit").hidden = add; $("remove").hidden = add || it.id === "ridgeline"; $("add").hidden = !(add || !st.scenes.length); $("add").className = add || on ? "main" : "";
+  $("use").hidden = add || on; $("edit").hidden = $("widgets").hidden = add; $("remove").hidden = add || it.id === "ridgeline"; $("add").hidden = !(add || !st.scenes.length); $("add").className = add || on ? "main" : "";
 }
-const place = () => { const s = st.settings, m = `after ${s.idleMinutes} idle minute${s.idleMinutes === 1 ? "" : "s"}`; return s.desktop && s.idle ? `On your desktop, and full screen ${m}.` : s.desktop ? "On your desktop now." : s.idle ? `Appears full screen ${m}.` : "Chosen, but both places are switched off in Settings."; };
-async function use(id) { await niro.settings({ current: id }); await home(id); const sc = items[at]; toast(st.windows ? `${sc.name} is in place.` : `${sc.name} is chosen.`, ["See it full screen", () => niro.idleNow()], ...(st.windows ? [["Match my Windows lock picture", () => match(sc)]] : [])); }
-async function match(sc) { toast("Setting the picture…"); const d = await niro.display(), r = await niro.lockPicture(await still(sc, d.w, d.h)); toast(r.ok ? "Done. Press Win + L to see it. Windows draws its own clock there." : "Windows refused the picture. A work or school policy may control it."); }
+const place = () => { const s = st.settings, on = [s.desktop && "on your desktop", s.welcome && "when you sign in", s.idle && `after ${s.idleMinutes} idle minute${s.idleMinutes === 1 ? "" : "s"}`].filter(Boolean); if (!on.length) return "Chosen, but every place is switched off in Settings."; const t = on.length > 1 ? `${on.slice(0, -1).join(", ")} and ${on.at(-1)}` : on[0]; return `Appears ${t}.`; };
+async function use(id) { await niro.settings({ current: id }); await home(id); if (!st.settings.asked) return where(); placed(); }
+/** After a design is chosen or changed: updates the lock picture too, if that's switched on. */
+async function placed(text) { const sc = items.find((i) => i.id === st.settings.current); if (!sc) return; const r = st.windows && st.settings.lockPicture ? await match(sc, true) : null; if (body.dataset.view !== "home") return; toast(text || `${sc.name} is in place.${r ? (r.ok ? " The Windows lock picture matches." : " Windows didn't take the lock picture.") : ""}`, ["See it full screen", () => niro.idleNow()], ...(r && !r.ok ? [["Lock screen settings", () => niro.lockSettings()]] : [])); }
+async function match(sc, quiet) {
+  if (!quiet) toast("Setting the picture…"); const d = await niro.display(), r = await niro.lockPicture(await still(sc, d.w, d.h)); if (quiet) return r;
+  toast(r.ok ? `Windows is using it${r.spotlight ? ", and Windows Spotlight is now off for the lock screen" : ""}. Press Win + L to see it.` : "Windows is still showing something else. In its settings, set the lock screen to Picture, then try again.", ...(r.ok ? [] : [["Lock screen settings", () => niro.lockSettings()]])); return r;
+}
+/** Asked once, because the desktop, the idle screen and Windows' own lock screen are easy to mix up. */
+function where() {
+  const s = st.settings, d = $("where"), row = (k, on, l, note) => `<div class="line"><label for="w-${k}">${l}<small>${note}</small></label><input class="sw" type="checkbox" role="switch" id="w-${k}" ${on ? "checked" : ""}></div>`;
+  d.innerHTML = `<h2 id="wh">Where should it appear?</h2>${row("welcome", true, "When I sign in", "Your full design with widgets, straight after Windows' PIN screen. Swipe up to get to work.")}${st.windows ? row("lockPicture", true, "On the Windows lock screen, as a picture", "Windows draws its own clock there and doesn't allow widgets. This also turns off Windows Spotlight for the lock screen.") : ""}${row("idle", s.idle, "When the laptop is idle", `After ${s.idleMinutes} minute${s.idleMinutes === 1 ? "" : "s"} without use.`)}${row("desktop", s.desktop, "On my desktop", "Behind your icons, in place of the wallpaper.")}<div class="acts"><button class="main" id="w-ok">Done</button></div>`;
+  d.oncancel = (e) => e.preventDefault(); $("w-ok").onclick = async () => { const p = { asked: true }; d.querySelectorAll(".sw").forEach((i) => (p[i.id.slice(2)] = i.checked)); d.close(); st.settings = await niro.settings(p); await home(st.settings.current); placed(); }; d.showModal();
+}
 
 /* ---------- a photo becomes six designs ---------- */
 async function pick() { const f = await niro.pick(); if (f) begin(new Blob([f.bytes]), f.name); }
@@ -72,7 +83,7 @@ async function finish() {
   view("making"); stage("Finding the subject", "This takes a few seconds, all on this laptop."); let raw = null; try { raw = await niro.model("cutout", (await step("tensor")).data, [1, 3, 1024, 1024]); } catch (e) { console.error(e); }
   const m = await step("masks", { raw }); stage("Designing six screens"); work.has = m.has; work.failed = !raw; await choose(m.best);
 }
-const tidyName = (s) => { const t = s.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(); return !t || /^(img|dsc|pxl|screenshot|whatsapp image|photo)?[\s\d()]*$/i.test(t) || /\d{6}/.test(t) ? "My photo" : t[0].toUpperCase() + t.slice(1, 40); };
+const tidyName = (s) => { const t = s.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(); return !t || /^(img|dsc|pxl|screenshot|photo)?[\s\d()]*$/i.test(t) || /^(whatsapp|messenger|signal|received|fb img|screenshot) ?/i.test(t) || /\d{6}/.test(t) ? "My photo" : t[0].toUpperCase() + t.slice(1, 40); };
 const metrics = () => Object.fromEntries(Object.keys(FACES).map((k) => [k, faceMetrics(k)]));
 function plan(r) { const { maps: m, meta } = r, map = (a) => integral(a, m.w, m.h); return designs({ ...meta, cut: meta.cut, light: map(m.light), busy: map(m.busy), mask: m.mask ? map(m.mask) : null }, r.palette, metrics()); }
 function urls(files, old) { Object.values(old || {}).forEach(URL.revokeObjectURL); return Object.fromEntries(Object.entries(files).map(([k, v]) => [k, URL.createObjectURL(v)])); }
@@ -89,7 +100,7 @@ const draft = (look) => ({ id: null, kind: "photo", name: work.name, base: "", u
 
 /* ---------- editor: drag the clock, drag the photo, pick a face ---------- */
 async function openEditor({ scene, saved }) {
-  ed?.screen.destroy(); ed = { scene, saved, look: structuredClone(scene.look), name: scene.name }; view("editor"); $("canvas").replaceChildren(make(`<i class="guide"></i>`)); ed.screen = new Screen($("canvas"), scene, { still: true, edit: true, data: { ...st.board, ...st.feeds }, h24: st.settings.h24 }); niro.editing(widgetsOf(ed.look).map((w) => w.kind)); tools(); tip();
+  ed?.screen.destroy(); ed = { scene, saved, look: structuredClone(scene.look), name: scene.name }; ed.was = JSON.stringify([ed.look, ed.name]); view("editor"); $("canvas").replaceChildren(make(`<i class="guide"></i>`)); ed.screen = new Screen($("canvas"), scene, { still: true, edit: true, data: { ...st.board, ...st.feeds }, h24: st.settings.h24 }); niro.editing(widgetsOf(ed.look).map((w) => w.kind)); tools(); tip();
 }
 const tip = () => ($("tip").textContent = ed.tab === "widgets" ? "Drag a widget to move it. It snaps so neighbours line up." : "Drag the clock to move it. " + (ed.scene.kind === "ridgeline" ? "" : ed.look.backdrop === "photo" || ed.look.backdrop === "mono" ? "Drag the photo to reframe it, and scroll to zoom." : "Drag beside it to move the subject, and scroll to resize."));
 const saveBoard = async (b) => { st.board = await niro.board(b); ed?.screen.setData(st.board); };
@@ -119,7 +130,7 @@ const canLift = (m) => m.cut && m.touch.l < .05 && m.touch.r < .05 && m.touch.t 
 async function save(apply) {
   document.querySelectorAll("#save,#keep").forEach((b) => (b.disabled = true)); const { scene: S, look, saved } = ed; let id = S.id;
   if (S.kind === "ridgeline") await niro.look(look); else { const files = !saved || ed.recut ? Object.fromEntries(await Promise.all(Object.entries(work.r.files).map(async ([k, b]) => [k, new Uint8Array(await b.arrayBuffer())]))) : null; id = (await niro.save({ id: saved ? S.id : null, name: ed.name.trim() || "My photo", meta: S.meta, palette: S.palette, look }, files)).id; }
-  ed.screen.destroy(); ed = null; if (apply && st.settings.current !== id) return use(id); await home(id); toast(apply ? "Changes are live." : "Saved.");
+  ed.screen.destroy(); ed = null; if (apply && st.settings.current !== id) return use(id); await home(id); if (st.settings.current === id) return placed("Your changes are live."); toast("Saved.");
 }
 
 const C = $("canvas"); let drag = null;
@@ -158,22 +169,26 @@ function settings() {
   const s = st.settings, d = $("settings"), sw = (k, l, note = "") => `<div class="line"><label for="s-${k}">${l}${note && `<small>${note}</small>`}</label><input class="sw" type="checkbox" role="switch" id="s-${k}" ${s[k] ? "checked" : ""}></div>`;
   d.innerHTML = `<h2>Settings</h2>${sw("desktop", "On my desktop", "Behind your icons, in place of the wallpaper.")}${sw("idle", "When the laptop is idle", "Fills the screen until you swipe up. It waits while a video, call or game is open.")}
     <div class="line"><label for="s-idleMinutes">Idle for</label><select id="s-idleMinutes">${[1, 2, 3, 5, 10, 15, 30].map((m) => `<option value="${m}" ${m === s.idleMinutes ? "selected" : ""}>${m} minute${m > 1 ? "s" : ""}</option>`).join("")}</select></div>
-    ${sw("lockAfter", "Ask for my Windows PIN after the swipe", "FrameNiro isn't a lock. With this on, Windows locks as the idle screen closes.")}${sw("h24", "24-hour clock")}
+    ${sw("welcome", "When I sign in", "Your full design, straight after Windows' PIN screen.")}${st.windows ? sw("lockPicture", "Match the Windows lock picture", "Updates it whenever you change your screen. Windows draws its own clock there.") : ""}
+    ${sw("lockAfter", "Ask for my Windows PIN after the swipe", `When it appears because the laptop is idle${st.shortcut ? ` or you press ${st.shortcut.replace("Control", "Ctrl").replaceAll("+", " + ")}` : ""}. Windows locks as it closes.`)}${st.shortcut ? `<div class="line"><label>Show it now<small>Works anywhere in Windows.</small></label><b>${st.shortcut.replace("Control", "Ctrl").replaceAll("+", " + ")}</b></div>` : ""}${sw("h24", "24-hour clock")}
     <div class="line"><label for="s-movement">Depth movement</label><input type="range" id="s-movement" min="0" max="100" value="${s.movement}"></div>${sw("calmOnBattery", "Hold still on battery", "Stops desktop movement when unplugged.")}${sw("startWithWindows", "Start with Windows")}
-    ${st.windows ? `<div class="line"><label>Windows lock picture<small>Uses your current screen without its clock, because Windows draws its own.</small></label><button id="s-match" ${s.current ? "" : "disabled"}>Match</button></div>` : ""}<div class="acts"><button class="main" id="s-done">Done</button></div>`;
-  d.querySelectorAll(".sw").forEach((i) => (i.onchange = async () => { st.settings = await niro.settings({ [i.id.slice(2)]: i.checked }); })); $("s-idleMinutes").onchange = async (e) => { st.settings = await niro.settings({ idleMinutes: +e.target.value }); }; $("s-movement").onchange = async (e) => { st.settings = await niro.settings({ movement: +e.target.value }); };
+    ${st.windows ? `<div class="line"><label>Set the lock picture now<small>Checks that Windows is really using it.</small></label><button id="s-match" ${s.current ? "" : "disabled"}>Match</button></div>` : ""}<div class="acts"><button class="main" id="s-done">Done</button></div>`;
+  d.querySelectorAll(".sw").forEach((i) => (i.onchange = async () => { st.settings = await niro.settings({ [i.id.slice(2)]: i.checked }); if (i.id === "s-lockPicture" && i.checked) { d.close(); match(items.find((x) => x.id === st.settings.current)); } })); $("s-idleMinutes").onchange = async (e) => { st.settings = await niro.settings({ idleMinutes: +e.target.value }); }; $("s-movement").onchange = async (e) => { st.settings = await niro.settings({ movement: +e.target.value }); };
   if ($("s-match")) $("s-match").onclick = () => { d.close(); match(items.find((i) => i.id === st.settings.current)); }; $("s-done").onclick = () => d.close(); d.onclose = () => body.dataset.view === "home" && home(); d.showModal();
 }
 
 /* ---------- wiring ---------- */
 $("use").onclick = () => use(items[at].id); $("add").onclick = pick; $("openSettings").onclick = settings;
-$("edit").onclick = () => openEditor({ scene: items[at], saved: items[at].kind === "photo" }); $("remove").onclick = async () => { const it = items[at], b = $("remove"); if (b.dataset.sure !== it.id) { b.dataset.sure = it.id; b.textContent = "Delete for good?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 4000); return; } b.dataset.sure = ""; b.textContent = "Delete"; await niro.remove(it.id); home(); };
+const reopen = () => openEditor({ scene: items[at], saved: items[at].kind === "photo" });
+$("edit").onclick = reopen; $("widgets").onclick = async () => { await reopen(); ed.tab = "widgets"; tools(); tip(); if (!widgetsOf(ed.look).some((w) => !["week", "battery"].includes(w.kind))) $("addw").click(); };
+$("remove").onclick = async () => { const it = items[at], b = $("remove"); if (b.dataset.sure !== it.id) { b.dataset.sure = it.id; b.textContent = "Delete for good?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Delete"; }, 4000); return; } b.dataset.sure = ""; b.textContent = "Delete"; await niro.remove(it.id); home(); };
 $("refit").onclick = fitting;
-$("back").onclick = () => { if (["fit", "result"].includes(body.dataset.view)) { flow?.abort(); return home(); } if (body.dataset.view === "editor" && ed && !ed.saved && ed.scene.kind === "photo") { ed.screen.destroy(); const L = ed.recut; ed = null; if (L) { work.designs = plan(work.r); } return showChoices(); } ed?.screen.destroy(); ed = null; home(); };
+$("back").onclick = () => { if (["fit", "result"].includes(body.dataset.view)) { flow?.abort(); return home(); } if (body.dataset.view === "editor" && ed && !ed.saved && ed.scene.kind === "photo") { ed.screen.destroy(); const L = ed.recut; ed = null; if (L) { work.designs = plan(work.r); } return showChoices(); } if (body.dataset.view === "editor" && ed && (ed.recut || JSON.stringify([ed.look, ed.name]) !== ed.was)) { const d = $("keepit"); $("kno").onclick = () => { d.close(); drop(); }; $("kyes").onclick = () => { d.close(); save(false); }; return d.showModal(); } drop(); };
+const drop = () => { ed?.screen.destroy(); ed = null; home(); };
 $("rail").addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); }); let wheelT = 0; $("rail").addEventListener("wheel", (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) < 12 || Date.now() - wheelT < 320) return; wheelT = Date.now(); go(at + Math.sign(d)); });
 let depth = 0; const files = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 addEventListener("dragenter", (e) => { if (files(e)) { depth++; body.classList.add("dragover"); } }); addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; body.classList.remove("dragover"); } }); addEventListener("dragover", (e) => e.preventDefault());
 addEventListener("drop", (e) => { e.preventDefault(); depth = 0; body.classList.remove("dragover"); const f = e.dataTransfer.files[0]; if (f && !ed?.brush) { ed?.screen.destroy(); ed = null; begin(f, f.name); } });
 addEventListener("resize", () => body.dataset.view === "home" && go(at)); niro.onFeed((d) => { if (!st) return; const was = st.feeds?.notes?.ok; st.feeds = d; ed?.screen.setData(d); if (ed?.pick && was !== d.notes?.ok) tools(); }); niro.onState(async () => { st = await niro.state(); ed?.screen.setData(st.board); if (body.dataset.view === "home" && !$("settings").open) go(at); });
 
-(async () => { await loadFonts(); const d = await niro.display(); ratio = Math.max(1.3, Math.min(2.4, d.w / d.h)); document.documentElement.style.setProperty("--ratio", ratio); st = await niro.state(); await home(st.settings.current || "ridgeline"); body.dataset.ready = "1"; window.begin = begin; })();
+(async () => { await loadFonts(); const d = await niro.display(); ratio = Math.max(1.3, Math.min(2.4, d.w / d.h)); document.documentElement.style.setProperty("--ratio", ratio); st = await niro.state(); await home(st.settings.current || "ridgeline"); body.dataset.ready = "1"; if (st.settings.current && !st.settings.asked) where(); window.begin = begin; })();

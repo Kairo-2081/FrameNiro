@@ -9,7 +9,7 @@
 <main id="home" class="view">
   <div class="rail" id="rail" role="listbox" aria-label="Your screens" tabindex="0"></div>
   <div class="caption"><h1 id="name"></h1><p id="status"></p>
-    <div class="acts"><button class="main" id="use">Use this one</button><button id="edit">Change</button><button id="remove" class="risky">Delete</button><button class="main" id="add">Choose a photo</button></div></div>
+    <div class="acts"><button class="main" id="use">Use this one</button><button id="widgets">Widgets</button><button id="edit">Change</button><button id="remove" class="risky">Delete</button><button class="main" id="add">Choose a photo</button></div></div>
 </main>
 
 <main id="making" class="view"><div class="proof"><img id="proof" alt=""></div><h2 id="stage" role="status" aria-live="polite"></h2><div class="meter" id="meter" hidden><i></i></div><p id="stageNote"></p></main>
@@ -31,6 +31,8 @@
 
 <div class="dropping" aria-hidden="true"><span>Drop it here</span></div>
 <dialog id="settings"></dialog>
+<dialog id="where" aria-labelledby="wh"></dialog>
+<dialog id="keepit" aria-labelledby="kh"><h2 id="kh">Save your changes?</h2><p>They'll be lost if you leave now.</p><div class="acts"><button id="kno">Discard</button><button class="main" id="kyes">Save changes</button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script type="module" src="studio.js"></script>
 </body></html>
