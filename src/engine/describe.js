@@ -6,7 +6,7 @@ import { cleanWorld } from "./world.js";
 export const IDEAS = {
   place: {
     mountains: [["snowy mountain peaks", "a mountain range", "hiking in the alps", "~strength and ambition, reaching the top"], /\b(mountains?|peaks?|alps|himalayas?|everest|summit|cliffs?|volcano)\b/],
-    lake: [["a calm lake reflecting mountains", "a fjord with still water", "a river between mountains", "~somewhere peaceful and quiet", "antarctica and icebergs"], /\b(lakes?|fjords?|river|haor|reflection)\b/],
+    lake: [["a calm lake reflecting mountains", "a fjord with still water", "~somewhere peaceful and quiet", "antarctica and icebergs"], /\b(lakes?|fjords?|reflection)\b/],
     dunes: [["desert sand dunes", "the sahara desert", "hot dry sand", "a barren wasteland"], /\b(deserts?|dunes?|sand|sahara|arabian?)\b/],
     ocean: [["the sea at the beach", "ocean waves on the coast", "a rocky island"], /\b(oceans?|sea|seas|seaside|beach|coast|island|cox'?s bazar|bay|shore)\b/],
     forest: [["a pine forest", "tall trees in the woods", "a dark jungle", "wild animals and nature"], /\b(forests?|woods?|trees?|pines?|jungle|sundarbans?|camping)\b/],
@@ -16,6 +16,10 @@ export const IDEAS = {
     waves: [["abstract flowing waves of colour", "a smooth minimal gradient", "soft layered curves"], /\b(abstract|waves?|gradient|minimal(ist)?|silk|flowing|curves?|layers|smooth|liquid|pastel)\b/],
     orbs: [["glossy floating balls", "shiny 3d spheres", "playful bubbles and candy", "~cute and funny"], /\b(balls?|orbs?|spheres?|bubbles?|marbles?|candy|3d|balloons?|glossy)\b/],
     neon: [["a retro synthwave grid", "eighties arcade neon", "vaporwave sunset", "video games and gamers"], /\b(neon|synthwave|retro|vaporwave|arcade|80s|eighties|outrun|tron)\b/],
+    reef: [["underwater coral reef", "fish swimming in the deep sea", "a sunken world below the water"], /\b(underwater|reefs?|corals?|fish(es)?|aquarium|seabed|undersea|scuba|diving)\b/],
+    balloons: [["hot air balloons in the sky", "~a dreamy adventure"], /\b(hot[- ]air|cappadocia|air balloons?)\b/],
+    river: [["a wooden sailing boat on a river", "a fisherman's boat on calm water", "a river in Bangladesh"], /\b(rivers?|boats?|sail(s|ing|boats?)?|nou?ka|haor|padma|jamuna|fishermen|fisherman|canoe)\b/],
+    lanterns: [["paper lanterns floating into the night sky", "a festival of lights", "~a wish"], /\b(lanterns?|fanush|diwali|festival)\b/],
   },
   light: {
     night: [["at night", "midnight darkness", "under the moon and stars"], /\b(nights?|midnight|dark|moon(light|lit)?|stars?|starry|aurora|northern lights|fireflies)\b/],
@@ -57,13 +61,13 @@ const cos = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += a[i] 
 /** Every phrase that needs measuring, once. */
 export const phrases = () => [...Object.values(IDEAS).flatMap((g) => Object.values(g).flatMap(([p]) => p)), ...Object.values(MOODS).flatMap((m) => m[1])];
 
-const FRONTLESS = { waves: 1, orbs: 1, neon: 1, space: 1 };
+const FRONTLESS = { waves: 1, orbs: 1, neon: 1, space: 1, reef: 1 };
 /** `near` holds the model's numbers for each phrase. Returns four scenes and how sure the match is. */
 export function imagine(text, vector, near, random = Math.random) {
   const t = ` ${text.toLowerCase()} `, score = (list, re) => Math.max(...list.map((p) => cos(vector, near.get(p)) * (p[0] === "~" ? .72 : 1))) + (re?.test(t) ? .5 : 0), rank = (g) => Object.entries(g).map(([k, [p, re]]) => [k, score(p, re)]).sort((a, b) => b[1] - a[1]);
   const places = rank(IDEAS.place), lights = rank(IDEAS.light), weathers = rank(IDEAS.weather), sky = Object.fromEntries(rank(IDEAS.sky)), pick = (lo, hi) => lo + (hi - lo) * random();
   const place0 = places[0][0], saidLight = lights[0][1] >= .5, saidWeather = weathers[0][1] >= .5 || weathers[0][1] > .47;
-  let light = saidLight || lights[0][1] > .3 ? lights[0][0] : { space: "night", city: "night", neon: "night", lake: "night", hills: "day", orbs: "dusk", waves: "dusk" }[place0] || "dusk"; if (place0 === "space" || place0 === "neon") light = "night"; if (weathers[0][0] === "rain" && saidWeather && light === "day") light = "dusk";
+  let light = saidLight || lights[0][1] > .3 ? lights[0][0] : { space: "night", city: "night", neon: "night", lake: "night", lanterns: "night", reef: "day", hills: "day", orbs: "dusk", waves: "dusk" }[place0] || "dusk"; if (place0 === "space" || place0 === "neon" || place0 === "lanterns") light = "night"; if (weathers[0][0] === "rain" && saidWeather && light === "day") light = "dusk";
   const hues = [...t.matchAll(/[a-z]+/g)].map((m) => NAMED[m[0]]).filter((h) => h !== undefined).slice(0, 2), grey = /\b(black|white|gr[ea]y|monochrome|mono)\b/.test(t) && !hues.length && !/\bsnow/.test(t);
   const moods = Object.entries(MOODS).map(([k, [when, p, c]]) => [k, c, score(p) + (when.split("|").includes(light) ? .3 : 0) + (grey && k === "mono" ? 1 : k === "mono" ? -.12 : 0) + (k === "sky" && light === "day" ? .12 : 0)]).sort((a, b) => b[2] - a[2]);
   const clear = places[0][1] - places[1][1] > .1, unsure = places[0][1] < .4, out = [];
