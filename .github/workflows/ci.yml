@@ -41,5 +41,20 @@ jobs:
           if ($p.HasExited) { throw "The installed app closed by itself (code $($p.ExitCode))" }
           "Installed app is running. Installer: {0:N0} MB" -f ($setup.Length / 1MB)
           Stop-Process -Name FrameNiro -Force
+      - name: Uninstalling puts the Windows lock screen back
+        shell: pwsh
+        run: |
+          $key = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization"
+          New-Item $key -Force | Out-Null; Set-ItemProperty $key NoLockScreen 1 -Type DWord
+          New-Item "HKCU:\Software\FrameNiro" -Force | Out-Null; Set-ItemProperty "HKCU:\Software\FrameNiro" RemovedLockScreen 1 -Type DWord
+          function Gone { (Get-ItemProperty $key).NoLockScreen -eq 1 }
+          $setup = Get-ChildItem dist/FrameNiro-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList "/S" -Wait
+          if (!(Gone)) { throw "Reinstalling brought the Windows lock screen back" }
+          $un = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Uninstall FrameNiro.exe" | Select-Object -First 1
+          Start-Process $un.FullName -ArgumentList "/S" -Wait
+          for ($i = 0; $i -lt 30 -and (Gone); $i++) { Start-Sleep 1 }
+          if (Gone) { throw "Uninstalling left the Windows lock screen removed" }
+          "Reinstall kept the setting, uninstall undid it"
       - uses: actions/upload-artifact@v6
         with: { name: FrameNiro-Setup, path: dist/FrameNiro-Setup-*.exe }
