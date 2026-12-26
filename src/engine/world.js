@@ -11,8 +11,9 @@ export function cleanWorld(w) {
   return { place: one(w?.place, PLACES), body: one(w?.body, BODIES), weather: one(w?.weather, WEATHER), colours: c, stars: num(w?.stars, 0, 1, 0), clouds: num(w?.clouds, 0, 1, 0), aurora: num(w?.aurora, 0, 1, 0), amount: num(w?.amount, 0, 1, .5), x: num(w?.x, 0, 1, .7), y: num(w?.y, 0, 1, .6), size: num(w?.size, .02, .4, .07), speed: num(w?.speed, .2, 2, 1), seed: Math.round(num(w?.seed, 0, 9999, 1)) };
 }
 
-const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-const FRAG = `precision highp float;
+const VERT = "#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+// Random numbers come from a small picture made once, because working them out in code took Windows up to half a minute to prepare.
+const FRAG = `precision highp float;precision highp int;uniform highp sampler2D N;out vec4 ink;
 uniform vec2 R;uniform float T,S,asp,stars,clouds,aurora,amount,bs,over;uniform vec2 bp;uniform vec3 C[6];
 #define TOP C[0]
 #define MID C[1]
@@ -21,9 +22,10 @@ uniform vec2 R;uniform float T,S,asp,stars,clouds,aurora,amount,bs,over;uniform 
 #define NEAR C[4]
 #define GLOW C[5]
 float h1(float n){return fract(sin(n*127.1+S*.731)*43758.5453);}
-float h2(vec2 p){p=fract(p*vec2(123.34,456.21)+S*.0137);p+=dot(p,p+45.32);return fract(p.x*p.y);}
-vec2 h22(vec2 p){float n=h2(p);return vec2(n,h2(p+n+7.3));}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+vec4 dice(vec2 i){return texelFetch(N,(ivec2(floor(i+.5))+ivec2(int(S)*7,int(S)*13))&255,0);}
+float h2(vec2 p){return dice(p).r;}
+vec2 h22(vec2 p){return vec2(dice(p).r,dice(p+vec2(37.,71.)).r);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);vec4 v=dice(i);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(v.r,v.g,f.x),mix(v.b,v.a,f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return v;}
 float fb3(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return v*1.14;}
 float rid(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){float n=1.-abs(ns(p)*2.-1.);v+=a*n*n;p=mat2(1.6,1.2,-1.2,1.6)*p+1.7;a*=.5;}return v;}
@@ -68,8 +70,8 @@ vec4 land(vec2 p,float i){ /* one layer: colour and cover */
   else{h=ridge(p.x,i);if(place==1&&i>1.5&&i<2.5){}m=smoothstep(h+px,h-px,p.y);c=i<2.5?rock(p,h,i,base):mix(base,NEAR*.7,.6);c=mix(c,mix(LOW,FAR,.45),(1.-k)*.5+sat(.34-p.y)*(1.-k)*.8);}
   return vec4(c,m);}
 const float HZ=.3;
-vec3 water(vec2 p){float d=(HZ-p.y)/HZ,w=(fb3(vec2(p.x*7./(d+.16),d*38.-T*.55))-.5)*(.012+.085*d);vec2 r=vec2(p.x+w*1.3,HZ+(HZ-p.y)*1.3+w);vec3 c=sky(r);if(place==1){for(int i=0;i<2;i++){vec4 l=land(r,float(i));c=mix(c,l.rgb,l.a);}vec4 l=land(vec2(r.x,r.y),2.);c=mix(c,l.rgb,l.a);}
-  c=mix(c*.8,mix(TOP,NEAR,.5),.18+.4*d);float gl=pow(sat(1.-abs(p.x-bp.x*asp)/(.05+.36*d)),1.6),sp=smoothstep(.6,.86,ns(vec2(p.x*(46.-24.*d),d*92.-T*1.2)));if(body>0)c+=GLOW*sp*gl*(.85-.3*d);c+=mix(LOW,GLOW,.4)*.12*smoothstep(.62,.9,ns(vec2(p.x*20.,d*60.-T*.8)));return c;}
+vec2 mirror(vec2 p){float d=(HZ-p.y)/HZ,w=(fb3(vec2(p.x*7./(d+.16),d*38.-T*.55))-.5)*(.012+.085*d);return vec2(p.x+w*1.3,HZ+(HZ-p.y)*1.3+w);}
+vec3 surface(vec3 c,vec2 p){float d=(HZ-p.y)/HZ;c=mix(c*.8,mix(TOP,NEAR,.5),.18+.4*d);float gl=pow(sat(1.-abs(p.x-bp.x*asp)/(.05+.36*d)),1.6),sp=smoothstep(.6,.86,ns(vec2(p.x*(46.-24.*d),d*92.-T*1.2)));if(body>0)c+=GLOW*sp*gl*(.85-.3*d);return c+mix(LOW,GLOW,.4)*.12*smoothstep(.62,.9,ns(vec2(p.x*20.,d*60.-T*.8)));}
 
 /* ---- the abstract ones ---- */
 float crest(float x,float n){float t=T*.12;return .93-n*.118+.085*sin(x*(1.5+.13*n)+n*1.35+S*.6+t*(1.+.16*n))+.05*sin(x*(2.9-.2*n)-t*1.4+n*2.1+S)+.022*sin(x*5.3+t*1.9+n*4.);}
@@ -94,8 +96,8 @@ void main(){
     if(place==8){c=mix(MID,TOP,smoothstep(.55,1.,p.y));for(int k=0;k<5;k++){float n=float(k),h=crest(p.x,n);c*=1.-.3*exp(-max(0.,p.y-h)*26.)*step(h,p.y);vec4 b=band(p,n);c=mix(c,b.rgb,b.a);}}else if(place==10)c=neon(p);
     else if(place==9){c=grad(p.y*.8+.1)+LOW*.1*fb3(p*2.+T*.03);for(int k=0;k<6;k++){float n=float(k)+1.,r=.05+.1*h1(n+30.);vec4 b=orb(p,opos(n),r,n);c=mix(c,mix(b.rgb,grad(p.y),.25),b.a);}}
     else if(place==7){c=mix(TOP,TOP*.5,p.y)*.75;float n=fbm(p*1.5+vec2(T*.006,0)+S),n2=fbm(p*2.6-T*.005+S*2.+n);c+=MID*pow(sat(n*1.35-.18),2.2)*1.5+LOW*pow(sat(n2*1.5-.42),2.6)*1.6*smoothstep(.15,.7,n);c+=starry(p)*(.7+.5*stars)+starry(p*1.7+5.)*.5;vec3 s=sky(p);if(body==3||body==2){vec3 g=grad(p.y);if(STARS==1)g+=starry(p)*stars*smoothstep(.22,.75,p.y);vec2 b=vec2(bp.x*asp,bp.y);if(length((p-b)*vec2(1.,1.))<bs*4.2)c+=s-g*step(0.,0.)-0.;float r=body==3?bs*1.7:bs;if(length(p-b)<r-px)c=s;}}
-    else{c=sky(p);bool wet=place==1||place==3;for(int i=0;i<2;i++){vec4 l=land(p,float(i));c=mix(c,l.rgb,l.a);}if(wet&&p.y<HZ)c=water(p);}
-    c+=(h2(gl_FragCoord.xy+fract(T))-.5)/160.;o=vec4(c,1.);
+    else{bool wet=(place==1||place==3)&&p.y<HZ;vec2 q=wet?mirror(p):p;c=sky(q);if(place!=3)for(int i=0;i<(place==1?3:2);i++){if(i==2&&!wet)continue;vec4 l=land(q,float(i));c=mix(c,l.rgb,l.a);}if(wet)c=surface(c,p);}
+    c+=(h2(gl_FragCoord.xy+floor(fract(T)*97.))-.5)/160.;o=vec4(c,1.);
   }else{vec3 c=vec3(0.);float a=0.;
     if(place==9){for(int k=0;k<3;k++){float n=float(k)+11.;vec2 q=k==0?vec2(asp*(.5+(h1(77.)-.5)*.5),.5)+.03*vec2(sin(T*.15),cos(T*.19)):opos(n)*vec2(1.,.45);float r=k==0?.15:.11+.09*h1(n+30.);vec4 b=orb(p,q,r,n);c=mix(c,b.rgb,b.a);a=max(a,b.a);}}
     else if(place==7){float r=1.25,h=.66;vec2 o2=vec2(asp*(.5+(h1(4.)-.5)*.25),h-r);vec2 q=(p-o2)/r;float d=length(q);float m=smoothstep(1.+px,1.-px,d);float z=sqrt(max(0.,1.-d*d));vec2 g=q/(1.+z)*3.4+vec2(T*.004,0.);float n=fbm(g*1.6+S),k=fbm(g*3.+n*1.5);float rim=pow(1.-z,2.6);vec3 L3=normalize(vec3(bp.x<.5?-.7:.7,.75,.1));float l=sat(dot(vec3(q,z),L3)*1.5-.05);vec3 s=mix(NEAR,FAR,smoothstep(.38,.62,n));s=mix(s,mix(LOW,vec3(1.),.4),smoothstep(.55,.78,k)*.55);c=s*(.1+1.05*l)+GLOW*rim*l*1.15;a=m;float at=exp(-max(0.,d-1.)*26.)*(1.-m)*sat(dot(normalize(q),L3.xy)*1.1+.25);c=mix(GLOW,c,a);a=max(a,at*.75);}
@@ -103,12 +105,15 @@ void main(){
     else if(place!=10){for(int i=2;i<4;i++){if((place==1||place==3)&&i==2&&p.y<HZ-.0005+(place==3?-.1:0.))continue;vec4 l=land(p,float(i));c=mix(c,l.rgb,l.a);a=max(a,l.a);}}
     vec4 w=fall(p);c=mix(c*a,w.rgb,w.a);a=a+w.a*(1.-a);o=vec4(c,a);
   }
-  gl_FragColor=o;}`;
+  ink=o;}`;
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), pause = (ms) => new Promise((r) => setTimeout(r, ms));
 /** What a scene needs drawing. Scenes that need the same things share a program. */
 const recipe = (w, part) => `#define PART ${part}\n#define place ${PLACES.indexOf(w.place)}\n#define body ${BODIES.indexOf(w.body)}\n#define weather ${part ? WEATHER.indexOf(w.weather) : 0}\n#define STARS ${+(w.stars > 0)}\n#define CLOUDS ${+(w.clouds > 0)}\n#define AURORA ${+(w.aurora > 0)}\n`;
 const NAMES = ["R", "T", "S", "asp", "stars", "clouds", "aurora", "amount", "bs", "over", "bp", "C[0]"];
+let rolled;
+/** 256×256 random values. Each dot also holds its right, lower and diagonal neighbours, so smooth noise needs one look-up instead of four. */
+function dice() { if (rolled) return rolled; const v = new Uint8Array(65536); let n = 20261226; for (let i = 0; i < 65536; i++) { n = (n * 48271) % 2147483647; v[i] = n >> 11; } rolled = new Uint8Array(262144); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b], k) => { rolled[(y * 256 + x) * 4 + k] = v[((y + b) & 255) * 256 + ((x + a) & 255)]; }); return rolled; }
 export class World {
   /** Draws `spec` into two canvases once `ready`. `still` draws once. Call `run(true)` to start it moving. */
   constructor(spec, { still = false, time = 40 } = {}) {
@@ -116,12 +121,12 @@ export class World {
     // the graphics chip can drop everything, for example after sleep, so each picture is built again when it returns
     for (const p of this.parts) { p.canvas.addEventListener("webglcontextlost", (e) => { if (!this.gone) e.preventDefault(); p.use = null; p.made.clear(); }); p.canvas.addEventListener("webglcontextrestored", () => { if (!this.gone) { this.open(p); this.set(this.spec); } }); }
   }
-  open(p) { const g = (p.g = p.canvas.getContext("webgl", { alpha: p.part === 1, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: "low-power" })); if (!g) return; p.later = g.getExtension("KHR_parallel_shader_compile"); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); }
+  open(p) { const g = (p.g = p.canvas.getContext("webgl2", { alpha: p.part === 1, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: "low-power" })); if (!g) return; p.later = g.getExtension("KHR_parallel_shader_compile"); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 256, 256, 0, g.RGBA, g.UNSIGNED_BYTE, dice()); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, g.NEAREST); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); }
   /** Prepares a program without holding up the window. */
   build(p, w) {
     const key = recipe(w, p.part), g = p.g; if (!g) return Promise.resolve(null); if (p.made.has(key)) return p.made.get(key);
     const job = (async () => {
-      const q = g.createProgram(), shaders = [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, key + FRAG]].map(([type, src]) => { const x = g.createShader(type); g.shaderSource(x, src); g.compileShader(x); g.attachShader(q, x); return x; }); g.bindAttribLocation(q, 0, "a"); g.linkProgram(q);
+      const q = g.createProgram(), shaders = [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, "#version 300 es\n" + key + FRAG]].map(([type, src]) => { const x = g.createShader(type); g.shaderSource(x, src); g.compileShader(x); g.attachShader(q, x); return x; }); g.bindAttribLocation(q, 0, "a"); g.linkProgram(q);
       while (p.later && !g.isContextLost() && !g.getProgramParameter(q, p.later.COMPLETION_STATUS_KHR)) await pause(12); if (g.isContextLost() || this.gone) return null;
       if (!g.getProgramParameter(q, g.LINK_STATUS)) throw new Error(g.getShaderInfoLog(shaders[1]) || g.getProgramInfoLog(q) || "The scene couldn't be prepared"); return { q, at: Object.fromEntries(NAMES.map((n) => [n, g.getUniformLocation(q, n)])) };
     })(); p.made.set(key, job); return job;

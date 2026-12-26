@@ -70,7 +70,7 @@ export class Screen {
     const world = this.scene.kind === "world", o = OVERSCAN, p = world ? { x: (W * (1 - o)) / 2, y: (H * (1 - o)) / 2, w: W * o, h: H * o } : photoRect(W, H, m.w, m.h, L.photo); this.photo = p; box(".bg", p); box(".cut", this.cut = m.cut || this.scene.kind === "ridgeline" ? cutRect(W, H, m, L) : p); box(".front", p);
     const t = this.scene.tones || tones(this.scene.palette || ["#6b5fa8"]), bg = this.$(".bg").style;
     bg.filter = L.backdrop === "mono" ? "grayscale(1) contrast(1.05) brightness(.62)" : L.backdrop === "blur" ? `blur(${H * .035}px) brightness(.62) saturate(1.15)` : "";
-    this.$(".fill").style.background = L.backdrop === "colour" ? `radial-gradient(90% 95% at 50% 62%, ${t.tint}, ${t.mid} 52%, ${t.deep} 118%)` : "#17142b";
+    this.$(".fill").style.background = L.backdrop === "colour" ? `radial-gradient(90% 95% at 50% 62%, ${t.tint}, ${t.mid} 52%, ${t.deep} 118%)` : world ? `linear-gradient(${L.world.colours.slice(0, 3).join()})` : "#17142b";
     this.el.style.setProperty("--shade", L.backdrop === "photo" ? (L.shade ?? 0) : 0);
     this.$(".cut").hidden = this.scene.kind !== "ridgeline" && !m.cut; this.$(".cut").style.filter = lifted(L) ? `drop-shadow(0 0 ${H * .03}px rgba(8,6,24,.35))` : "";
     this.$(".clock").style.zIndex = L.behind === false ? 4 : 2; this.$(".cut").style.zIndex = 3; this.$(".front").style.zIndex = world ? 3 : 5; if (world) this.scenery();
