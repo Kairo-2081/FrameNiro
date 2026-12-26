@@ -1,5 +1,5 @@
 import { test, expect, _electron as electron } from "@playwright/test";
-import { mkdtempSync, readFileSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync, appendFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ const windowWith = async (part) => { await expect.poll(() => app.windows().some(
 const addPhoto = async (name) => { const b = readFileSync(join(root, "test/photos", name)).toString("base64"); await page.evaluate(([b, n]) => { begin(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))]), n); }, [b, name]); await expect(page.locator("body")).toHaveAttribute("data-view", "choose", { timeout: 90000 }); await page.waitForTimeout(700); };
 
 test.describe.configure({ mode: "serial" });
-test.beforeAll(async () => { mkdirSync(shots, { recursive: true }); data = mkdtempSync(join(tmpdir(), "frameniro-")); const env = { ...process.env, FRAMENIRO_DATA: data }; delete env.NODE_OPTIONS;
+test.beforeAll(async () => { mkdirSync(shots, { recursive: true }); data = mkdtempSync(join(tmpdir(), "frameniro-")); const env = { ...process.env, FRAMENIRO_DATA: data, CLAUDE_CONFIG_DIR: join(data, "claude") }; mkdirSync(join(data, "claude", "projects", "demo"), { recursive: true }); delete env.NODE_OPTIONS;
   app = await electron.launch({ args: [...(win ? [] : ["--no-sandbox"]), root], env }); page = await app.firstWindow(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !m.text().includes("example.com") && errors.push(m.text())); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 });
   await page.evaluate(() => niro.settings({ idle: false })); }); // nobody touches a test machine, so the idle screen would cover the desktop being checked
 test.afterAll(async () => { await app.close(); rmSync(data, { recursive: true, force: true }); });
@@ -46,7 +46,8 @@ test("Windows shows the screen behind the desktop icons", async () => {
 });
 test("Windows accepts the matching lock picture", async () => { test.skip(!win, "Windows only"); const r = await page.evaluate(async () => { const { still } = await import("/src/studio/still.js"), { hydrate } = await import("/src/engine/scenes.js"); return niro.lockPicture(await still(hydrate("ridgeline"), 1920, 1080)); }); expect(r).toEqual({ ok: true }); });
 const ps = (code) => execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", code], { encoding: "utf8" });
-const addWidget = async (kind) => { const all = page.locator("#allw"); if (await all.count()) await all.click(); await page.locator(`[data-add=${kind}]`).click(); await expect(page.locator("#canvas .pick")).toHaveClass(new RegExp(`w-${kind}`)); };
+const addWidget = async (kind, size) => { const all = page.locator("#allw"); if (await all.count()) await all.click(); await page.locator("#addw").click(); const card = page.locator(`.gallery [data-kind=${kind}]`); if (size) await card.getByRole("radio", { name: size }).click(); await card.locator(".show").click(); await expect(page.locator("#canvas .pick")).toHaveClass(new RegExp(`w-${kind}`)); };
+const session = (type, content, stop) => JSON.stringify({ type, cwd: join(data, "my-website"), timestamp: new Date().toISOString(), message: { role: type, content, stop_reason: stop } }) + "\n";
 test("widgets can be added, filled and moved", async () => {
   await page.locator("#edit").click(); await page.getByRole("radio", { name: "Widgets" }).click();
   await addWidget("tasks"); for (const t of ["Finish lab report", "Print question paper"]) { await page.getByLabel("Add a task", { exact: true }).fill(t); await page.keyboard.press("Enter"); await expect(page.locator("#canvas .w-tasks")).toContainText(t); }
@@ -60,6 +61,23 @@ test("widget buttons work on the idle screen without closing it", async () => {
   await app.evaluate(({ shell }) => { shell.openExternal = async (u) => { globalThis.opened = u; }; }); await page.evaluate(() => niro.idleNow()); const w = await windowWith("mode=idle"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); await w.waitForTimeout(1200); await w.screenshot({ path: join(shots, "widgets-idle.png") });
   await w.locator(".ts button", { hasText: "Finish lab report" }).click(); await expect(w.locator(".ts .done")).toHaveText("Finish lab report"); expect(w.isClosed()).toBe(false); expect((await page.evaluate(() => niro.state())).board.tasks[0].done).toBe(true);
   await w.locator(".ct button").first().click(); await expect.poll(() => app.evaluate(() => globalThis.opened)).toBe("https://wa.me/8801712345678"); await expect.poll(() => w.isClosed(), { timeout: 5000 }).toBe(true);
+});
+test("the gallery shows every widget and finds them by name", async () => {
+  await page.evaluate(() => niro.settings({ current: "ridgeline" })); await page.reload(); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 }); await page.locator("#edit").click(); await page.getByRole("radio", { name: "Widgets" }).click(); await page.locator("#addw").click();
+  await expect(page.locator(".gallery article")).toHaveCount(15); await page.waitForTimeout(500); await page.screenshot({ path: join(shots, "gallery.png") }); await page.locator(".shelf").evaluate((e) => (e.scrollTop = 9999)); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, "gallery-2.png") });
+  await page.getByLabel("Search widgets").fill("spotify"); await expect(page.locator(".gallery article:visible")).toHaveCount(1); await page.getByLabel("Search widgets").fill("zzz"); await expect(page.locator(".nothing")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator(".gallery")).toHaveCount(0);
+});
+test("the Claude Code widget follows a session, and the others can be set up", async () => {
+  const file = join(data, "claude", "projects", "demo", "11111111-1111-4111-8111-111111111111.jsonl"); writeFileSync(file, session("user", "Please fix the secret page") + session("assistant", [{ type: "tool_use", name: "Edit", input: { file_path: "index.html" } }], "tool_use"));
+  for (const k of ["week", "battery"]) await page.getByRole("button", { name: `Remove ${k === "week" ? "Week" : "Battery"}` }).click();
+  await addWidget("claude", "Large"); const c = page.locator("#canvas .w-claude"); await expect(c).toContainText("Editing index.html", { timeout: 8000 }); await expect(c).toContainText("my-website"); await expect(c).not.toContainText("secret"); appendFileSync(file, session("assistant", [{ type: "text", text: "Done" }], "end_turn")); await expect(c).toContainText("Finished", { timeout: 8000 });
+  await addWidget("countdown"); await page.locator("#cdt").fill("Term final"); await page.locator("#cdd").fill(new Date(Date.now() + 5 * 864e5).toLocaleDateString("en-CA")); await expect(page.locator("#canvas .w-countdown")).toContainText("5"); await addWidget("note"); await page.locator("#memo").fill("Bring the calculator"); await expect(page.locator("#canvas .w-note")).toContainText("Bring the calculator");
+  await addWidget("system"); await expect(page.locator("#canvas .w-system")).toContainText("%", { timeout: 8000 }); await addWidget("focus"); await page.locator("#mins").selectOption("10"); await expect(page.locator("#canvas .w-focus .ft")).toHaveText("10:00");
+  await app.evaluate(({ dialog, shell }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); shell.openPath = async (p) => { globalThis.ran = p; return ""; }; }, win ? "C:\\Windows\\System32\\notepad.exe" : process.execPath); await addWidget("apps"); await page.locator("#adda").click(); await expect(page.locator("#canvas .w-apps button")).toHaveCount(1);
+  await page.waitForTimeout(400); await page.screenshot({ path: join(shots, "widgets-more.png") }); await page.locator("#save").click(); await expect(page.locator("#home")).toBeVisible();
+  await page.evaluate(() => niro.idleNow()); const w = await windowWith("mode=idle"); await expect(w.locator("body")).toHaveClass(/ready/, { timeout: 15000 }); await w.locator('[data-act="focus"]').click(); await expect(w.locator(".w-focus .ft")).toHaveText(/^9:5\d$/, { timeout: 5000 }); await w.waitForTimeout(600); await w.screenshot({ path: join(shots, "idle-more.png") }); await w.locator('[data-act="focus"]').click(); await expect(w.locator('[data-act="focus"]')).toHaveAttribute("aria-label", "Start");
+  await w.locator('[data-act="app"]').click(); await expect.poll(() => app.evaluate(() => globalThis.ran)).toContain(win ? "notepad" : "node"); await expect.poll(() => w.isClosed(), { timeout: 5000 }).toBe(true);
+  await page.evaluate(async () => { const s = (await niro.state()).scenes[0]; await niro.settings({ current: s.id }); }); await page.reload(); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 });
 });
 test("a real Windows notification reaches the widget, without its text", async () => {
   test.skip(!win, "Windows only"); const w = await windowWith("mode=desktop");
