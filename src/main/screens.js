@@ -36,7 +36,7 @@ function cover(display) {
   w.on("blur", () => setTimeout(() => { if (idle.includes(w) && !leaving && locks() && !focused()) endIdle(); }, 60)); return item;
 }
 const focused = () => idle.some((x) => !x.isDestroyed() && x.isFocused());
-function reveal(item) { const { w, display } = item; if (w.isDestroyed()) return; w.show(); check(item); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }
+function reveal(item) { const { w, display } = item; if (w.isDestroyed()) return; w.show(); if (away) w.webContents.send("sleep", true); check(item); if (display.id === screen.getPrimaryDisplay().id) w.focus(); }
 /** Asks the page to prove it's drawing. Not while Windows is locked, because nothing is drawn then. */
 let away = false; function check(item) { const { w } = item; if (w.isDestroyed()) return; item.painted = false; w.webContents.send("run", true); setTimeout(() => { if (!item.painted && !away && idle.includes(w) && !leaving) blank(); }, 3500); }
 /** The page says it is really drawing. */
@@ -51,7 +51,7 @@ export function prepare() { clearTimeout(preparing); for (const { w } of spare) 
 export function showIdle(reason = "look") {
   if (!settings().current) return; if (idle.length) { if (reason === "welcome") why = reason; return; } leaving = false; why = reason; clearTimeout(preparing);
   const all = screen.getAllDisplays(), fits = spare.length === all.length && spare.every((s, i) => !s.w.isDestroyed() && s.display.id === all[i].id), next = fits ? spare : all.map(cover); if (!fits) for (const { w } of spare) if (!w.isDestroyed()) w.destroy(); spare = [];
-  items = next; idle = items.map((i) => i.w); for (const i of items) if (i.ready) reveal(i);
+  items = next; idle = items.map((i) => i.w); seen(); for (const i of items) if (i.ready) reveal(i);
 }
 const locks = () => why === "key" || (settings().lockAfter && (why === "idle" || why === "lock"));
 /** Win + L, or the laptop's lock key. A second press locks straight away, and so does anything that keeps the design from taking over the keyboard. */
@@ -61,8 +61,8 @@ export function lockKey() {
   showIdle("key"); const mine = idle[0]; setTimeout(() => { if (idle.includes(mine) && !leaving && !focused()) for (const w of idle) { w.show(); w.focus(); } }, 400); setTimeout(() => { if (idle.includes(mine) && !leaving && !focused()) endIdle(); }, 2500);
 }
 /** Windows has locked. The design is put up now, so it is already there when the person signs back in. */
-export function windowsLocked() { away = true; nap(true); if (idle.length && (leaving || (locks() && !settings().welcome))) { leaving = true; return closeIdle(); } if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); }
-export function windowsUnlocked() { away = false; nap(false); for (const i of items) if (idle.includes(i.w)) check(i); const w = idle.find((x) => !x.isDestroyed()); if (w) { w.show(); w.focus(); } }
+export function windowsLocked() { away = true; nap(true); seen(); if (idle.length && (leaving || (locks() && !settings().welcome))) { leaving = true; return closeIdle(); } if (settings().welcome && Date.now() - ownLock > 5000) showIdle("welcome"); for (const w of idle) if (!w.isDestroyed()) w.webContents.send("sleep", true); }
+export function windowsUnlocked() { away = false; nap(false); seen(); for (const i of items) if (idle.includes(i.w) && !i.w.isDestroyed()) { i.w.webContents.send("sleep", false); check(i); } const w = idle.find((x) => !x.isDestroyed()); if (w) { w.show(); w.focus(); } }
 /** Swiping on one display lifts them all. */
 export function liftIdle(v, from) { for (const w of idle) if (!w.isDestroyed() && w.webContents !== from) w.webContents.send("lift", v); }
 /** The swipe has begun. Locking starts now, behind the animation, so the PIN comes sooner. */
@@ -70,7 +70,9 @@ export function leaveIdle() { if (locks()) endIdle(); }
 export function endIdle() { if (leaving) return; leaving = true; if (!idle.length || !locks()) return closeIdle(); ownLock = Date.now(); lock(3); }
 /** The design stays up until Windows has locked, so the desktop never shows in between. */
 function lock(tries) { win32.lockWindows(); closing = setTimeout(() => (tries > 1 ? lock(tries - 1) : closeIdle()), 1000); }
-function closeIdle() { clearTimeout(closing); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; prepare(); }
-export function idleDue() { const s = settings(); return s.idle && s.current && !idle.length && !asleep && powerMonitor.getSystemIdleTime() >= s.idleMinutes * 60 && !win32.fullscreenApp() && !win32.displayWanted(); }
+function closeIdle() { clearTimeout(closing); for (const w of idle) if (!w.isDestroyed()) w.destroy(); idle = []; seen(); prepare(); }
+/** Whether the person can see the full-screen design. Behind Windows' own lock they can't. */
+export const idleSeen = () => idle.length > 0 && !away; let seen = () => {}; export const onSeen = (f) => (seen = f);
+export function idleDue(early = 0) { const s = settings(); return s.idle && s.current && !idle.length && !asleep && powerMonitor.getSystemIdleTime() >= s.idleMinutes * 60 - early && !win32.fullscreenApp() && !win32.displayWanted(); }
 export function refresh() { for (const w of [...wall.map((i) => i.w), ...idle, ...spare.map((i) => i.w)]) if (!w.isDestroyed()) w.webContents.send("state"); }
 export function feed(d) { for (const w of [...wall.map((i) => i.w), ...idle, ...spare.map((i) => i.w)]) if (!w.isDestroyed()) w.webContents.send("feed", d); }

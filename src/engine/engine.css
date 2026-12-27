@@ -62,3 +62,4 @@
 .rl [hidden]{display:none!important}
 @keyframes rl-nudge{0%,78%,100%{transform:none}86%{transform:translateY(-7px)}92%{transform:translateY(1px)}}
 @media (prefers-reduced-motion:reduce){.rl .grab,.rl .cc small em{animation:none}}
+.rl.rest *{animation:none!important}

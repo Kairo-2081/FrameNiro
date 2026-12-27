@@ -19,6 +19,7 @@ const SAMPLE = { level: .82, charging: false, dischargingTime: 15600 };
 const LIGHT = { dawn: ["#fffaf4", "#ffe3cf", .74], day: ["#ffffff", "#e3f1ff", .68], dusk: ["#fff4f0", "#ffc9c2", .74], night: ["#eef4ff", "#a9bfe6", 1.05] };
 export const lightAt = (d) => { const h = d.getHours() + d.getMinutes() / 60; return h < 5 || h >= 18.5 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : "dusk"; };
 
+const REST = 180000; // how long a full-screen design keeps moving with nobody there
 export class Screen {
   /** @param opts {still, live, run, calm, small, grab, now, h24, movement, floor} — `still` draws once with no motion, for cards and pictures */
   constructor(host, scene, opts = {}) {
@@ -38,7 +39,7 @@ export class Screen {
 
   setScene(scene) { this.scene = scene; this.meta = scene.meta; this.look = structuredClone(scene.look); this.src = this.drawn = null; this.light = null; this.ready = this.images(); this.layout(); return this.ready; }
   setLook(patch) { Object.assign(this.look, patch); this.ready = this.images(); this.layout(); }
-  set(opts) { Object.assign(this.o, opts); this.layout(); this.paint(true); }
+  set(opts) { Object.assign(this.o, opts); this.pace(); this.layout(); this.paint(true); }
 
   images() {
     const s = this.scene, b = s.base, url = (f) => (s.urls ? s.urls[f] : `${b}/${f}`), q = this.o.small ? "-s" : "", cut = s.meta.cut;
@@ -82,10 +83,10 @@ export class Screen {
     if (!live) { if (this.world) { this.world.destroy(); this.world = null; } snapshot(this.look.world, w, h, this.W / this.H, OVERSCAN).then(([a, b]) => { if (this.dead || this.drawn !== key) return; this.$(".bg").replaceChildren(a); this.$(".front").replaceChildren(b); this.shownOnce?.(); }); return; }
     if (!this.world) { const w = (this.world = new World(this.look.world)); w.ready.catch((e) => console.error(e)).then(() => { if (this.world !== w || this.dead) return; this.$(".bg").replaceChildren(w.parts[0].canvas); this.$(".front").replaceChildren(w.parts[1].canvas); this.shownOnce?.(); this.pace(); }); } else this.world.set(this.look.world).catch((e) => console.error(e)); const e = Math.min(this.world.eased || 1, this.world.soft ? 900 / w : 1); this.world.resize(w * e, h * e, this.W / this.H, OVERSCAN); this.pace();
   }
-  /** Moves only while someone can see it. On battery, the desktop holds still if asked to, and a full-screen one settles after three minutes. */
+  /** Moves only while someone can see it. A full-screen one settles after three minutes without a touch, and on battery the desktop holds still if asked to. */
   pace() {
-    if (!this.world) return; const unplugged = this.batt && !this.batt.charging, on = !this.asleep && this.o.run !== false && !calm.matches && !(this.o.calm && unplugged) && !(this.rested && unplugged); this.world.run(on);
-    if (on && unplugged && !this.restT && !this.o.still) this.restT = setTimeout(() => { this.rested = true; this.pace(); }, 180000);
+    const unplugged = this.batt && !this.batt.charging, seen = !this.asleep && this.o.run !== false, on = seen && !calm.matches && !(this.o.calm && unplugged) && !(this.rested && (unplugged || this.o.grab)); this.el.classList.toggle("rest", !this.o.still && !on); this.world?.run(on);
+    if (!seen) { clearTimeout(this.restT); this.restT = 0; this.rested = false; } else if (on && (unplugged || this.o.grab) && !this.restT && !this.o.still) this.restT = setTimeout(() => { this.rested = true; this.restT = 0; this.pace(); }, REST);
   }
   /** Lets one card on show move. */
   live(on) { if (this.scene.kind !== "world" || !!this.o.live === on) return; this.o.live = on; this.layout(); }
@@ -124,7 +125,7 @@ export class Screen {
   widgetAt(x, y) { return [...widgetsOf(this.look)].reverse().find((w) => { const b = boxOf(w, this.W, this.H, this.o.floor || 0); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }); }
 
   /** Pointer position from -1 to 1 on each axis. Frames run only while something is moving. */
-  point(x, y) { this.tx = Math.max(-1, Math.min(1, x)); this.ty = Math.max(-1, Math.min(1, y)); this.wake(); }
+  point(x, y) { if (this.rested && this.o.grab) { this.rested = false; this.pace(); } this.tx = Math.max(-1, Math.min(1, x)); this.ty = Math.max(-1, Math.min(1, y)); this.wake(); }
   /** 0 is resting, 1 is swiped away. */
   lift(v, instant) { this.upTo = v; if (instant) this.up = v; this.wake(); }
   wake() { if (!this.raf && !this.dead) this.raf = requestAnimationFrame(() => this.frame()); }
