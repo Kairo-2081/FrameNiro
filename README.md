@@ -51,7 +51,7 @@ it, and adds the widgets you'd expect on a phone. It all happens on the laptop.
 | **Takes the lock screen's place** | Answers **Win + L** and the laptop's lock key. Your Windows PIN stays exactly as it was. |
 | **AI on your own machine** | Cutouts, wider edges, HD and picture drawing run on the laptop. No account, no subscription. |
 | **Private** | The app's pages can't reach the internet, and a test checks that on every change. |
-| **Verified** | 73 unit tests and 46 app tests, run on real Windows for every change. |
+| **Verified** | 74 unit tests and 46 app tests, run on real Windows for every change. |
 
 ## See it run
 
@@ -207,7 +207,7 @@ Press **Widgets** under any screen. Choose from 16 in the gallery, each previewe
 | --- | --- | --- |
 | **Photos** | Pictures you choose, taking turns | Click for the next one |
 | **Clock** | Any of 14 cities, round or digital | |
-| **Spotify and music** | What's playing, with previous, pause and next | Uses Windows' own media controls, so Spotify needs no login. Other players work too. |
+| **Spotify and music** | The song's cover filling the panel, with its name, progress, previous, pause and next | Uses Windows' own media controls, so Spotify needs no login. Other players work too. |
 | **Tasks** | Your list | Click a task to tick it |
 | **Contacts** | People you pin | Opens a WhatsApp chat, a call or an email |
 | **Notifications** | Waiting notifications, grouped by app | Needs notification access in Windows Settings. Message text is hidden unless you turn it on. |
@@ -307,7 +307,7 @@ Yours will differ.
 
 | Area | What is in place |
 | --- | --- |
-| **Tests** | 73 unit tests, and 46 app tests that drive the real app on Windows, from a photo to the lock screen |
+| **Tests** | 74 unit tests, and 46 app tests that drive the real app on Windows, from a photo to the lock screen |
 | **Never stuck** | If the design can't be drawn, FrameNiro locks Windows instead of leaving a black screen, then restarts itself |
 | **Reversible** | Tests check that turning it off, and uninstalling it, put the Windows lock screen back |
 | **Offline pages** | Every request from the app's pages to the internet is blocked |
