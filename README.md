@@ -47,11 +47,11 @@ it, and adds the widgets you'd expect on a phone. It all happens on the laptop.
 | **Start from anything** | Your own photo (JPG, PNG, WebP, AVIF or iPhone HEIC), a sentence, or one of 39 ready wallpapers. |
 | **Six designs from one photo** | Clock position, face and colours are worked out from that photo's own shapes and light. |
 | **An app that matches** | The window takes its colours from the wallpaper you're looking at, and a test checks that its text stays readable over every ready one. |
-| **15 glass widgets** | Music, tasks, notifications, contacts, calendar, a focus timer and more. The buttons work on the lock screen design itself. |
+| **16 glass widgets** | Music, tasks, notifications, contacts, calendar, a focus timer, a memory booster and more. The buttons work on the lock screen design itself. |
 | **Takes the lock screen's place** | Answers **Win + L** and the laptop's lock key. Your Windows PIN stays exactly as it was. |
 | **AI on your own machine** | Cutouts, wider edges, HD and picture drawing run on the laptop. No account, no subscription. |
 | **Private** | The app's pages can't reach the internet, and a test checks that on every change. |
-| **Verified** | 72 unit tests and 45 app tests, run on real Windows for every change. |
+| **Verified** | 73 unit tests and 46 app tests, run on real Windows for every change. |
 
 ## See it run
 
@@ -97,6 +97,10 @@ The tasks are sample data.
   <br><sub>Recorded automatically by <a href="https://github.com/Kairo-2081/LiveNiro">LiveNiro</a> on every push</sub>
 </p>
 <!-- liveniro:end -->
+
+### The window matches the wallpaper
+
+<img src="./.github/assets/colours.jpg" alt="The home screen three times. The window is deep blue around a snowy forest, slate and orange around a red dune, and soft grey around a magnolia" width="900" />
 
 ## Install
 
@@ -174,6 +178,7 @@ The finished picture is made sharp for your screen, cut out, and turned into six
 
   The app draws on your graphics chip, and uses the processor if that doesn't work. A download carries on where it stopped if your internet drops, and Settings can delete the models.
 - **Changing a picture.** Above the six designs, type what should change, such as *add a red scarf* or *make it sunset*. The rest of the picture stays the same, and **Undo** brings the last one back. It needs Best, and takes about 45 seconds on Intel UHD graphics. It works on pictures drawn here, never on your own photos, so it can't be used to alter a photo of someone.
+- **Low on memory?** The app first frees what idle apps are holding. If that isn't enough, it names the app to close.
 - **What it gets wrong.** Hands, writing inside pictures and exact numbers of things. Quick also misses details: asked for a cricketer in a stadium, it drew a baseball field. Press **Draw another** for a new try.
 - **What it won't make.** Nude, sexual or violent pictures, and pictures of real people. Every finished picture is also checked before you see it. No check is perfect.
 - **Battery.** Living scenes move only while you can see them. Unplugged, a full-screen one settles after three minutes, and the desktop holds still if **Hold still on battery** is on. Without a working graphics chip they hold still, so the laptop stays quick.
@@ -194,7 +199,9 @@ The frame has the shape of your screen. Zoom in to crop, or zoom out past the ph
 
 <img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
 
-Press **Widgets** under any screen. Choose from 15 in the gallery, each previewed on your own photo, then drag them anywhere. The panels bend the picture behind them at their edges, like thick glass.
+**The memory booster** frees memory from apps that are open but doing nothing, at a tap or by itself when memory passes 85%. It closes nothing and leaves the app you're using alone. An idle app can take a moment to wake up afterwards. It can't make the processor faster; the large size names the app using the most memory, so you know what to close.
+
+Press **Widgets** under any screen. Choose from 16 in the gallery, each previewed on your own photo, then drag them anywhere. The panels bend the picture behind them at their edges, like thick glass.
 
 | Widget | What it shows | Good to know |
 | --- | --- | --- |
@@ -210,12 +217,15 @@ Press **Widgets** under any screen. Choose from 15 in the gallery, each previewe
 | **Countdown** | Days until an exam, trip or birthday | |
 | **Note** | A few words of your own | |
 | **System** | Processor, memory and disk use | |
+| **Memory booster** | Free memory, and the app using the most | Frees memory at a tap, or by itself past 85% |
 | **Month** | This month | |
 | **Week, Battery** | This week, and charge left | |
 
 The buttons work on the idle screen and on the desktop itself. On the desktop, keep widgets clear of your icons, because a click reaches both.
 
 ## Where it appears
+
+<img src="./.github/assets/settings.png" alt="Every setting: desktop, idle time, sign-in, replacing the Windows lock screen, matching its picture, clock, movement, battery and startup" width="420" align="right" />
 
 The app asks once, and Settings can change it later. To remove Windows' own lock screen, see [below](#replace-the-windows-lock-screen).
 
@@ -227,6 +237,8 @@ The app asks once, and Settings can change it later. To remove Windows' own lock
 | **Desktop** | Behind your icons |
 
 Press **Ctrl + Alt + L** anywhere to show the full design at once.
+
+<br clear="right" />
 
 ### Replace the Windows lock screen
 
@@ -272,6 +284,7 @@ Matching the lock picture also switches off Windows Spotlight for the lock scree
 | **Photos, tasks and contacts** | Saved only in the app's folder on your laptop |
 | **Descriptions you type** | Read on the laptop. Never sent anywhere. |
 | **Notifications** | Read from Windows, never saved. Message text is hidden unless you turn it on. |
+| **Running apps** | The booster reads their names and memory use. Nothing is saved. |
 | **Claude Code sessions** | Only the project name, file name and current step are read. Nothing is saved. |
 | **Contacts you open** | The number or address is handed to WhatsApp, your phone app or your email app |
 | **The internet** | One download: the picture model, from Hugging Face, and only after you press the button |
@@ -294,7 +307,7 @@ Yours will differ.
 
 | Area | What is in place |
 | --- | --- |
-| **Tests** | 72 unit tests, and 45 app tests that drive the real app on Windows, from a photo to the lock screen |
+| **Tests** | 73 unit tests, and 46 app tests that drive the real app on Windows, from a photo to the lock screen |
 | **Never stuck** | If the design can't be drawn, FrameNiro locks Windows instead of leaving a black screen, then restarts itself |
 | **Reversible** | Tests check that turning it off, and uninstalling it, put the Windows lock screen back |
 | **Offline pages** | Every request from the app's pages to the internet is blocked |
