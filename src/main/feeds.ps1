@@ -7,15 +7,17 @@ $in = New-Object IO.StreamReader ([Console]::OpenStandardInput())
 function Send($o) { $out.WriteLine((ConvertTo-Json $o -Compress -Depth 5)) }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+# PowerShell can't match this one to a Windows stream by itself, so it is picked by hand.
+$readable = [System.IO.WindowsRuntimeStreamExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsStreamForRead' -and $_.GetParameters().Count -eq 1 } | Select-Object -First 1
 function Await($op, [Type]$type) { $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); if (-not $t.Wait(5000)) { throw 'Windows took too long' }; $t.Result }
 
-$mgr = $null; $listener = $null; $lastSong = ''; $lastMedia = ''; $lastNotes = ''
+$mgr = $null; $listener = $null; $lastSong = ''; $artTries = 0; $lastMedia = ''; $lastNotes = ''
 if ($Media) {
-  try {
-    $M = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
-    $P = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime]
-    $S = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
-    $mgr = Await ($M::RequestAsync()) $M; Send @{ feed = 'media'; ok = $true; song = $null }
+  try { # names here are long on purpose: PowerShell ignores case, so $S and $s would be one variable
+    $ManagerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+    $SongType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime]
+    $StreamType = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
+    $mgr = Await ($ManagerType::RequestAsync()) $ManagerType; Send @{ feed = 'media'; ok = $true; song = $null }
   } catch { Send @{ feed = 'media'; ok = $false; why = "$_" } }
 }
 if ($Notes) {
@@ -31,16 +33,18 @@ if ($Notes) {
 
 function Session { $all = @($mgr.GetSessions()); $s = $all | Where-Object { $_.SourceAppUserModelId -match 'spotify' } | Select-Object -First 1; if ($s) { $s } else { $mgr.GetCurrentSession() } }
 function Art($p) {
-  try { if (-not $p.Thumbnail) { return $null }; $r = Await ($p.Thumbnail.OpenReadAsync()) $S; $st = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($r); $m = New-Object IO.MemoryStream; $st.CopyTo($m); $st.Dispose()
+  try { if (-not $p.Thumbnail) { return $null }; $r = Await ($p.Thumbnail.OpenReadAsync()) $StreamType; $st = $readable.Invoke($null, @($r)); $m = New-Object IO.MemoryStream; $st.CopyTo($m); $st.Dispose()
     if ($m.Length -gt 0 -and $m.Length -lt 3MB) { [Convert]::ToBase64String($m.ToArray()) } } catch { $null }
 }
 function ReadMedia {
-  $s = Session; if (-not $s) { if ($script:lastMedia -ne 'none') { $script:lastMedia = 'none'; $script:lastSong = ''; Send @{ feed = 'media'; ok = $true; song = $null } }; return }
-  $p = Await ($s.TryGetMediaPropertiesAsync()) $P; $t = $s.GetTimelineProperties(); $playing = "$($s.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing'
+  $s = Session; if (-not $s) { if ($script:lastMedia -ne 'none') { $script:lastMedia = 'none'; $script:lastSong = ''; $script:sentSong = ''; Send @{ feed = 'media'; ok = $true; song = $null } }; return }
+  $p = Await ($s.TryGetMediaPropertiesAsync()) $SongType; $t = $s.GetTimelineProperties(); $playing = "$($s.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing'
   $song = "$($p.Title)|$($p.Artist)"; $at = $t.LastUpdatedTime.ToUnixTimeMilliseconds(); $key = "$song|$playing|$($t.Position.TotalSeconds)|$at"
-  if ($key -eq $script:lastMedia) { return }; $script:lastMedia = $key
+  if ($song -ne $script:lastSong) { $script:lastSong = $song; $script:artTries = 10 } # players often send the cover a little after the name
+  $art = $null; if ($script:artTries -gt 0) { $script:artTries--; $art = Art $p; if ($art) { $script:artTries = 0 } }
+  if ($key -eq $script:lastMedia -and -not $art) { return }; $new = $song -ne $script:sentSong; $script:sentSong = $song; $script:lastMedia = $key
   $o = @{ feed = 'media'; ok = $true; song = @{ title = $p.Title; artist = $p.Artist; app = $s.SourceAppUserModelId; playing = $playing; position = $t.Position.TotalSeconds; length = $t.EndTime.TotalSeconds; at = $at } }
-  if ($song -ne $script:lastSong) { $script:lastSong = $song; $o.art = Art $p; $o.newArt = $true }; Send $o
+  if ($new -or $art) { $o.art = $art; $o.newArt = $true }; Send $o
 }
 function ReadNotes {
   $list = Await ($listener.GetNotificationsAsync($K::Toast)) ([System.Collections.Generic.IReadOnlyList[Windows.UI.Notifications.UserNotification]])
