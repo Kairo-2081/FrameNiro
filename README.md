@@ -22,7 +22,7 @@ with the clock standing behind the subject and widgets made of glass.
 [How it works](./docs/how-it-works.md) ·
 [Report a problem](https://github.com/Kairo-2081/FrameNiro/issues/new)
 
-<img src="./.github/assets/home.jpg" alt="FrameNiro's home screen showing Ridgeline, the built-in mountain, at dusk, with the summit in front of the clock" width="900" />
+<img src="./.github/assets/home.jpg" alt="FrameNiro's home screen showing Golden Mirror, a mountain lake at sunset with the peaks in front of the clock. The window around it takes the same gold and blue, and other screens wait in a strip below" width="900" />
 
 </div>
 
@@ -46,11 +46,12 @@ it, and adds the widgets you'd expect on a phone. It all happens on the laptop.
 | --- | --- |
 | **Start from anything** | Your own photo (JPG, PNG, WebP, AVIF or iPhone HEIC), a sentence, or one of 39 ready wallpapers. |
 | **Six designs from one photo** | Clock position, face and colours are worked out from that photo's own shapes and light. |
+| **An app that matches** | The window takes its colours from the wallpaper you're looking at, and a test checks that its text stays readable over every ready one. |
 | **15 glass widgets** | Music, tasks, notifications, contacts, calendar, a focus timer and more. The buttons work on the lock screen design itself. |
 | **Takes the lock screen's place** | Answers **Win + L** and the laptop's lock key. Your Windows PIN stays exactly as it was. |
 | **AI on your own machine** | Cutouts, wider edges, HD and picture drawing run on the laptop. No account, no subscription. |
 | **Private** | The app's pages can't reach the internet, and a test checks that on every change. |
-| **Verified** | 71 unit tests and 44 app tests, run on real Windows for every change. |
+| **Verified** | 72 unit tests and 45 app tests, run on real Windows for every change. |
 
 ## See it run
 
@@ -157,7 +158,7 @@ No photo needed. Press **Make a wallpaper** and describe anything, or pick one o
 
 <img src="./.github/assets/ask.jpg" alt="Three questions about a fox: how it should look, how it should appear and where it is, with the full description below" width="900" />
 
-<img src="./.github/assets/drawn.jpg" alt="Designs made from the words a cricketer hitting a six, with Cartoon chosen, at Best quality. The bat stands in front of the clock" width="700" />
+<img src="./.github/assets/drawn.jpg" alt="Two designs made from the words a cricketer hitting a six, with Cartoon chosen, at Best quality. The bat stands in front of the clock" width="700" />
 
 The finished picture is made sharp for your screen, cut out, and turned into six designs with the clock behind the subject, like any photo.
 
@@ -179,7 +180,7 @@ The finished picture is made sharp for your screen, cut out, and turned into six
 
 ## Crop, widen and HD
 
-<img src="./.github/assets/fit.jpg" alt="A square photo of a dog in the laptop-shaped frame, and the same photo widened to fill the screen" width="900" />
+<img src="./.github/assets/fit.jpg" alt="A square photo of a coffee cup in the laptop-shaped frame, and a before-and-after view of its sides filled in by AI" width="900" />
 
 The frame has the shape of your screen. Zoom in to crop, or zoom out past the photo's edges and AI draws what's missing. A before-and-after view lets you check the result before you keep it.
 
@@ -293,7 +294,7 @@ Yours will differ.
 
 | Area | What is in place |
 | --- | --- |
-| **Tests** | 71 unit tests, and 44 app tests that drive the real app on Windows, from a photo to the lock screen |
+| **Tests** | 72 unit tests, and 45 app tests that drive the real app on Windows, from a photo to the lock screen |
 | **Never stuck** | If the design can't be drawn, FrameNiro locks Windows instead of leaving a black screen, then restarts itself |
 | **Reversible** | Tests check that turning it off, and uninstalling it, put the Windows lock screen back |
 | **Offline pages** | Every request from the app's pages to the internet is blocked |
