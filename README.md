@@ -128,7 +128,7 @@ Windows doesn't let apps draw on its lock screen, so FrameNiro sets Windows' own
 
 <details><summary>How Win + L works</summary>
 
-Windows answers Win + L before any app can. FrameNiro watches for the Windows key, and holds Windows' `DisableLockWorkstation` setting only while that key is down. If FrameNiro isn't running, or an administrator window is in front, Win + L locks as usual. Changing that setting normally needs an administrator, so turning this on gives your account permission to change values under your own `Policies\System` settings. Other apps you run could then change those too. Turning it off removes the permission.
+Windows answers Win + L before any app can. FrameNiro watches for the Windows key, and holds Windows' `DisableLockWorkstation` setting only while that key is down. If FrameNiro isn't running, or an administrator window is in front, Win + L locks as usual. Changing that setting normally needs an administrator, so turning this on gives your account permission to change values under your own `Policies\System` settings. Other apps you run could then change those too: one could block Task Manager or locking for your account, for example. It wouldn't give them administrator rights. Turning it off removes the permission.
 
 The watcher runs in its own process, compares each key with the Windows key and L, and keeps nothing.
 
@@ -147,9 +147,9 @@ Everything runs on the laptop. The app blocks its own pages from making any inte
 ## Limits
 
 - **Cutouts aren't perfect.** On 20 varied test photos, 15 gave a clean cutout, one was partly wrong, one was filled by its subject, and three had no usable cutout. Those last three still get six designs, with the clock in front.
-- The music and notification widgets keep a small Windows helper running, which used about 110 MB of memory in testing. It stops when neither widget is in use.
+- The music and notification widgets need a Windows helper, which used about 110 MB of memory in testing. It runs only while a design is on screen, or while you edit one with those widgets, so they can take a few seconds to fill in.
+- FrameNiro is built on Electron, so it uses more memory than a tool like Rainmeter.
 - AI-filled edges are invented. In early tests on eight square or tall photos, five looked natural.
-- iPhone HEIC photos need converting to JPG first.
 - The installer isn't code-signed yet, so Windows SmartScreen warns on first run.
 
 ## Run it from the code
