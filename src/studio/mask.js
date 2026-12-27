@@ -59,6 +59,13 @@ export function skyline(px, w, h, opts = {}) {
   return sky_ && share > .1 && share < .88 && floor > w * .55 ? { mask: m, sky: share } : null;
 }
 
+/** How much of a skyline's edge has nothing to show for it: 0 when land and sky always differ there, 1 when they look the same on both sides. A sky cut in half by mistake scores high. */
+export function doubt(px, m, w, h, reach = 4) {
+  const at = (x, y) => { const c = [0, 0, 0]; let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const k = (Y * w + X) * 4; for (let q = 0; q < 3; q++) c[q] += px[k + q]; n++; } return c.map((v) => v / n); }; let all = 0, weak = 0;
+  const look = (x, y, dx, dy) => { const a = [x - dx * reach, y - dy * reach], b = [x + dx * reach, y + dy * reach]; if ([a[0], b[0]].some((v) => v < 1 || v >= w - 1) || [a[1], b[1]].some((v) => v < 1 || v >= h - 1)) return; const p = at(...a), q = at(...b); all++; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 30) weak++; };
+  for (let y = 1; y < h; y++) for (let x = 1; x < w; x++) { const v = m[y * w + x] > .5; if (v !== m[(y - 1) * w + x] > .5) look(x, y, 0, 1); if (v !== m[y * w + x - 1] > .5) look(x, y, 1, 0); }
+  return all ? weak / all : 0;
+}
 /** Fills the hole behind the subject from its surroundings, so depth movement never shows a double edge. */
 export function fillHole(px, m, w, h) {
   const levels = [{ w, h, c: new Float32Array(w * h * 3), a: new Float32Array(w * h) }], L = levels[0];

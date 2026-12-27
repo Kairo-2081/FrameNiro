@@ -38,9 +38,10 @@ async function system() { const c = cpus(), cpu = last ? cpuUse(last, c) : 0; la
 const READ = { claude: [claude, 2000], system: [system, 3000] }, now = {}, timers = {}; let listener = () => {};
 export const latest = () => ({ claude: now.claude || null, system: now.system || null });
 export const onChange = (f) => (listener = f);
+let keeping = false; export const keep = (on) => (keeping = on);
 export function want(next) {
   for (const [k, [read, every]] of Object.entries(READ)) {
-    if (!next[k]) { clearInterval(timers[k]); delete timers[k]; delete now[k]; if (k === "system") last = null; continue; } if (timers[k]) continue; let busy = false, was = "";
+    if (!next[k]) { clearInterval(timers[k]); delete timers[k]; if (!keeping) delete now[k]; if (k === "system") last = null; continue; } if (timers[k]) continue; let busy = false, was = "";
     const go = async () => { if (busy) return; busy = true; try { const v = await read(), s = JSON.stringify(v); if (timers[k] && s !== was) { was = s; now[k] = v; listener(); } } finally { busy = false; } }; timers[k] = setInterval(go, every); go();
   }
 }

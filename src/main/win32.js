@@ -54,7 +54,7 @@ export const layerAlive = (layer) => !onWindows || (!!layer && win().alive(layer
 export const repaintDesktop = () => win()?.spi(0x14, 0, null, 0);
 /** True once for each left click that lands on the desktop itself, not on a window over it. */
 let held = false;
-export function desktopClick() { const w = win(); if (!w) return false; const s = w.key(1), down = (s & 0x8000) !== 0, fresh = (down || (s & 1) !== 0) && !held; held = down; if (!fresh) return false; const p = screen.dipToScreenPoint(screen.getCursorScreenPoint()), h = w.at(p), b = new Uint16Array(64), n = w.cls(h, b, 64); return ["SysListView32", "SHELLDLL_DefView", "WorkerW", "Progman"].includes(String.fromCharCode(...b.slice(0, n))); }
+export function desktopClick() { const w = win(); if (!w) return false; const s = w.key(1), down = (s & 0x8000) !== 0, fresh = (down || (s & 1) !== 0) && !held; held = down; if (!fresh) return false; const p = screen.dipToScreenPoint(screen.getCursorScreenPoint()), h = w.at(p), b = new Uint16Array(64), n = w.cls(h, b, 64); const on = String.fromCharCode(...b.slice(0, n)); if (process.env.FRAMENIRO_DATA) (globalThis.clicks ??= []).push([on, p.x, p.y]); /* for the tests */ return ["SysListView32", "SHELLDLL_DefView", "WorkerW", "Progman"].includes(on); }
 export const lockWindows = () => win()?.lock();
 /** True while a game, video or presentation fills the screen. */
 export function fullscreenApp() { const w = win(); if (!w) return false; const out = [0]; return w.state(out) === 0 && [2, 3, 4].includes(out[0]); }

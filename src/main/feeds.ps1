@@ -57,7 +57,7 @@ while ($true) {
     try { if ($mgr -and ($s = Session)) { switch ($cmd) { 'toggle' { [void]$s.TryTogglePlayPauseAsync() } 'next' { [void]$s.TrySkipNextAsync() } 'prev' { [void]$s.TrySkipPreviousAsync() } } } } catch {}
     $line = $in.ReadLineAsync()
   }
-  if ($mgr -and $tick % 5 -eq 0) { try { ReadMedia } catch { } }
-  if ($listener -and $tick % 20 -eq 0) { try { ReadNotes } catch { Send @{ feed = 'notes'; ok = $false; why = "$_" }; $listener = $null } }
-  $tick++; Start-Sleep -Milliseconds 200
+  if ($mgr) { try { ReadMedia } catch { } }
+  if ($listener -and $tick % 4 -eq 0) { try { ReadNotes } catch { Send @{ feed = 'notes'; ok = $false; why = "$_" }; $listener = $null } }
+  $tick++; [void]$line.Wait(1000) # wakes at once when a button is pressed
 }

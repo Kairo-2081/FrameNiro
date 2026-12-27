@@ -40,3 +40,8 @@ test("the lock screen setting is read whatever language Windows uses", () => { c
 test("the idle time offered comes before the screen turns off", () => { const out = (ac, dc) => `  Minimum: 0x00000000\r\n  Maximum: 0xffffffff\r\n  Step: 0x00000001\r\n  AC: 0x${ac.toString(16).padStart(8, "0")}\r\n  DC: 0x${dc.toString(16).padStart(8, "0")}\r\n`, all = [1, 2, 3, 5, 10, 15, 30];
   assert.equal(readScreenOff(out(600, 300)), 5); assert.equal(readScreenOff(out(0, 180)), 3); assert.equal(readScreenOff(out(0, 0)), null); assert.equal(readScreenOff("nothing"), null);
   assert.equal(idleBefore(30, 5, all), 3); assert.equal(idleBefore(30, null, all), 30); assert.equal(idleBefore(2, 10, all), 2); assert.equal(idleBefore(5, 1, all), 1); });
+
+test("iPhone photos are known by their contents, not their name", async () => {
+  const { isHeic } = await import("../src/studio/heic.js"), { readFileSync } = await import("node:fs"), box = (...brands) => { const b = Buffer.alloc(8 + brands.length * 4 + 4); b.writeUInt32BE(b.length - 4 + 4); b.write("ftyp", 4); b.write(brands[0], 8); brands.slice(1).forEach((x, i) => b.write(x, 16 + i * 4)); return new Uint8Array(b); };
+  assert.ok(isHeic(new Uint8Array(readFileSync(new URL("./photos/coffee.heic", import.meta.url))))); assert.ok(isHeic(box("mif1", "heic", "miaf"))); assert.ok(!isHeic(box("avif", "mif1"))); assert.ok(!isHeic(box("mif1", "avif"))); assert.ok(!isHeic(new Uint8Array(readFileSync(new URL("./photos/coffee.jpg", import.meta.url))))); assert.ok(!isHeic(new Uint8Array(3)));
+});

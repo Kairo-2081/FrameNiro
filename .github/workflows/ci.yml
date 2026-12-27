@@ -36,7 +36,7 @@ jobs:
           Start-Process $setup.FullName -ArgumentList "/S" -Wait
           $exe = "$env:LOCALAPPDATA\Programs\FrameNiro\FrameNiro.exe"
           if (!(Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter FrameNiro.exe | Select-Object -First 1).FullName }
-          foreach ($f in "app.asar.unpacked\assets\models\widen.onnx", "app.asar.unpacked\assets\models\hd.onnx", "app.asar.unpacked\src\main\feeds.ps1", "model\cutout.onnx") { if (!(Test-Path (Join-Path (Split-Path $exe) "resources\$f"))) { throw "The installer left out $f" } }
+          foreach ($f in "app.asar.unpacked\assets\models\widen.onnx", "app.asar.unpacked\assets\models\hd.onnx", "app.asar.unpacked\src\main\feeds.ps1", "model\cutout.onnx", "model\words.onnx", "model\words.txt") { if (!(Test-Path (Join-Path (Split-Path $exe) "resources\$f"))) { throw "The installer left out $f" } }
           $p = Start-Process $exe -PassThru; Start-Sleep 12
           if ($p.HasExited) { throw "The installed app closed by itself (code $($p.ExitCode))" }
           "Installed app is running. Installer: {0:N0} MB" -f ($setup.Length / 1MB)

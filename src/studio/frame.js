@@ -52,3 +52,36 @@ export async function enlarge(px, w, h, run, progress = () => {}, tile = 192, pa
   return o;
 }
 export const tilesFor = (w, h, tile = 192) => Math.ceil(w / tile) * Math.ceil(h / tile);
+
+/** How much real detail a photo holds, as a share of its width: 1 is sharp, .25 means a quarter of the pixels would show the same thing.
+ *  Big photos are often small ones made larger, or out of focus, so counting pixels isn't enough. `grey` is 0 to 1. */
+export function detail(grey, w, h) {
+  const S = 64, spots = []; for (let y = 0; y + S <= h; y += S) for (let x = 0; x + S <= w; x += S) { let d = 0; for (let j = 1; j < S; j += 2) for (let i = 1; i < S; i += 2) { const k = (y + j) * w + x + i; d += Math.abs(grey[k] - grey[k - 1]) + Math.abs(grey[k] - grey[k - w]); } spots.push([d, x, y]); }
+  if (!spots.length) return 1; const busy = spots.sort((a, b) => b[0] - a[0]).slice(0, Math.max(4, Math.min(48, Math.round(spots.length * .12)))); // edges tell; empty sky doesn't
+  for (const [n, k] of [[8, .125], [6, .17], [4, .25], [3, .33], [2, .5]]) { // shrink each spot n times, stretch it back, and see what was lost
+    let lost = 0, all = 0; const m = Math.floor(S / n); for (const [, x, y] of busy) {
+      const small = new Float32Array(m * m); let mean = 0; for (let j = 0; j < m * n; j++) for (let i = 0; i < m * n; i++) { const v = grey[(y + j) * w + x + i]; small[((j / n) | 0) * m + ((i / n) | 0)] += v / n / n; mean += v; } mean /= m * n * m * n;
+      const at = (i, j) => small[clamp(j, 0, m - 1) * m + clamp(i, 0, m - 1)]; for (let j = n; j < (m - 1) * n; j++) for (let i = n; i < (m - 1) * n; i++) { const u = (i + .5) / n - .5, v = (j + .5) / n - .5, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, o = (at(a, b) * (1 - f) + at(a + 1, b) * f) * (1 - g) + (at(a, b + 1) * (1 - f) + at(a + 1, b + 1) * f) * g, r = grey[(y + j) * w + x + i]; lost += (r - o) ** 2; all += (r - mean) ** 2; } }
+    if (lost < all * .012) return k;
+  }
+  return 1;
+}
+/** How much is going on along each edge of a photo. Plain sky and flat colour are near 0; wood, leaves and water are above .01. Measure it on a copy 600 pixels long. */
+export function edges(grey, w, h) {
+  const over = (x0, y0, x1, y1) => { let s = 0, n = 0; for (let y = Math.max(1, y0 | 0); y < y1; y += 2) for (let x = Math.max(1, x0 | 0); x < x1; x += 2) { const k = y * w + x; s += Math.min(.1, Math.abs(grey[k] - grey[k - 1]) + Math.abs(grey[k] - grey[k - w])); n++; } return n ? s / n : 0; };
+  return { l: over(0, 0, w * .1, h), r: over(w * .9, 0, w, h), t: over(0, 0, w, h * .1), b: over(0, h * .9, w, h) };
+}
+/** Shifts the colours of a redrawn edge so they meet the real photo's, most at the join and less further out. RGB floats; `side` pixels on the left were redrawn. */
+export function meet(made, real, w, h, side, strip = 16) {
+  if (side < 1) return made; const o = made.slice(), n = Math.min(strip, w - side), R = Math.max(2, Math.round(h * .05)), rows = new Float32Array(h * 3); for (let y = 0; y < h; y++) for (let x = side; x < side + n; x++) for (let c = 0; c < 3; c++) rows[y * 3 + c] += (real[(y * w + x) * 3 + c] - made[(y * w + x) * 3 + c]) / n;
+  for (let y = 0; y < h; y++) for (let c = 0; c < 3; c++) { let v = 0, k = 0; for (let d = -R; d <= R; d++) { const Y = y + d; if (Y < 0 || Y >= h) continue; const q = 1 - Math.abs(d) / (R + 1); v += rows[Y * 3 + c] * q; k += q; } v /= k; for (let x = 0; x < side + n; x++) { const i = (y * w + x) * 3 + c; o[i] = clamp(made[i] + v * (x < side ? 1 - .6 * ((side - x) / side) : 1), 0, 255); } }
+  return o;
+}
+/** Whether a redrawn part still belongs to the photo: in broad strokes it must match the quick fill, which never strays far. Both are RGB floats; `inside(x, y)` says which pixels were redrawn. */
+export function belongs(made, quick, w, h, inside, cell = 32) {
+  let off = 0, cells = 0; for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) { const a = [0, 0, 0]; let n = 0; for (let j = y; j < Math.min(h, y + cell); j++) for (let i = x; i < Math.min(w, x + cell); i++) if (inside(i, j)) { for (let c = 0; c < 3; c++) a[c] += made[(j * w + i) * 3 + c] - quick[(j * w + i) * 3 + c]; n++; } if (n > cell * 4) { off += Math.abs(a[0] + a[1] + a[2]) / 3 / n; cells++; } }
+  return !cells || off / cells < 36; // good results measured up to 24 against a poor quick fill
+}
+const by64 = (v) => clamp(Math.round(v / 64) * 64, 256, 1024);
+/** The size the picture model draws for a screen of this shape, in steps of 64. Larger ones take far longer and start to repeat things, so the HD model does the enlarging. */
+export const shapeFor = (ratio, short = 448) => { const r = ratio > 0 && Number.isFinite(ratio) ? clamp(ratio, .5, 2) : 1.6; return r >= 1 ? { w: by64(short * r), h: short } : { w: short, h: by64(short / r) }; };

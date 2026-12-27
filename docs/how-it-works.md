@@ -45,7 +45,35 @@ Each glass panel has a lens map: a small picture that says how far to bend the p
 
 The Claude Code widget reads the end of each recent session file every two seconds. The last entry says whether Claude is working, waiting for an answer or finished. A long command and a permission prompt look the same in that file, so after ten quiet minutes the widget says "No activity lately" instead of guessing.
 
-## 5. On Windows
+## 5. Living wallpapers
+
+A living wallpaper is a short description, not a picture: a place, a light, weather, six colours and a seed. `engine/world.js` draws it on the graphics chip about 30 times a second, at the size of the screen. It draws two pictures, one behind the clock and one in front, so a mountain can cover part of the time.
+
+Turning a sentence into that description takes two steps:
+
+1. `main/words.js` runs [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), which turns a sentence into 384 numbers. Sentences that mean similar things get similar numbers.
+2. `engine/describe.js` compares yours with about 100 phrases, such as "desert sand dunes" or "cold blue and teal", and picks the closest place, light, weather and colours. A word like *rain* or *green* settles its part outright.
+
+If nothing is close, the app says it isn't sure and offers four different places.
+
+Windows has to translate each scene's drawing code before its first use. Keeping that code short matters more than anything else here: random numbers come from a small prepared picture, and each point of the scene is worked out once. `test/gpu.spec.js` times it on Windows' own graphics route.
+
+To save power, scenes stop while hidden, locked or covered by a full-screen app. A laptop that can't keep up gets fewer pixels instead of a stutter.
+
+## 6. Pictures of anything
+
+Scenes in section 5 are drawn by code, so they can only show what someone wrote code for. Everything else goes to a picture model.
+
+1. **Understanding.** `engine/brief.js` looks for the subject, style, pose, place and light in the description. The language model from section 5 settles the subject when no word does. What's missing becomes a question, at most three. The answers and the person's own words are joined into one sentence, which the app shows before drawing.
+2. **Drawing.** `main/painter.js` starts [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with one of two models. **Quick** is DreamShaper 8 LCM, a Stable Diffusion 1.5 model that needs five steps instead of the usual 20 or more. **Best** is FLUX.2 klein 4B, which reads the description with a full language model (Qwen3 4B), so it follows it far more closely. Pictures are drawn 384 or 320 pixels tall and the HD model enlarges them, because drawing them larger takes far longer. Best uses three steps: on an Intel UHD laptop that takes 38 seconds against 58 for four steps at the earlier, larger size, with no visible loss. Two steps took 27 seconds but gave a fox two tails.
+3. **Changing.** The picture goes back to Best as a small reference copy, 400 pixels wide, with the words and "Keep everything else the same". Two steps are enough, because the reference holds the picture together. `main.js` remembers a fingerprint of every picture drawn since the app started and refuses any other, so a real photo can't be changed this way.
+4. **Checking.** The description is checked before drawing and the picture after. If the picture check can't run, the picture isn't shown.
+
+**Sides of a photo** use the Quick model. It needs to be told what the photo shows: without that, it filled a rocket's evening sky with leaves. The words only reach the empty sides, because a mask covers the photo and the original is put back on top. It starts from the quick fill, and `meet()` shifts the new part's colours until they match the photo at the join. `edges()` measures how busy the photo's edges are, since the quick fill looks better next to plain ones, and `belongs()` turns down a result that strays too far.
+
+**The download** is the one thing that goes online, and only after a click. Each file's size and SHA-256 fingerprint are in `main/recipe.js`, and a file that doesn't match is thrown away.
+
+## 7. On Windows
 
 The desktop version is a window placed between the wallpaper and the icons. Windows 11 24H2 changed how those layers are arranged, so both arrangements are handled. If Explorer restarts, the window is placed again.
 

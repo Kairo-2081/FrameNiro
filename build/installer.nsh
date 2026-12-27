@@ -5,6 +5,7 @@
   ${GetOptions} $R8 "/KEEP_APP_DATA" $R9
   ${If} ${Errors}
     ${IfNot} ${isUpdated}
+      RMDir /r "$LOCALAPPDATA\FrameNiro\picture-model"
       ReadRegDWORD $R9 HKCU "Software\FrameNiro" "RemovedLockScreen"
       ReadRegDWORD $R8 HKCU "Software\FrameNiro" "AnswersLockKey"
       ${If} $R8 == 1
