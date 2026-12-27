@@ -26,4 +26,6 @@ jobs:
       - if: steps.new.outputs.yes == 'True'
         shell: pwsh
         run: |
-          gh release create ${{ steps.new.outputs.tag }} (Get-ChildItem dist/FrameNiro-Setup-*.exe).FullName --target ${{ github.sha }} --title "FrameNiro ${{ steps.new.outputs.tag }}" --generate-notes
+          $setup = Get-ChildItem dist/FrameNiro-Setup-*.exe; $sum = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          "The installer isn't code-signed, so Windows warns before running it. To check that your copy is the one built here, run ``Get-FileHash $($setup.Name)`` in PowerShell and compare it with this:`n`n``$sum``" | Set-Content notes.md -Encoding utf8
+          gh release create ${{ steps.new.outputs.tag }} $setup.FullName --target ${{ github.sha }} --title "FrameNiro ${{ steps.new.outputs.tag }}" --notes-file notes.md --generate-notes
