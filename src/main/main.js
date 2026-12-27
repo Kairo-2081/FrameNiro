@@ -8,12 +8,14 @@ import * as screens from "./screens.js";
 import * as feeds from "./feeds.js";
 import * as local from "./local.js";
 import { TAPPABLE } from "../engine/layout.js";
+import * as memory from "./memory.js";
 import { contactLink, fromEditor, nextFocus } from "./rules.js";
 import { setLockPicture } from "./lockpicture.js";
 import { replaceInfo, replaceLock } from "./replace.js";
 import { openPolicy } from "./lockpolicy.js";
 import * as painter from "./painter.js";
-import { sidesFor, changeFor, shapeFor, SHORT } from "./recipe.js";
+import { sidesFor, changeFor, shapeFor, SHORT, MEMORY } from "./recipe.js";
+import { freemem, totalmem } from "node:os";
 import { compose, refuse } from "../engine/brief.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
@@ -73,9 +75,12 @@ const state = () => ({ board: store.board(), feeds: facts(), settings: store.set
 let editing = [], soon = false; // `soon` is just before the design appears by itself, so its widgets are fresh
 function needs() {
   const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || screens.idleSeen() || soon) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
-  const wants = s.current ? (look?.widgets || []).map((w) => w.kind) : []; feeds.keep(wants.some((k) => k === "music" || k === "notes")); local.keep(wants.some((k) => k === "claude" || k === "system"));
-  feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); local.want({ claude: all.includes("claude"), system: all.includes("system") }); screens.setTappable(shown.some((k) => TAPPABLE.includes(k)));
+  const wants = s.current ? (look?.widgets || []).map((w) => w.kind) : []; feeds.keep(wants.some((k) => k === "music" || k === "notes")); local.keep(wants.some((k) => k === "claude" || k === "system" || k === "boost"));
+  feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); local.want({ claude: all.includes("claude"), system: all.includes("system"), boost: all.includes("boost") }); screens.setTappable(shown.some((k) => TAPPABLE.includes(k)));
 }
+/** Frees memory for the booster widget, or before drawing. */
+const free = () => { const p = memory.relieve(app.getAppMetrics().map((m) => m.pid)); local.refresh("boost"); return p.then((r) => { local.refresh("boost"); return r; }); };
+function booster() { const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, w = look?.widgets?.find((x) => x.kind === "boost"); if (w && w.auto !== false && freemem() / totalmem() < .15 && Date.now() - (memory.lately()?.at || 0) > 15 * 60000) free(); }
 /** Says so when the focus timer runs out, even if no widget is in view. */
 let bell;
 function setBell() { clearTimeout(bell); const f = store.board().focus; if (!f?.end) return; const ring = () => { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); if (Notification.isSupported()) new Notification({ title: "Focus time is over", body: `${f.minutes} minute${f.minutes === 1 ? "" : "s"} done. Take a break.` }).show(); tell(); }; if (f.end <= Date.now()) { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); return; } bell = setTimeout(ring, f.end - Date.now()); }
@@ -98,6 +103,8 @@ async function decent(png) { const b = nativeImage.createFromBuffer(png).resize(
 /** Fingerprints of the pictures drawn here, because only those can be changed by typing. Nobody's own photo ever can. */
 const drawn = new Set(), mark = (b) => createHash("sha256").update(Buffer.from(b)).digest("hex"), KNOWN = /^(stopped|busy|missing|memory)$/;
 async function drawing(job, body) {
+  const short = () => freemem() < MEMORY[job.level] && !process.env.FRAMENIRO_DATA; if (short()) await free();
+  if (short()) { const t = memory.top(); return { problem: "memory", why: `There still isn't enough free memory, even after clearing what was idle. ${t ? `${t.name} is using ${memory.gb(t.bytes)}, so closing it would help most.` : "Close a few apps or browser tabs, then try again."}` }; }
   try {
     const png = await painter.paint(job, (s) => send("painting", s)); if (!(await decent(png))) return { problem: "unsuitable" }; drawn.add(mark(png));
     if (studio && !studio.isDestroyed() && !studio.isFocused() && Notification.isSupported()) { const n = new Notification({ title: "Your wallpaper is ready", body: body.slice(0, 80) }); n.on("click", openStudio); n.show(); } return { png };
@@ -145,7 +152,7 @@ app.whenReady().then(() => {
   on("painter", () => painter.status());
   on("painter-fetch", (level) => { painter.fetchModel(level); }); on("painter-stop", () => painter.stopFetching()); on("painter-remove", () => painter.removeModel()); on("paint-stop", () => painter.cancel());
   on("paint", (want) => paint(want)); on("alter", (want) => alter(want)); on("felt", (level, change, seconds) => painter.felt(level, !!change, +seconds));
-  on("sides", async (picture, mask, w, h, about) => { about = String(about ?? "").replace(/[<>()[\]{}\\|]/g, " ").trim().slice(0, 120); if (!about || refuse(about)) throw new Error("Not allowed"); if (![w, h].every((v) => Number.isInteger(v) && v >= 256 && v <= 1024 && v % 64 === 0) || !(picture?.byteLength < 1e7 && mask?.byteLength < 1e7)) throw new Error("Wrong shape"); return painter.paint({ prompt: sidesFor(about), init: picture, mask, strength: .65, w, h, seed: 7 }, (s) => send("painting", { ...s, preview: null })); });
+  on("sides", async (picture, mask, w, h, about) => { about = String(about ?? "").replace(/[<>()[\]{}\\|]/g, " ").trim().slice(0, 120); if (!about || refuse(about)) throw new Error("Not allowed"); if (![w, h].every((v) => Number.isInteger(v) && v >= 256 && v <= 1024 && v % 64 === 0) || !(picture?.byteLength < 1e7 && mask?.byteLength < 1e7)) throw new Error("Wrong shape"); if (freemem() < MEMORY.quick && !process.env.FRAMENIRO_DATA) await free(); return painter.paint({ prompt: sidesFor(about), init: picture, mask, strength: .65, w, h, seed: 7 }, (s) => send("painting", { ...s, preview: null })); });
   on("shown", (e) => !!BrowserWindow.fromWebContents(e.sender)?.isVisible());
   on("painted", (e) => screens.painted(e.sender));
   on("save", (scene, files) => { const s = store.saveScene(scene, files); tell(); return s; });
@@ -155,7 +162,7 @@ app.whenReady().then(() => {
   on("task", (id) => { const b = store.board(); store.board({ ...b, tasks: b.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }); tell(); });
   on("media", (cmd) => feeds.send(cmd));
   on("contact", (id) => { const url = contactLink(store.board().contacts.find((c) => c.id === id)); if (url) shell.openExternal(url); return !!url; });
-  on("focus", (act, minutes) => { store.board({ ...store.board(), focus: nextFocus(store.board().focus, act, minutes, Date.now()) }); setBell(); tell(); });
+  on("boost", () => free()); on("focus", (act, minutes) => { store.board({ ...store.board(), focus: nextFocus(store.board().focus, act, minutes, Date.now()) }); setBell(); tell(); });
   on("app", async (id) => { const a = store.board().apps.find((x) => x.id === id); return a ? !(await shell.openPath(a.path)) : false; });
   on("add-app", async () => {
     const menuDir = join(process.env.ProgramData || "", "Microsoft", "Windows", "Start Menu", "Programs"), r = await dialog.showOpenDialog(studio, { title: "Choose an app", ...(existsSync(menuDir) ? { defaultPath: menuDir } : {}), properties: ["openFile", "noResolveAliases", "dontAddToRecent"], filters: [{ name: "Apps", extensions: ["lnk", "exe", "url"] }] }); if (r.canceled) return store.board();
@@ -184,7 +191,7 @@ app.whenReady().then(() => {
   for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(() => { screens.showDesktop(); screens.prepare(); }, 1200); });
   powerMonitor.on("lock-screen", screens.windowsLocked); powerMonitor.on("unlock-screen", screens.windowsUnlocked);
   shortcut = ["Control+Alt+L", "Control+Alt+Shift+L"].find((k) => globalShortcut.register(k, () => screens.showIdle("lock"))) || null;
-  screens.onSeen(needs); setInterval(() => { const next = screens.idleDue(12); if (next !== soon) { soon = next; needs(); } if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
+  screens.onSeen(needs); setInterval(booster, 60000); setInterval(() => { const next = screens.idleDue(12); if (next !== soon) { soon = next; needs(); } if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
   const share = () => { const d = facts(); screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }; feeds.onFeed(share); local.onChange(share); setBell(); store.sweepGallery(); needs();
   login(); if (store.settings().lockKey) release(); watchKey(); screens.prepare(); screens.showDesktop(); if (process.argv.includes("--hidden") && !again && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
