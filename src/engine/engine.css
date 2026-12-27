@@ -64,3 +64,7 @@
 @media (prefers-reduced-motion:reduce){.rl .grab,.rl .cc small em{animation:none}}
 .rl.rest *{animation:none!important}
 .rl .bo{align-items:center}.rl .bo button.go{height:calc(var(--u)*4);padding:0 calc(var(--u)*1.5);border-radius:calc(var(--u)*2);background:rgba(255,255,255,.92);color:#1b1a22;font-weight:650;font-size:calc(var(--u)*1.5);white-space:nowrap}.rl .bo button.go:disabled{opacity:.6}.rl .bo.tall{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;height:100%}.rl .bo p{font-size:calc(var(--u)*1.6)}.rl .bo footer{display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--u)*1.5)}
+/* the cover as the whole panel, darkened where the words sit */
+.rl .mu .back{position:absolute;inset:calc(var(--u)*.35);border-radius:calc(var(--u)*2.7);background:center/cover;overflow:hidden;z-index:-1}.rl .mu .back::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.rl .mu.fill{position:static}.rl .mu.fill:not(.tall) .back{filter:blur(calc(var(--u)*.55)) saturate(1.2);clip-path:inset(0 round calc(var(--u)*2.7))}.rl .mu.fill:not(.tall) .back::after{background:#0a081e8c}.rl .mu.fill:not(.tall) .art{box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.4) #0006}
+.rl .mu.fill.tall .art{visibility:hidden;height:calc(var(--u)*7);width:0}.rl .mu.fill.tall{grid-template-columns:0 1fr}.rl .mu.fill.tall .tx{align-self:end}.rl .mu.fill.tall .tx b{font-size:calc(var(--u)*2.3)}.rl .mu.fill.tall .back::after{background:linear-gradient(#0a081e1a,#0a081ed6 88%)}
