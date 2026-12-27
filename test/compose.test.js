@@ -20,3 +20,9 @@ test("the clock stays on screen at common laptop shapes", () => { for (const d o
 test("heads aren't cropped out of square and portrait photos", () => { const p = { ...photo((x, y) => Math.abs(x - .5) < .3 && y > .1, [.2, .1, .8, 1]), w: 2000, h: 2600 }; const { look, m } = place({ backdrop: "photo", face: "tall", layout: "line", photo: {} }, p); assert.ok(m.head >= .0, JSON.stringify(look)); });
 test("bright photos get a dark clock", () => { const d = designs({ ...person, light: map(() => .95) }, pal)[0]; assert.notEqual(d.look.colour, "#ffffff"); });
 test("a photo always covers the screen with room to move", () => { for (const x of [0, .5, 1]) for (const zoom of [.5, 1, 2]) { const r = photoRect(1600, 1000, 3000, 2000, { x, y: x, zoom }); assert.ok(r.x < 0 && r.y < 0 && r.x + r.w > 1600 && r.y + r.h > 1000); assert.ok(r.w >= 1600 * OVERSCAN - 1e-6); } });
+
+test("white text stays readable however bright the wallpaper is", async () => {
+  const { dimming, solids } = await import("../src/studio/glow.js"), { contrast, mix, hex } = await import("../src/engine/colour.js"), fill = (...c) => Uint8ClampedArray.from({ length: 1600 }, (_, i) => (i % 4 === 3 ? 255 : c[i % 4]));
+  for (const c of [[255, 255, 255], [240, 230, 90], [120, 190, 255], [230, 90, 40], [90, 90, 90], [10, 12, 30]]) { const k = dimming(fill(...c)), back = hex(c.map((v) => v * k)), s = solids(fill(...c)); assert.ok(contrast(mix(back, "#ffffff", .77), back) > 4.5, `${c}`); assert.ok(contrast("#ffffff", s.ink) > 10); assert.ok(contrast(mix(s.deep, "#ffffff", .77), s.deep) > 6); }
+  assert.equal(dimming(fill(10, 12, 30)), .8);
+});

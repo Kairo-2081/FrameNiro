@@ -19,9 +19,10 @@ export const KINDS = {
   countdown:{ label: "Countdown",     sizes: [[2, 1], [2, 2]] },
   month:    { label: "Month",         sizes: [[3, 3]] },
   system:   { label: "System",        sizes: [[3, 1]] },
+  boost:    { label: "Memory booster", sizes: [[3, 1], [3, 2]] },
 };
 /** Kinds with something to press. */
-export const TAPPABLE = ["photos", "music", "tasks", "contacts", "apps", "focus"];
+export const TAPPABLE = ["photos", "music", "tasks", "contacts", "apps", "focus", "boost"];
 export const sizeOf = (w) => KINDS[w.kind].sizes[Math.min(w.size || 0, KINDS[w.kind].sizes.length - 1)];
 export const unit = (W, H) => Math.min(H, W * .62) / 100;
 export const toPx = (x, y, W, H) => { const u = unit(W, H); return [W / 2 + (x - .5) * 160 * u, H / 2 + (y - .5) * 100 * u]; };

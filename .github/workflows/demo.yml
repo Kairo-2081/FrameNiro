@@ -42,49 +42,49 @@ jobs:
             key Return
             wait 2
             ## Describe a place, and it moves
-            click 917 24
+            click 881 26
             wait 2.5
-            click 560 188
+            click 552 195
             type a snowy forest at night
             wait 0.4
             key Return
             wait 4
-            move 348 597
+            move 349 589
             wait 2.5
             ## Change the clock to suit
-            click 348 597
+            click 349 589
             wait 2.5
-            click 1016 245
+            click 992 251
             wait 1.4
-            click 1088 245
+            click 1074 251
             wait 1.4
-            click 1160 245
+            click 1156 251
             wait 1.4
-            click 1060 697
+            click 1115 734
             wait 2.5
             ## Or start from a real photograph
-            click 917 24
+            click 881 26
             wait 1.5
-            click 1112 383
+            click 1105 394
             wait 2.5
-            click 620 520
+            click 615 505
             wait 4
-            click 1016 245
-            wait 2
+            move 500 420
+            wait 1.5
             ## Add widgets made of glass
-            click 1137 143
+            click 1109 151
             wait 0.8
-            click 1137 203
+            click 1033 210
             wait 2
             click 255 524
             wait 2
-            click 1137 203
+            click 1033 210
             wait 1
             type month
             wait 1
             click 255 240
             wait 2
-            click 1060 697
+            click 1115 734
             wait 3.5
             ## See it on the full screen
             key ctrl+alt+l

@@ -63,3 +63,4 @@
 @keyframes rl-nudge{0%,78%,100%{transform:none}86%{transform:translateY(-7px)}92%{transform:translateY(1px)}}
 @media (prefers-reduced-motion:reduce){.rl .grab,.rl .cc small em{animation:none}}
 .rl.rest *{animation:none!important}
+.rl .bo{align-items:center}.rl .bo button.go{height:calc(var(--u)*4);padding:0 calc(var(--u)*1.5);border-radius:calc(var(--u)*2);background:rgba(255,255,255,.92);color:#1b1a22;font-weight:650;font-size:calc(var(--u)*1.5);white-space:nowrap}.rl .bo button.go:disabled{opacity:.6}.rl .bo.tall{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;height:100%}.rl .bo p{font-size:calc(var(--u)*1.6)}.rl .bo footer{display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--u)*1.5)}
