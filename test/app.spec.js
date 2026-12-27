@@ -1,6 +1,6 @@
 import { test, expect, _electron as electron } from "@playwright/test";
 import { mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync, appendFileSync, existsSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 const root = join(import.meta.dirname, ".."), win = process.platform === "win32", shots = join(root, "test-results", "shots");
@@ -136,7 +136,7 @@ test("widget buttons work on the idle screen without closing it", async () => {
 });
 test("the gallery shows every widget and finds them by name", async () => {
   await page.evaluate(() => niro.settings({ current: "ridgeline" })); await page.reload(); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 }); await page.locator("#edit").click(); await page.getByRole("radio", { name: "Widgets" }).click(); await page.locator("#addw").click();
-  await expect(page.locator(".gallery article")).toHaveCount(15); await page.waitForTimeout(500); await page.screenshot({ path: join(shots, "gallery.png") }); await page.locator(".shelf").evaluate((e) => (e.scrollTop = 9999)); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, "gallery-2.png") });
+  await expect(page.locator(".gallery article")).toHaveCount(16); await page.waitForTimeout(500); await page.screenshot({ path: join(shots, "gallery.png") }); await page.locator(".shelf").evaluate((e) => (e.scrollTop = 9999)); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, "gallery-2.png") });
   await page.getByLabel("Search widgets").fill("spotify"); await expect(page.locator(".gallery article:visible")).toHaveCount(1); await page.getByLabel("Search widgets").fill("zzz"); await expect(page.locator(".nothing")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator(".gallery")).toHaveCount(0);
 });
 test("the Claude Code widget follows a session, and the others can be set up", async () => {
@@ -174,6 +174,12 @@ test("a song playing on Windows shows up, and pause really pauses it", async () 
   test.skip(!win, "Windows only"); const w = await windowWith("mode=desktop");
   await app.evaluate(async ({ BrowserWindow }) => { const p = new BrowserWindow({ show: false, webPreferences: { partition: "player" } }); globalThis.player = p; await p.loadURL("data:text/html,<title>p</title>"); await p.webContents.executeJavaScript(`(async()=>{const r=8000,n=r*40,b=new DataView(new ArrayBuffer(44+n*2)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));s(0,'RIFF');b.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,r,true);b.setUint32(28,r*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,n*2,true);for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.sin(i*.2)*5000,true);window.a=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'})));navigator.mediaSession.metadata=new MediaMetadata({title:'Test tone',artist:'FrameNiro'});navigator.mediaSession.setActionHandler('pause',()=>a.pause());navigator.mediaSession.setActionHandler('play',()=>a.play());await a.play()})()`, true); });
   await expect(w.locator(".w-music")).toContainText("Test tone", { timeout: 20000 }); await expect(w.locator(".w-music")).toContainText("FrameNiro"); await page.evaluate(() => niro.media("toggle")); await expect.poll(() => app.evaluate(() => globalThis.player.webContents.executeJavaScript("a.paused")), { timeout: 10000 }).toBe(true); await app.evaluate(() => globalThis.player.destroy());
+});
+test("the booster widget frees memory from an idle app and closes nothing", async () => {
+  test.skip(!win, "Windows only"); test.setTimeout(90000);
+  const hog = spawn("powershell.exe", ["-NoProfile", "-Command", "$b = New-Object byte[] 700MB; for ($i = 0; $i -lt $b.Length; $i += 4096) { $b[$i] = 7 }; Write-Output ready; Start-Sleep 80"]); await new Promise((r) => hog.stdout.once("data", r)); const size = () => +ps(`[math]::Round((Get-Process -Id ${hog.pid}).WorkingSet64 / 1MB)`).trim(), was = size(); expect(was).toBeGreaterThan(600);
+  await page.evaluate(() => niro.editing(["boost"])); await expect.poll(() => page.evaluate(async () => (await niro.state()).feeds.boost?.top?.name), { timeout: 20000 }).toBe("Powershell");
+  const r = await page.evaluate(() => niro.boost()), now = size(); console.log("WINS booster", was, "MB to", now, "MB, freed", Math.round(r.freed / 2 ** 20), "MB from", r.apps, "apps"); expect(now).toBeLessThan(was / 4); expect(r.freed).toBeGreaterThan(200 * 2 ** 20); expect(hog.exitCode).toBe(null); hog.kill(); await page.evaluate(() => niro.editing([]));
 });
 test("nothing keeps running for a design nobody can see", async () => {
   const before = (await page.evaluate(() => niro.state())).settings, helpers = () => +ps(`@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*-File*feeds.ps1*' -and $_.ProcessId -ne $PID }).Count`).trim();
