@@ -52,3 +52,8 @@ test("the booster only asks idle apps that nobody is using", async () => {
   assert.deepEqual(idleOnes(before, after, "code", [8]).map((x) => x.pid), [1]); // busy, in use, part of Windows, small, new and its own are all left alone
   assert.deepEqual(biggest(after), { name: "Chrome", bytes: 1200 * MB }); assert.equal(biggest([p(1, "a", 0, 20)]), null); assert.equal(gb(4.1 * 2 ** 30), "4.1 GB"); assert.equal(gb(312 * MB), "310 MB");
 });
+
+test("the song's cover can fill the widget, and falls back to a note without one", async () => {
+  const { preview } = await import("../src/engine/widgets.js"), d = (art) => ({ now: new Date(), media: { ok: true, art, song: { title: "A", artist: "B", length: 9 } } });
+  for (const size of [0, 1]) { assert.match(preview({ kind: "music", size }, d("x.png")), /class="back" style="background-image:url\(x\.png\)"/); assert.doesNotMatch(preview({ kind: "music", size, fill: false }, d("x.png")), /class="back"/); assert.doesNotMatch(preview({ kind: "music", size }, d(null)), /class="back"/); }
+});
