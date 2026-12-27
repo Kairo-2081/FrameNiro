@@ -15,7 +15,7 @@ function example(real, now) {
     tasks: ["Finish the lab report", "Print question papers", "Call home"].map((text, i) => ({ id: id(i), text, done: i === 2 })), contacts: ["Ayesha", "Nabil", "Ma", "Farhan"].map((name, i) => ({ id: id(i), name })), apps: [["Browser", "#5b8def"], ["Editor", "#7c5bd6"], ["Music", "#3fae7a"], ["Files", "#e8a33d"]].map(([name, c], i) => ({ id: id(i), name, icon: icon(c) })),
     claude: { ok: true, sessions: [{ project: "my-website", state: "working", step: "Editing index.html", at: +now }, { project: "lab-report", state: "done", step: "Finished", at: now - 6e5 }] }, system: { cpu: 23, memory: 61, disk: 48 }, focus: null };
 }
-const SAMPLE = (now) => ({ countdown: { title: "Term final", date: new Date(+now + 24 * 864e5).toLocaleDateString("en-CA") }, note: { text: "Small steps still get you there." }, clock: { zone: "Asia/Tokyo" }, photos: { photos: ["x"] } });
+const SAMPLE = (now) => ({ countdown: { title: "Term final", date: new Date(+now + 24 * 864e5).toLocaleDateString("en-CA") }, note: { text: "Small steps still get you there." }, clock: { zone: "Asia/Tokyo" }, photos: { photos: ["/assets/ready/balloon0/photo.jpg"] } });
 
 /** Opens the gallery. Calls onAdd(kind, size) when one is chosen. */
 export function openGallery({ backdrop, tint, h24, onAdd }) {

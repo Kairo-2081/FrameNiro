@@ -1,0 +1,16 @@
+name: Probe
+on: { push: { branches: [probe] } }
+jobs:
+  shot:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - shell: bash
+        env: { SETTINGS: "1" }
+        run: |
+          export ROOT="$(cygpath -w "$PWD")" OUT="$(cygpath -w "$RUNNER_TEMP")\\s"; mkdir -p "$RUNNER_TEMP/s"; node scripts/shots.mjs
+          base64 -w 3000 "$RUNNER_TEMP/s/settings.png" | sed 's/^/P:/'
