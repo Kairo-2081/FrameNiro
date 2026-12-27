@@ -205,20 +205,28 @@ The cover fills the panel, with the name, progress and buttons on top. It works 
 
 ## Lock screen
 
-<img src="./.github/assets/settings.png" alt="Every setting: desktop, idle time, sign-in, replacing the Windows lock screen, matching its picture, clock, movement, battery and startup" width="340" align="right" />
+<table>
+<tr>
+<td width="60%" valign="top">
 
 Choose where your screen appears:
 
-| Place | What you see |
-| --- | --- |
-| **When I sign in** | The full design, straight after the PIN |
-| **When idle** | The full design, after the time you choose |
-| **Windows lock screen** | The picture only. Windows adds its own clock. |
-| **Desktop** | Behind your icons |
+**When I sign in.** The full design, straight after the PIN.
+
+**When idle.** The full design, after the time you choose.
+
+**Windows lock screen.** The picture only. Windows adds its own clock.
+
+**Desktop.** Behind your icons.
 
 **Ctrl + Alt + L** shows it at any time.
 
-<br clear="right" />
+</td>
+<td width="40%" valign="top">
+<img src="./.github/assets/settings.png" alt="Every setting: desktop, idle time, sign-in, replacing the Windows lock screen, matching its picture, clock, movement, battery and startup" width="100%" />
+</td>
+</tr>
+</table>
 
 ### Replace the Windows lock screen
 
