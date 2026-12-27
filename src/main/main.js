@@ -20,7 +20,7 @@ if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DA
 const ROOT = join(import.meta.dirname, "..", ".."), own = (n) => join(ROOT, "assets", "models", n).replace("app.asar", "app.asar.unpacked");
 /** Each model's file, and the only input shapes it may be given. */
 const MODELS = { cutout: { file: [join(process.resourcesPath || "", "model", "cutout.onnx"), join(ROOT, "model", "cutout.onnx")].find(existsSync), fits: (d) => d.join() === "1,3,1024,1024" }, widen: { file: own("widen.onnx"), fits: (d) => d.join() === "1,4,512,512" }, hd: { file: own("hd.onnx"), fits: (d) => d.length === 4 && d[0] === 1 && d[1] === 3 && d[2] > 0 && d[2] <= 256 && d[3] > 0 && d[3] <= 256 }, check: { get file() { return painter.checker(); }, fits: (d) => d.join() === "1,3,384,384" } };
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 protocol.registerSchemesAsPrivileged([{ scheme: "frameniro", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.commandLine.appendSwitch("disable-component-update");
@@ -34,15 +34,18 @@ async function serve(req) {
   const file = g ? store.galleryFile(g[1]) : m ? store.sceneFile(m[1], m[2]) : /^\/(src\/(studio|player|engine)|assets)\//.test(path) && !path.includes("..") ? join(ROOT, path) : null;
   if (!file) return new Response(null, { status: 404 });
   try { return new Response(await readFile(file), { headers: { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": m ? "no-cache" : "max-age=3600",
-    "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'" } }); } catch { return new Response(null, { status: 404 }); }
+    "content-security-policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'" } }); } catch { return new Response(null, { status: 404 }); }
 }
 
 function openStudio() {
   if (studio && !studio.isDestroyed()) { studio.show(); studio.focus(); return; }
   studio = new BrowserWindow({ width: 1240, height: 800, minWidth: 980, minHeight: 660, show: false, title: "FrameNiro", backgroundColor: "#e9e7f0", icon: join(ROOT, "assets/icon/icon.png"), titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#211d3b", height: 48 }, webPreferences: { preload: join(ROOT, "src", "preload.cjs"), spellcheck: false } });
   studio.setMenu(null); studio.loadURL("frameniro://app/src/studio/index.html"); studio.once("ready-to-show", () => studio.show());
-  studio.on("close", (e) => { if (quitting || !store.settings().current) return; e.preventDefault(); studio.hide(); if (!store.settings().seenTray) { store.updateSettings({ seenTray: true }); if (Notification.isSupported()) new Notification({ title: "FrameNiro is still running", body: "It keeps your screen in place. Open it or quit from the icon near the clock." }).show(); } });
+  studio.on("close", (e) => { if (quitting || !store.settings().current) return; e.preventDefault(); tuck(); if (!store.settings().seenTray) { store.updateSettings({ seenTray: true }); if (Notification.isSupported()) new Notification({ title: "FrameNiro is still running", body: "It keeps your screen in place. Open it or quit from the icon near the clock." }).show(); } });
 }
+
+/** Closing the window leaves FrameNiro near the clock. The page goes too, which frees its memory, unless something unfinished is open in it. */
+async function tuck() { const w = studio; w.hide(); let busy = true; try { busy = painter.status().painting || !["home", "living"].includes(await w.webContents.executeJavaScript("document.body.dataset.view")); } catch { /* keep it */ } if (!busy && tray && !w.isDestroyed() && !w.isVisible()) { editing = []; w.destroy(); if (studio === w) studio = null; needs(); } }
 
 let shortcut = null;
 /** The watcher for Win + L runs only while that setting is on. If it ever stops, Win + L goes back to Windows. */
@@ -67,9 +70,10 @@ function runModel(name, tensor, dims) {
 const facts = () => ({ ...feeds.latest(), ...local.latest() });
 const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching, painter: painter.status(), gentle: !!again, version: app.getVersion() });
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
-let editing = [];
+let editing = [], soon = false; // `soon` is just before the design appears by itself, so its widgets are fresh
 function needs() {
-  const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || s.idle || s.welcome) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
+  const s = store.settings(), look = s.current === "ridgeline" ? store.ridgelineLook() : store.scenes().find((x) => x.id === s.current)?.look, shown = s.current && (s.desktop || screens.idleSeen() || soon) ? (look?.widgets || []).map((w) => w.kind) : [], all = [...shown, ...editing];
+  const wants = s.current ? (look?.widgets || []).map((w) => w.kind) : []; feeds.keep(wants.some((k) => k === "music" || k === "notes")); local.keep(wants.some((k) => k === "claude" || k === "system"));
   feeds.want({ media: all.includes("music"), notes: all.includes("notes") }); local.want({ claude: all.includes("claude"), system: all.includes("system") }); screens.setTappable(shown.some((k) => TAPPABLE.includes(k)));
 }
 /** Says so when the focus timer runs out, even if no widget is in view. */
@@ -158,7 +162,7 @@ app.whenReady().then(() => {
     const path = r.filePaths[0], b = store.board(); let pic = null; try { const i = await app.getFileIcon(path, { size: "large" }); if (!i.isEmpty()) pic = i.toDataURL(); } catch { /* its initials are shown instead */ }
     const saved = store.board({ ...b, apps: [...b.apps, { id: randomUUID(), name: path.split(/[\\/]/).pop().replace(/\.(lnk|exe|url)$/i, ""), path, icon: pic }] }); tell(); return saved; });
   on("photo", (bytes) => store.addPhoto(bytes));
-  on("photos", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose photos", properties: ["openFile", "multiSelections"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp"] }] }); return r.canceled ? [] : Promise.all(r.filePaths.slice(0, 30).map((f) => readFile(f))); });
+  on("photos", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose photos", properties: ["openFile", "multiSelections"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp", "heic", "heif"] }] }); return r.canceled ? [] : Promise.all(r.filePaths.slice(0, 30).map((f) => readFile(f))); });
   on("editing", (kinds) => { editing = Array.isArray(kinds) ? kinds : []; needs(); });
   on("allow-notes", () => { shell.openExternal("ms-settings:privacy-notifications"); });
   on("retry-feeds", () => feeds.again());
@@ -174,13 +178,13 @@ app.whenReady().then(() => {
   on("leaving", () => screens.leaveIdle());
   on("idle-end", () => screens.endIdle());
   on("lift", (v, e) => screens.liftIdle(v, e.sender));
-  on("pick", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose a photo", properties: ["openFile"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp"] }] }); if (r.canceled) return null; return { name: r.filePaths[0].split(/[\\/]/).pop(), bytes: await readFile(r.filePaths[0]) }; });
+  on("pick", async () => { const r = await dialog.showOpenDialog(studio, { title: "Choose a photo", properties: ["openFile"], filters: [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "avif", "bmp", "heic", "heif"] }] }); if (r.canceled) return null; return { name: r.filePaths[0].split(/[\\/]/).pop(), bytes: await readFile(r.filePaths[0]) }; });
 
   const icon = nativeImage.createFromPath(join(ROOT, "assets/icon/tray.png")); try { tray = new Tray(icon); tray.setToolTip("FrameNiro"); tray.on("click", openStudio); menu(); } catch { tray = null; }
   for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(() => { screens.showDesktop(); screens.prepare(); }, 1200); });
   powerMonitor.on("lock-screen", screens.windowsLocked); powerMonitor.on("unlock-screen", screens.windowsUnlocked);
   shortcut = ["Control+Alt+L", "Control+Alt+Shift+L"].find((k) => globalShortcut.register(k, () => screens.showIdle("lock"))) || null;
-  setInterval(() => { if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
+  screens.onSeen(needs); setInterval(() => { const next = screens.idleDue(12); if (next !== soon) { soon = next; needs(); } if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
   const share = () => { const d = facts(); screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }; feeds.onFeed(share); local.onChange(share); setBell(); store.sweepGallery(); needs();
   login(); if (store.settings().lockKey) release(); watchKey(); screens.prepare(); screens.showDesktop(); if (process.argv.includes("--hidden") && !again && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
