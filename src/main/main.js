@@ -39,7 +39,7 @@ async function serve(req) {
 
 function openStudio() {
   if (studio && !studio.isDestroyed()) { studio.show(); studio.focus(); return; }
-  studio = new BrowserWindow({ width: 1240, height: 800, minWidth: 980, minHeight: 660, show: false, title: "FrameNiro", backgroundColor: "#e9e7f0", icon: join(ROOT, "assets/icon/icon.png"), titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#211d3b", height: 48 }, webPreferences: { preload: join(ROOT, "src", "preload.cjs"), spellcheck: false } });
+  studio = new BrowserWindow({ width: 1240, height: 800, minWidth: 980, minHeight: 660, show: false, title: "FrameNiro", backgroundColor: "#17151b", icon: join(ROOT, "assets/icon/icon.png"), titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#ffffff", height: 48 }, webPreferences: { preload: join(ROOT, "src", "preload.cjs"), spellcheck: false } });
   studio.setMenu(null); studio.loadURL("frameniro://app/src/studio/index.html"); studio.once("ready-to-show", () => studio.show());
   studio.on("close", (e) => { if (quitting || !store.settings().current) return; e.preventDefault(); tuck(); if (!store.settings().seenTray) { store.updateSettings({ seenTray: true }); if (Notification.isSupported()) new Notification({ title: "FrameNiro is still running", body: "It keeps your screen in place. Open it or quit from the icon near the clock." }).show(); } });
 }

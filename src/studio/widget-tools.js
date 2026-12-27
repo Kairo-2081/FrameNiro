@@ -23,7 +23,7 @@ export function widgetTools(host, c) {
   }
   const K = KINDS[w.kind], names = K.sizes.length > 1 ? NAMES[3 - K.sizes.length] : null;
   host.append(make(`<div class="crumb"><button id="allw">All widgets</button><b>${K.label}</b></div>`)); document.getElementById("allw").onclick = () => pick(null);
-  if (names) { const s = make(`<div role="radiogroup" aria-label="Size"><span class="lab">Size</span><div class="opts ${names.length === 3 ? "three" : ""}">${names.map((n, i) => `<button role="radio" data-s="${i}" aria-checked="${(w.size || 0) === i}">${n}</button>`).join("")}</div></div>`); s.querySelectorAll("button").forEach((b) => (b.onclick = () => { edit({ size: +b.dataset.s }); c.redraw(); })); host.append(s); }
+  if (names) { const s = make(`<div role="radiogroup" aria-label="Size"><span class="lab">Size</span><div class="opts n${names.length}">${names.map((n, i) => `<button role="radio" data-s="${i}" aria-checked="${(w.size || 0) === i}">${n}</button>`).join("")}</div></div>`); s.querySelectorAll("button").forEach((b) => (b.onclick = () => { edit({ size: +b.dataset.s }); c.redraw(); })); host.append(s); }
   const board = c.board(), save = async (b) => { await c.saveBoard(b); c.redraw(); };
 
   if (w.kind === "photos") {
@@ -47,7 +47,7 @@ export function widgetTools(host, c) {
   }
   if (w.kind === "notes") {
     const box = make(`<div><div class="line"><label for="open">Show message text<small>Off, it shows only the app and how many. Anyone near your laptop can read this widget.</small></label><input class="sw" type="checkbox" role="switch" id="open" ${w.open ? "checked" : ""}></div></div>`); box.querySelector("input").onchange = (e) => edit({ open: e.target.checked }); host.append(box);
-    if (c.feeds().notes?.ok === false) { const a = make(`<div class="ask"><p>Windows hasn't let FrameNiro read notifications yet. In Windows Settings, turn on notification access for apps, then check again.</p><div class="opts"><button id="aw">Open Settings</button><button id="ar">Check again</button></div></div>`); a.querySelector("#aw").onclick = () => niro.allowNotes(); a.querySelector("#ar").onclick = () => niro.retryFeeds(); host.append(a); }
+    if (c.feeds().notes?.ok === false) { const a = make(`<div class="ask"><p>Windows hasn't let FrameNiro read notifications yet. In Windows Settings, turn on notification access for apps, then check again.</p><div class="row"><button id="aw">Open Settings</button><button id="ar">Check again</button></div></div>`); a.querySelector("#aw").onclick = () => niro.allowNotes(); a.querySelector("#ar").onclick = () => niro.retryFeeds(); host.append(a); }
   }
   if (w.kind === "claude") host.append(make(`<p class="small">Shows Claude Code sessions running on this laptop: the project, the current step, and whether it needs you. It can't see chats on claude.ai or sessions that run in the cloud. Your messages are never shown or saved.</p>`));
   if (w.kind === "system") host.append(make(`<p class="small">Updates every three seconds. A ring turns red at 90%.</p>`));
