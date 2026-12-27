@@ -3,6 +3,9 @@
 import { open, readdir, stat, statfs } from "node:fs/promises";
 import { homedir, cpus, totalmem, freemem } from "node:os";
 import { basename, join, win32 } from "node:path";
+import { cpuUse } from "./cpu.js";
+import { reading } from "./memory.js";
+export { cpuUse };
 
 const TAIL = 128 * 1024, RECENT = 12 * 3600e3, QUIET = 10 * 60e3;
 const name = (p) => win32.basename(basename(String(p || "")));
@@ -32,16 +35,17 @@ async function claude() {
   const rank = { asking: 0, working: 1, done: 2, quiet: 3 }; return { ok: true, sessions: sessions.sort((a, b) => rank[a.state] - rank[b.state] || b.at - a.at).slice(0, 3) };
 }
 let last;
-export function cpuUse(before, after) { const sum = (l) => l.reduce((t, c) => { const v = Object.values(c.times).reduce((a, b) => a + b, 0); return [t[0] + v, t[1] + c.times.idle]; }, [0, 0]), [a, ai] = sum(before), [b, bi] = sum(after); return b > a ? Math.round(100 * (1 - (bi - ai) / (b - a))) : 0; }
 async function system() { const c = cpus(), cpu = last ? cpuUse(last, c) : 0; last = c; const d = await statfs(homedir()).catch(() => null); return { cpu, memory: Math.round(100 * (1 - freemem() / totalmem())), disk: d ? Math.round(100 * (1 - d.bavail / d.blocks)) : null }; }
 
-const READ = { claude: [claude, 2000], system: [system, 3000] }, now = {}, timers = {}; let listener = () => {};
-export const latest = () => ({ claude: now.claude || null, system: now.system || null });
+const READ = { claude: [claude, 2000], system: [system, 3000], boost: [async () => reading(), 6000] }, now = {}, timers = {}, again = {}; let listener = () => {};
+export const latest = () => ({ claude: now.claude || null, system: now.system || null, boost: now.boost || null });
+/** Reads one of them again at once. */
+export const refresh = (k) => again[k]?.();
 export const onChange = (f) => (listener = f);
 let keeping = false; export const keep = (on) => (keeping = on);
 export function want(next) {
   for (const [k, [read, every]] of Object.entries(READ)) {
-    if (!next[k]) { clearInterval(timers[k]); delete timers[k]; if (!keeping) delete now[k]; if (k === "system") last = null; continue; } if (timers[k]) continue; let busy = false, was = "";
-    const go = async () => { if (busy) return; busy = true; try { const v = await read(), s = JSON.stringify(v); if (timers[k] && s !== was) { was = s; now[k] = v; listener(); } } finally { busy = false; } }; timers[k] = setInterval(go, every); go();
+    if (!next[k]) { clearInterval(timers[k]); delete timers[k]; delete again[k]; if (!keeping) delete now[k]; if (k === "system") last = null; continue; } if (timers[k]) continue; let busy = false, was = "";
+    const go = async () => { if (busy) return; busy = true; try { const v = await read(), s = JSON.stringify(v); if (timers[k] && s !== was) { was = s; now[k] = v; listener(); } } finally { busy = false; } }; again[k] = go; timers[k] = setInterval(go, every); go();
   }
 }
