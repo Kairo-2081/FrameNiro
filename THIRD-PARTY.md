@@ -16,7 +16,7 @@
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the model | MIT |
 | [Electron](https://github.com/electron/electron) | App shell | MIT |
 | [Koffi](https://koffi.dev) | Calling Windows | MIT |
-| Sofia Sans Extra Condensed, Bodoni Moda, Outfit, Figtree | Clock and interface type | SIL Open Font Licence 1.1, in [assets/fonts/LICENSES.txt](./assets/fonts/LICENSES.txt) |
+| Sofia Sans Extra Condensed, Bodoni Moda, Outfit, Figtree, Instrument Sans | Clock, widget and interface type | SIL Open Font Licence 1.1, in [assets/fonts/LICENSES.txt](./assets/fonts/LICENSES.txt) |
 | 33 photographs in `assets/ready` | Ready wallpapers | CC0, with each photographer named in [CREDITS.md](./assets/ready/CREDITS.md) |
 | Coffee and rocket photos in `test/photos` | Tests and README pictures | CC0, from [scikit-image](https://github.com/scikit-image/scikit-image) |
 
