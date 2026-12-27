@@ -48,7 +48,7 @@ test("iPhone photos are known by their contents, not their name", async () => {
 
 test("the booster only asks idle apps that nobody is using", async () => {
   const { idleOnes, biggest, gb } = await import("../src/main/memory.js"), MB = 2 ** 20, p = (pid, exe, used, mb) => ({ pid, exe, used, bytes: mb * MB });
-  const before = [p(1, "chrome", 100, 900), p(2, "chrome", 100, 300), p(3, "code", 50, 700), p(4, "spotify", 10, 200), p(5, "explorer", 5, 300), p(6, "claude", 5, 30), p(8, "claude", 5, 600)], after = [p(1, "chrome", 100, 900), p(2, "chrome", 900, 300), p(3, "code", 50, 700), p(4, "spotify", 60, 200), p(5, "explorer", 5, 300), p(6, "claude", 5, 30), p(7, "new", 0, 800), p(8, "claude", 5, 600)];
+  const before = [p(1, "chrome", 100, 900), p(2, "chrome", 100, 300), p(3, "code", 50, 700), p(4, "spotify", 10, 200), p(5, "explorer", 5, 300), p(6, "claude", 5, 30), p(8, "claude", 5, 600)], after = [p(1, "chrome", 100, 900), p(2, "chrome", 900, 300), p(3, "code", 50, 700), p(4, "spotify", 60, 200), p(5, "explorer", 5, 300), p(6, "claude", 5, 30), p(7, "new", 0, 800), p(9, "svchost", 0, 9000), p(8, "claude", 5, 600)];
   assert.deepEqual(idleOnes(before, after, "code", [8]).map((x) => x.pid), [1]); // busy, in use, part of Windows, small, new and its own are all left alone
   assert.deepEqual(biggest(after), { name: "Chrome", bytes: 1200 * MB }); assert.equal(biggest([p(1, "a", 0, 20)]), null); assert.equal(gb(4.1 * 2 ** 30), "4.1 GB"); assert.equal(gb(312 * MB), "310 MB");
 });

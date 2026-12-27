@@ -5,7 +5,7 @@ import { cpus, freemem, totalmem } from "node:os";
 import { cpuUse } from "./cpu.js";
 const MB = 2 ** 20, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Parts of Windows a person would notice, and FrameNiro itself. */
-const LEAVE = new Set(["explorer", "dwm", "csrss", "winlogon", "sihost", "ctfmon", "audiodg", "textinputhost", "startmenuexperiencehost", "shellexperiencehost", "searchhost", "lockapp", "frameniro", "electron", "sd-cli", "vmmem", "vmmemwsl"]);
+const LEAVE = new Set(["explorer", "dwm", "csrss", "winlogon", "sihost", "ctfmon", "audiodg", "textinputhost", "startmenuexperiencehost", "shellexperiencehost", "searchhost", "lockapp", "frameniro", "electron", "sd-cli", "vmmem", "vmmemwsl", "svchost", "services", "lsass", "smss", "wininit", "msmpeng", "nissrv", "runtimebroker", "wmiprvse", "taskhostw", "searchindexer", "fontdrvhost", "conhost", "registry", "memory compression", "spoolsv", "trustedinstaller", "tiworker"]);
 const NAMES = { chrome: "Chrome", msedge: "Edge", msedgewebview2: "Edge parts", code: "VS Code", firefox: "Firefox", brave: "Brave", claude: "Claude", spotify: "Spotify", discord: "Discord", whatsapp: "WhatsApp", teams: "Teams", "ms-teams": "Teams", winword: "Word", excel: "Excel", powerpnt: "PowerPoint", idea64: "IntelliJ IDEA", pycharm64: "PyCharm", node: "Node.js", java: "Java", python: "Python" };
 export const nameOf = (exe) => NAMES[exe] || exe.charAt(0).toUpperCase() + exe.slice(1);
 /** The processes worth asking: big, idle between two looks, and not part of the app in use. `list` holds {pid, exe, used, bytes}. */

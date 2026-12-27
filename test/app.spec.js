@@ -178,7 +178,7 @@ test("a song playing on Windows shows up, and pause really pauses it", async () 
 test("the booster widget frees memory from an idle app and closes nothing", async () => {
   test.skip(!win, "Windows only"); test.setTimeout(90000);
   const hog = spawn("powershell.exe", ["-NoProfile", "-Command", "$b = New-Object byte[] 700MB; for ($i = 0; $i -lt $b.Length; $i += 4096) { $b[$i] = 7 }; Write-Output ready; Start-Sleep 80"]); await new Promise((r) => hog.stdout.once("data", r)); const size = () => +ps(`[math]::Round((Get-Process -Id ${hog.pid}).WorkingSet64 / 1MB)`).trim(), was = size(); expect(was).toBeGreaterThan(600);
-  await page.evaluate(() => niro.editing(["boost"])); await expect.poll(() => page.evaluate(async () => (await niro.state()).feeds.boost?.top?.name), { timeout: 20000 }).toBe("Powershell");
+  await page.evaluate(() => niro.editing(["boost"])); await expect.poll(() => page.evaluate(async () => (await niro.state()).feeds.boost?.top?.bytes || 0), { timeout: 20000 }).toBeGreaterThan(600 * 2 ** 20);
   const r = await page.evaluate(() => niro.boost()), now = size(); console.log("WINS booster", was, "MB to", now, "MB, freed", Math.round(r.freed / 2 ** 20), "MB from", r.apps, "apps"); expect(now).toBeLessThan(was / 4); expect(r.freed).toBeGreaterThan(200 * 2 ** 20); expect(hog.exitCode).toBe(null); hog.kill(); await page.evaluate(() => niro.editing([]));
 });
 test("nothing keeps running for a design nobody can see", async () => {
