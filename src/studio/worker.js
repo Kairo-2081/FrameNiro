@@ -1,5 +1,6 @@
 // Heavy photo work, off the interface thread. The photo never leaves this process except to be saved on this laptop.
 import { resize, guided, tidy, certainty, skyline, fillHole, bounds, doubt } from "./mask.js";
+import { openPhoto } from "./heic.js";
 import { palette } from "../engine/colour.js";
 import { gaps, widen, turn, mirror, enlarge, stepsFor, tilesFor, detail, edges, meet, belongs, shapeFor } from "./frame.js";
 
@@ -12,7 +13,7 @@ const blob = (c, type, quality) => c.convertToBlob({ type, quality });
 
 const steps = {
   async open({ file }) {
-    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { throw new Error("unreadable"); }
+    let bmp; try { bmp = await openPhoto(file); } catch { throw new Error("unreadable"); }
     if (Math.min(bmp.width, bmp.height) < 200) throw new Error("small");
     const k = Math.min(1, MAX / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k), photo = draw(bmp, w, h), bmp0 = { w: bmp.width, h: bmp.height }; bmp.close();
     const px = pixels(photo), grey = new Float32Array(w * h); for (let i = 0; i < grey.length; i++) grey[i] = (px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114) / 255;

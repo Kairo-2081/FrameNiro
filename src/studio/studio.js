@@ -59,7 +59,7 @@ function where() {
 
 /* ---------- a photo becomes six designs ---------- */
 async function pick() { const f = await niro.pick(); if (f) begin(new Blob([f.bytes]), f.name); }
-const SAY = { unreadable: ["That file couldn't be opened as a photo.", "Use a JPG, PNG, WebP or AVIF. iPhone HEIC photos need converting to JPG first."], small: ["That photo is too small to fill a laptop screen.", "Choose one at least 200 pixels on its short side."] };
+const SAY = { unreadable: ["That file couldn't be opened as a photo.", "Use a JPG, PNG, HEIC, WebP or AVIF."], small: ["That photo is too small to fill a laptop screen.", "Choose one at least 200 pixels on its short side."] };
 const stage = (a, b = "") => { $("stage").textContent = a; $("stageNote").textContent = b; };
 let flow; // cancels a fitting screen that is left behind
 async function begin(file, name = "Photo", made = null) {

@@ -12,6 +12,7 @@
 | [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), 4-bit file from [Unsloth](https://huggingface.co/unsloth/Qwen3-4B-GGUF), downloaded with it | Reading descriptions at Best quality | Apache 2.0 |
 | [TAESD](https://huggingface.co/madebyollin/taesd), downloaded with it | The last step of drawing | MIT |
 | [vit-base-nsfw-detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector), downloaded with it | Spotting unsuitable pictures | Apache 2.0 |
+| [libheif](https://github.com/strukturag/libheif) with libde265, built by [libheif-js](https://github.com/catdad-experiments/libheif-js) 1.23.7 | Opening iPhone HEIC photos | LGPL 3.0, in [assets/heic/LICENSE](./assets/heic/LICENSE). It is a separate, unchanged file, so it can be swapped for another build |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Running the model | MIT |
 | [Electron](https://github.com/electron/electron) | App shell | MIT |
 | [Koffi](https://koffi.dev) | Calling Windows | MIT |
@@ -19,4 +20,4 @@
 | 33 photographs in `assets/ready` | Ready wallpapers | CC0, with each photographer named in [CREDITS.md](./assets/ready/CREDITS.md) |
 | Coffee and rocket photos in `test/photos` | Tests and README pictures | CC0, from [scikit-image](https://github.com/scikit-image/scikit-image) |
 
-Before charging money for the app, have the models' licences and their training data terms checked.
+Before charging money for the app, have the models' licences and their training data terms checked. HEIC pictures use HEVC, which has patents that may need a licence in a paid product.
