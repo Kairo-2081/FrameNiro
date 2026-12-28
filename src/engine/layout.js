@@ -39,9 +39,20 @@ export function widgetsOf(look) {
 /** Snaps a centre, in pixels, to half-cells measured from the middle of the screen, so neighbours line up with even gaps. */
 export function snap(px, py, W, H) { const p = (PITCH / 2) * unit(W, H), [cx, cy] = toPx(.5, .828, W, H); return fromPx(cx + Math.round((px - cx) / p) * p, cy + Math.round((py - cy) / p) * p, W, H); }
 const hit = (a, b, g) => a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
-/** The free spot nearest the bottom centre that touches neither the clock nor another widget, with room left for a taskbar. */
-export function freeSpot(kind, size, list, clock, W, H) {
-  const p = (PITCH / 2) * unit(W, H), g = unit(W, H) * 1.2, bar = unit(W, H) * 7.5, low = toPx(.5, .828, W, H)[1], taken = [...list.map((w) => boxOf(w, W, H, bar)), ...(clock ? [clock] : [])]; let best = null;
-  for (let j = -16; j <= 0; j++) for (let i = -14; i <= 14; i++) { const cx = W / 2 + i * p, cy = low + j * p, w = { kind, size, ...fromPx(cx, cy, W, H) }, b = boxOf(w, W, H, bar); if (Math.abs(b.x + b.w / 2 - cx) > 1 || Math.abs(b.y + b.h / 2 - cy) > 1 || taken.some((t) => hit(b, t, g))) continue; const d = Math.abs(j) * 1.25 + Math.abs(i); if (!best || d < best.d) best = { d, x: w.x, y: w.y }; }
+/** The free spot nearest the bottom centre, or nearest `near`, that touches neither the clock nor another widget, with room left for a taskbar. */
+export function freeSpot(kind, size, list, clock, W, H, near) {
+  const p = (PITCH / 2) * unit(W, H), g = unit(W, H) * 1.2, bar = unit(W, H) * 7.5, low = toPx(.5, .828, W, H)[1], from = near && toPx(near.x, near.y, W, H), taken = [...list.map((w) => boxOf(w, W, H, bar)), ...(clock ? [clock] : [])]; let best = null;
+  for (let j = -16; j <= 0; j++) for (let i = -14; i <= 14; i++) { const cx = W / 2 + i * p, cy = low + j * p, w = { kind, size, ...fromPx(cx, cy, W, H) }, b = boxOf(w, W, H, bar); if (Math.abs(b.x + b.w / 2 - cx) > 1 || Math.abs(b.y + b.h / 2 - cy) > 1 || taken.some((t) => hit(b, t, g))) continue; const d = from ? Math.hypot(cx - from[0], cy - from[1]) : Math.abs(j) * 1.25 + Math.abs(i); if (!best || d < best.d) best = { d, x: w.x, y: w.y }; }
   return best && { x: best.x, y: best.y };
+}
+/** Spots for `n` more widgets like `w`, close around it and all one size. They get smaller together if that makes room for more.
+ *  With `together`, `w` changes size along with them. */
+export function spread(w, n, list, clock, W, H, together) {
+  const others = list.filter((x) => x.id !== w.id); let best = null;
+  for (let size = w.size || 0; size >= 0; size--) {
+    const placed = [...others, together ? { ...w, size } : w], spots = [];
+    while (spots.length < n) { const at = freeSpot(w.kind, size, placed, clock, W, H, w); if (!at) break; spots.push(at); placed.push({ kind: w.kind, size, ...at }); }
+    if (!best || spots.length > best.spots.length) best = { size, spots }; if (spots.length === n) break;
+  }
+  return best;
 }
