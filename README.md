@@ -185,6 +185,16 @@ The cover fills the panel, with the name, progress and buttons on top. It works 
 
 Pick Small, Medium or Large, or drag a corner of a widget to make it any size. Its text and pictures grow with it, it moves to a fuller layout when there's room, and its edges still line up with its neighbours. It stops before the words get too small to read.
 
+### A stylist
+
+Open the **Stylist** tab in the editor and it looks at your screen the way a designer would:
+
+- **What's wrong.** A widget over someone's face, a clock that's hard to read, too many things competing. Each comes with a button that fixes it.
+- **Better arrangements.** Up to three, made for your picture, each with the reason it works. They keep clear of your subject and tuck the clock behind it where they can.
+- **What you ask for.** Type *for studying*, *fewer widgets*, *bigger clock* or *keep the left side empty*, or pick Study, Music, Memories, Calm or Everyday.
+
+It learns which arrangements you pick. It isn't a chatbot: it measures your picture and follows design rules, so it answers at once and nothing leaves the laptop.
+
 ### All 16
 
 <img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
