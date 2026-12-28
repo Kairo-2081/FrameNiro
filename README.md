@@ -181,6 +181,10 @@ Press **Widgets** under any screen, choose from 16, and drag them anywhere. The 
 
 The cover fills the panel, with the name, progress and buttons on top. It works with Spotify and other players that use Windows' media controls, and needs no login. Prefer plain glass? Turn the fill off in the widget's settings.
 
+### Any size
+
+Pick Small, Medium or Large, or drag a corner of a widget to make it any size. Its text and pictures grow with it, it moves to a fuller layout when there's room, and its edges still line up with its neighbours. It stops before the words get too small to read.
+
 ### All 16
 
 <img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
