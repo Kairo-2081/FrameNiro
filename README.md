@@ -34,7 +34,7 @@ and adds the widgets you'd expect on a phone. It all happens on your laptop.
 | --- | --- |
 | **Start from anything** | Your own photo (JPG, PNG, WebP, AVIF or iPhone HEIC), a sentence, or one of 39 ready wallpapers |
 | **Six designs from one photo** | The clock's place, face and colours come from that photo's own shapes and light |
-| **16 glass widgets** | Music with its cover, tasks, notifications, contacts, a focus timer, a memory booster and more |
+| **17 glass widgets** | Music with its cover, tasks, notifications, contacts, a focus timer, a memory booster and more |
 | **Takes the lock screen's place** | Answers **Win + L** and the laptop's lock key. Your Windows PIN stays as it was. |
 | **AI on your own laptop** | Cutouts, wider edges, HD and picture drawing, with no account and no subscription |
 | **Private** | Your photos, tasks and songs never leave the laptop |
@@ -195,7 +195,7 @@ Open the **Stylist** tab in the editor and it looks at your screen the way a des
 
 It learns which arrangements you pick. It isn't a chatbot: it measures your picture and follows design rules, so it answers at once and nothing leaves the laptop.
 
-### All 16
+### All 17
 
 <img src="./.github/assets/gallery.jpg" alt="The widget gallery, with a preview of each widget and its sizes" width="900" />
 
@@ -204,6 +204,7 @@ It learns which arrangements you pick. It isn't a chatbot: it measures your pict
 | **Spotify and music** | Cover, name, progress, previous, pause and next | Three sizes |
 | **Claude Code** | The project, the current step, and whether it needs you | Only sessions on this laptop |
 | **Photos** | One picture, several at once in widgets of their own, or a slideshow | Click a slideshow for the next one |
+| **Week on watch** | CTs, lab reports and assignments due in the next seven days, online or offline | Late ones stay until you tick them |
 | **Tasks** | Your list | Click a task to tick it |
 | **Notifications** | Waiting notifications, grouped by app | Needs notification access in Windows Settings |
 | **Contacts** | People you pin | Opens a WhatsApp chat, a call or an email |
