@@ -1,6 +1,6 @@
 // The Widgets side of the editor: add, size, fill and remove widgets.
 import { openPhoto } from "./heic.js";
-import { KINDS, widgetsOf, freeSpot } from "/src/engine/layout.js";
+import { KINDS, widgetsOf, freeSpot, spread } from "/src/engine/layout.js";
 import { openGallery } from "./gallery.js";
 
 const make = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }, esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -11,14 +11,17 @@ async function shrink(bytes, max = 1400) { const b = await openPhoto(new Blob([b
 /** Asks for photos, stores small copies, and returns their ids and how many couldn't be read. */
 async function gather(limit = 30) { const ids = []; let bad = 0; for (const b of (await niro.photos()).slice(0, limit)) try { ids.push(await niro.photo(await shrink(b))); } catch { bad++; } return { ids, bad }; }
 
+const MOST = 12; // photo widgets in one set: each is a pane of glass, and a laptop has to draw them all
+
 /** @param c {ed, board(), feeds(), change(patch), redraw(), toast(text)} */
 export function widgetTools(host, c) {
   const { ed } = c, list = () => widgetsOf(ed.look), put = (next) => { c.change({ widgets: next }); niro.editing(next.map((w) => w.kind)); }, w = list().find((x) => x.id === ed.pick), edit = (p) => put(list().map((x) => (x.id === w.id ? { ...x, ...p } : x)));
   const pick = (id) => { ed.pick = id; ed.screen.set({ pick: id }); c.redraw(); };
-  const add = (kind, size) => { const s = ed.screen, k = s.clockBox(), date = s.H * .06, at = freeSpot(kind, size, list(), { ...k, y: k.y - date, h: k.h + date }, s.W, s.H) || (size && freeSpot(kind, (size = 0), list(), { ...k, y: k.y - date, h: k.h + date }, s.W, s.H)); if (!at) return c.toast("There's no free space left. Move or remove a widget first."); const id = crypto.randomUUID(); put([...list(), { id, kind, size, ...at, ...(kind === "focus" ? { minutes: 25 } : {}) }]); pick(id); };
+  const clear = () => { const s = ed.screen, k = s.clockBox(), date = s.H * .06; return { ...k, y: k.y - date, h: k.h + date }; }; // the clock and the date above it
+  const add = (kind, size) => { const s = ed.screen, at = freeSpot(kind, size, list(), clear(), s.W, s.H) || (size && freeSpot(kind, (size = 0), list(), clear(), s.W, s.H)); if (!at) return c.toast("There's no free space left. Move or remove a widget first."); const id = crypto.randomUUID(); put([...list(), { id, kind, size, ...at, ...(kind === "focus" ? { minutes: 25 } : {}) }]); pick(id); };
   host.append(make(`<button class="main" id="addw">Add a widget</button>`)); host.querySelector("#addw").onclick = () => openGallery({ ...c.backdrop(), onAdd: add });
   if (!w) {
-    host.append(make(`<div><span class="lab">On this screen</span>${list().length ? `<ul class="edit on">${list().map((x) => `<li><button data-p="${x.id}"><svg viewBox="0 0 24 24">${ICON[x.kind]}</svg>${KINDS[x.kind].label}</button><button data-x="${x.id}" aria-label="Remove ${KINDS[x.kind].label}">×</button></li>`).join("")}</ul>` : `<p class="small">No widgets yet.</p>`}</div>`));
+    host.append(make(`<div><span class="lab">On this screen</span>${list().length ? `<ul class="edit on">${list().map((x) => `<li><button data-p="${x.id}">${x.kind === "photos" && x.photos?.[0] ? `<i style="background-image:url(/gallery/${x.photos[0]}.jpg)"></i>` : `<svg viewBox="0 0 24 24">${ICON[x.kind]}</svg>`}${KINDS[x.kind].label}</button><button data-x="${x.id}" aria-label="Remove ${KINDS[x.kind].label}">×</button></li>`).join("")}</ul>` : `<p class="small">No widgets yet.</p>`}</div>`));
     host.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => pick(b.dataset.p))); host.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { put(list().filter((x) => x.id !== b.dataset.x)); c.redraw(); })); return;
   }
   const K = KINDS[w.kind], names = K.sizes.length > 1 ? NAMES[3 - K.sizes.length] : null;
@@ -27,9 +30,19 @@ export function widgetTools(host, c) {
   const board = c.board(), save = async (b) => { await c.saveBoard(b); c.redraw(); };
 
   if (w.kind === "photos") {
-    const p = w.photos || [], box = make(`<div><span class="lab">Photos</span><div class="thumbs">${p.map((id) => `<button data-x="${id}" aria-label="Remove this photo" style="background-image:url(/gallery/${id}.jpg)"></button>`).join("")}<button class="more" id="addp" aria-label="Add photos">+</button></div>${p.length ? `<p class="small">Click a photo to remove it.</p>` : ""}</div>`);
-    box.querySelector("#addp").onclick = async (e) => { e.target.disabled = true; const { ids, bad } = await gather(30 - p.length); if (ids.length) edit({ photos: [...p, ...ids] }); c.redraw(); if (bad) c.toast(`${bad} photo${bad > 1 ? "s" : ""} couldn't be opened.`); };
-    box.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { edit({ photos: p.filter((x) => x !== b.dataset.x) }); c.redraw(); })); host.append(box);
+    // Photo widgets made together share a `set`, so they can be joined into one slideshow again.
+    const p = w.photos || [], apart = !!w.set, mates = apart ? list().filter((x) => x.set === w.set) : [w];
+    const share = (photos, set) => { // the first stays in this widget, the rest get widgets of their own
+      const s = ed.screen, had = p.length === 1 && apart, extra = photos.slice(had ? 0 : 1), room = MOST - mates.length, { size, spots } = spread(w, Math.max(0, Math.min(extra.length, room)), list(), clear(), s.W, s.H, !had), left = extra.slice(spots.length);
+      put([...list().map((x) => (x.id !== w.id ? x : { ...x, set, photos: [had ? p[0] : photos[0], ...left].filter(Boolean), ...(had || !spots.length ? {} : { size }) })), ...spots.map((at, n) => ({ id: crypto.randomUUID(), kind: "photos", size, set, photos: [extra[n]], ...at }))]);
+      if (left.length) c.toast(`${left.length} photo${left.length > 1 ? "s" : ""} didn't fit, so ${left.length > 1 ? "they take" : "it takes"} turns in the first widget.`);
+    };
+    const how = make(`<div role="radiogroup" aria-label="Show photos"><span class="lab">Show photos</span><div class="opts n2"><button role="radio" data-how="turns" aria-checked="${!apart}">One at a time</button><button role="radio" data-how="apart" aria-checked="${apart}">Separate widgets</button></div><p class="small">${apart ? "Every photo gets its own widget. Drag and size each one as you like." : "They take turns in this widget, like a slideshow."}</p></div>`);
+    how.querySelector("[data-how=apart]").onclick = () => { if (apart) return; share(p, crypto.randomUUID()); c.redraw(); };
+    how.querySelector("[data-how=turns]").onclick = () => { if (!apart) return; const all = [...new Set([w, ...mates.filter((x) => x !== w)].flatMap((x) => x.photos || []))].slice(0, 30), ids = new Set(mates.map((x) => x.id)); put(list().filter((x) => x.id === w.id || !ids.has(x.id)).map((x) => { if (x.id !== w.id) return x; const { set, ...rest } = x; return { ...rest, photos: all }; })); c.redraw(); };
+    const box = make(`<div><span class="lab">${apart ? "This widget's photo" : "Photos"}</span><div class="thumbs">${p.map((id) => `<button data-x="${id}" aria-label="Remove this photo" style="background-image:url(/gallery/${id}.jpg)"></button>`).join("")}<button class="more" id="addp" aria-label="Add photos">+</button></div>${p.length ? `<p class="small">Click a photo to remove it.${apart ? " Use + to add more widgets." : ""}</p>` : ""}</div>`);
+    box.querySelector("#addp").onclick = async (e) => { e.target.disabled = true; const { ids, bad } = await gather(30 - (apart ? 0 : p.length)); if (ids.length) { if (!apart) edit({ photos: [...p, ...ids] }); else if (p.length < 2) share(ids, w.set); else edit({ photos: [...p, ...ids].slice(0, 30) }); } c.redraw(); if (bad) c.toast(`${bad} photo${bad > 1 ? "s" : ""} couldn't be opened.`); };
+    box.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { const rest = p.filter((x) => x !== b.dataset.x); if (!rest.length && mates.length > 1) { put(list().filter((x) => x.id !== w.id)); return pick(null); } edit({ photos: rest }); c.redraw(); })); host.append(how, box);
     if (p.length > 1) { const s = make(`<div><label for="every">Change every</label><select id="every">${[1, 5, 10, 30, 60].map((m) => `<option value="${m}" ${m === (w.every || 10) ? "selected" : ""}>${m === 60 ? "hour" : `${m} minute${m > 1 ? "s" : ""}`}</option>`).join("")}</select></div>`); s.querySelector("select").onchange = (e) => edit({ every: +e.target.value }); host.append(s); }
   }
   if (w.kind === "clock") { const s = make(`<div><label for="city">City</label><select id="city">${CITIES.map(([z, n]) => `<option value="${z}" ${z === (w.zone || "") ? "selected" : ""}>${n}</option>`).join("")}</select></div>`); s.querySelector("select").onchange = (e) => edit({ zone: e.target.value }); host.append(s); }
