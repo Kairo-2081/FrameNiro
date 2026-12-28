@@ -1,6 +1,6 @@
 // The Widgets side of the editor: add, size, fill and remove widgets.
 import { openPhoto } from "./heic.js";
-import { KINDS, widgetsOf, freeSpot, spread } from "/src/engine/layout.js";
+import { KINDS, widgetsOf, freeSpot, spread, shapeOf } from "/src/engine/layout.js";
 import { openGallery } from "./gallery.js";
 
 const make = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }, esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -26,15 +26,16 @@ export function widgetTools(host, c) {
   }
   const K = KINDS[w.kind], names = K.sizes.length > 1 ? NAMES[3 - K.sizes.length] : null;
   host.append(make(`<div class="crumb"><button id="allw">All widgets</button><b>${K.label}</b></div>`)); document.getElementById("allw").onclick = () => pick(null);
-  if (names) { const s = make(`<div role="radiogroup" aria-label="Size"><span class="lab">Size</span><div class="opts n${names.length}">${names.map((n, i) => `<button role="radio" data-s="${i}" aria-checked="${(w.size || 0) === i}">${n}</button>`).join("")}</div></div>`); s.querySelectorAll("button").forEach((b) => (b.onclick = () => { edit({ size: +b.dataset.s }); c.redraw(); })); host.append(s); }
+  if (names) { const s = make(`<div role="radiogroup" aria-label="Size"><span class="lab">Size</span><div class="opts n${names.length}">${names.map((n, i) => `<button role="radio" data-s="${i}" aria-checked="${!w.span && (w.size || 0) === i}">${n}</button>`).join("")}</div><p class="small">Or drag a corner of the widget to make it any size.</p></div>`); s.querySelectorAll("button").forEach((b) => (b.onclick = () => { edit({ size: +b.dataset.s, span: undefined }); c.redraw(); })); host.append(s); }
+  else { const s = make(`<div><span class="lab">Size</span><p class="small">Drag a corner of the widget to make it any size.</p>${w.span ? `<button id="asmade">Back to its normal size</button>` : ""}</div>`); const b = s.querySelector("button"); if (b) b.onclick = () => { edit({ span: undefined }); c.redraw(); }; host.append(s); }
   const board = c.board(), save = async (b) => { await c.saveBoard(b); c.redraw(); };
 
   if (w.kind === "photos") {
     // Photo widgets made together share a `set`, so they can be joined into one slideshow again.
     const p = w.photos || [], apart = !!w.set, mates = apart ? list().filter((x) => x.set === w.set) : [w];
     const share = (photos, set) => { // the first stays in this widget, the rest get widgets of their own
-      const s = ed.screen, had = p.length === 1 && apart, extra = photos.slice(had ? 0 : 1), room = MOST - mates.length, { size, spots } = spread(w, Math.max(0, Math.min(extra.length, room)), list(), clear(), s.W, s.H, !had), left = extra.slice(spots.length);
-      put([...list().map((x) => (x.id !== w.id ? x : { ...x, set, photos: [had ? p[0] : photos[0], ...left].filter(Boolean), ...(had || !spots.length ? {} : { size }) })), ...spots.map((at, n) => ({ id: crypto.randomUUID(), kind: "photos", size, set, photos: [extra[n]], ...at }))]);
+      const s = ed.screen, had = p.length === 1 && apart, extra = photos.slice(had ? 0 : 1), room = MOST - mates.length, { size, span, spots } = spread(w, Math.max(0, Math.min(extra.length, room)), list(), clear(), s.W, s.H, !had), left = extra.slice(spots.length);
+      put([...list().map((x) => (x.id !== w.id ? x : { ...x, set, photos: [had ? p[0] : photos[0], ...left].filter(Boolean), ...(had || !spots.length ? {} : { size, span }) })), ...spots.map((at, n) => ({ id: crypto.randomUUID(), kind: "photos", size, span, set, photos: [extra[n]], ...at }))]);
       if (left.length) c.toast(`${left.length} photo${left.length > 1 ? "s" : ""} didn't fit, so ${left.length > 1 ? "they take" : "it takes"} turns in the first widget.`);
     };
     const how = make(`<div role="radiogroup" aria-label="Show photos"><span class="lab">Show photos</span><div class="opts n2"><button role="radio" data-how="turns" aria-checked="${!apart}">One at a time</button><button role="radio" data-how="apart" aria-checked="${apart}">Separate widgets</button></div><p class="small">${apart ? "Every photo gets its own widget. Drag and size each one as you like." : "They take turns in this widget, like a slideshow."}</p></div>`);
@@ -46,7 +47,7 @@ export function widgetTools(host, c) {
     if (p.length > 1) { const s = make(`<div><label for="every">Change every</label><select id="every">${[1, 5, 10, 30, 60].map((m) => `<option value="${m}" ${m === (w.every || 10) ? "selected" : ""}>${m === 60 ? "hour" : `${m} minute${m > 1 ? "s" : ""}`}</option>`).join("")}</select></div>`); s.querySelector("select").onchange = (e) => edit({ every: +e.target.value }); host.append(s); }
   }
   if (w.kind === "clock") { const s = make(`<div><label for="city">City</label><select id="city">${CITIES.map(([z, n]) => `<option value="${z}" ${z === (w.zone || "") ? "selected" : ""}>${n}</option>`).join("")}</select></div>`); s.querySelector("select").onchange = (e) => edit({ zone: e.target.value }); host.append(s); }
-  if (w.kind === "music" && (w.size || 0) < 2) { const t = make(`<div><div class="line"><label for="fill">Fill the widget with the cover<small>The song's picture becomes the whole panel.</small></label><input class="sw" type="checkbox" role="switch" id="fill" ${w.fill !== false ? "checked" : ""}></div></div>`); t.querySelector("input").onchange = (e) => edit({ fill: e.target.checked }); host.append(t); }
+  if (w.kind === "music" && shapeOf(w).cells[1] < 3) { const t = make(`<div><div class="line"><label for="fill">Fill the widget with the cover<small>The song's picture becomes the whole panel.</small></label><input class="sw" type="checkbox" role="switch" id="fill" ${w.fill !== false ? "checked" : ""}></div></div>`); t.querySelector("input").onchange = (e) => edit({ fill: e.target.checked }); host.append(t); }
   if (w.kind === "music") host.append(make(`<p class="small">Shows whatever Windows says is playing, and prefers Spotify when it's open. It needs no login. The buttons work on your desktop and on the idle screen.</p>`));
   if (w.kind === "tasks") {
     const box = make(`<div><span class="lab">Your tasks</span><form class="row"><input type="text" class="in1" maxlength="120" placeholder="Add a task" aria-label="Add a task"><button>Add</button></form><ul class="edit">${board.tasks.map((t) => `<li><button data-d="${t.id}" role="checkbox" aria-checked="${t.done}" aria-label="Done"></button><span class="${t.done ? "done" : ""}">${esc(t.text)}</span><button data-x="${t.id}" aria-label="Remove ${esc(t.text)}">×</button></li>`).join("")}</ul></div>`);

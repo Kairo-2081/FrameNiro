@@ -7,7 +7,7 @@ import { tones, mix } from "/src/engine/colour.js";
 import { designs, integral } from "./compose.js";
 import { fitPhoto, compare } from "./fit.js";
 import { widgetTools } from "./widget-tools.js";
-import { widgetsOf, snap, boxOf, fromPx } from "/src/engine/layout.js";
+import { widgetsOf, snap, boxOf, fromPx, sizeOf, resize } from "/src/engine/layout.js";
 import { still } from "./still.js";
 import { idleBefore } from "./idle.js";
 import { glow, glowFrom } from "./glow.js";
@@ -176,7 +176,7 @@ const draft = (look) => ({ id: null, kind: "photo", name: work.name, base: "", u
 async function openEditor({ scene, saved }) {
   ed?.screen.destroy(); ed = { scene, saved, look: structuredClone(scene.look), name: scene.name }; ed.was = JSON.stringify([ed.look, ed.name]); view("editor"); $("canvas").replaceChildren(make(`<i class="guide"></i>`)); ed.screen = new Screen($("canvas"), scene, { still: true, live: true, edit: true, data: { ...st.board, ...st.feeds }, h24: st.settings.h24 }); niro.editing(widgetsOf(ed.look).map((w) => w.kind)); glow(ed.screen); tools(); tip();
 }
-const tip = () => ($("tip").textContent = ed.tab === "widgets" ? "Drag a widget to move it. It snaps so neighbours line up." : "Drag the clock to move it. " + (ed.scene.kind !== "photo" ? "" : ed.look.backdrop === "photo" || ed.look.backdrop === "mono" ? "Drag the photo to reframe it, and scroll to zoom." : "Drag beside it to move the subject, and scroll to resize."));
+const tip = () => ($("tip").textContent = ed.tab === "widgets" ? "Drag a widget to move it, or a corner or edge of the chosen one to resize it." : "Drag the clock to move it. " + (ed.scene.kind !== "photo" ? "" : ed.look.backdrop === "photo" || ed.look.backdrop === "mono" ? "Drag the photo to reframe it, and scroll to zoom." : "Drag beside it to move the subject, and scroll to resize."));
 const saveBoard = async (b) => { st.board = await niro.board(b); ed?.screen.setData(st.board); };
 const change = (p) => { Object.assign(ed.look, p); ed.screen.setLook(p); if ("light" in p || "backdrop" in p) glow(ed.screen); };
 function tools() {
@@ -209,16 +209,23 @@ async function save(apply) {
 }
 
 const C = $("canvas"); let drag = null;
-C.addEventListener("pointerdown", (e) => { if (!ed || ed.brush) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hitW = ed.screen.widgetAt(x, y);
+/** Which edge or corner of the chosen widget is at a point: [1, 1] is the bottom right, null is none. */
+function pullAt(x, y) { const w = ed?.pick && widgetsOf(ed.look).find((q) => q.id === ed.pick); if (!w) return null; const b = boxOf(w, C.clientWidth, C.clientHeight), out = 13, near = Math.min(9, b.w / 5, b.h / 5); if (x < b.x - out || x > b.x + b.w + out || y < b.y - out || y > b.y + b.h + out) return null;
+  const side = (v, a, n, g) => (v < a + g ? -1 : v > a + n - g ? 1 : 0), on = side(x, b.x, b.w, near) || side(y, b.y, b.h, near); return on ? [side(x, b.x, b.w, near * 2), side(y, b.y, b.h, near * 2)] : null; }
+const CURSOR = { "1,1": "nwse-resize", "-1,-1": "nwse-resize", "1,-1": "nesw-resize", "-1,1": "nesw-resize", "1,0": "ew-resize", "-1,0": "ew-resize", "0,1": "ns-resize", "0,-1": "ns-resize" };
+C.addEventListener("pointerdown", (e) => { if (!ed || ed.brush) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hitW = ed.screen.widgetAt(x, y), pull = pullAt(x, y);
+  if (pull) { drag = { pull, was: widgetsOf(ed.look).find((q) => q.id === ed.pick), x: e.clientX, y: e.clientY, r }; C.setPointerCapture(e.pointerId); return; }
   if (hitW) { const b = boxOf(hitW, r.width, r.height); drag = { w: hitW.id, x: e.clientX, y: e.clientY, r, cx: b.x + b.w / 2, cy: b.y + b.h / 2 }; C.setPointerCapture(e.pointerId); if (ed.pick !== hitW.id || ed.tab !== "widgets") { ed.tab = "widgets"; ed.pick = hitW.id; ed.screen.set({ pick: hitW.id }); tools(); tip(); } return; }
   if (ed.pick) { ed.pick = null; ed.screen.set({ pick: null }); tools(); }
   const b = ed.screen.clockBox(), pad = 10, on = x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad;
   if (!on && ed.scene.kind !== "photo") return; drag = { on, x: e.clientX, y: e.clientY, L: structuredClone(ed.look), r, p: { ...ed.screen.photo }, moved: false }; C.setPointerCapture(e.pointerId); C.classList.add("drag"); });
-C.addEventListener("pointermove", (e) => { if (!drag) return; if (drag.w) { const { r } = drag, at = snap(drag.cx + e.clientX - drag.x, drag.cy + e.clientY - drag.y, r.width, r.height); if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4 || drag.moved) { drag.moved = true; const list = widgetsOf(ed.look), w = { ...list.find((q) => q.id === drag.w), ...at }, b = boxOf(w, r.width, r.height); change({ widgets: list.map((q) => (q.id === drag.w ? { ...w, ...fromPx(b.x + b.w / 2, b.y + b.h / 2, r.width, r.height) } : q)) }); } return; }
+C.addEventListener("pointermove", (e) => { if (!drag) { const r = C.getBoundingClientRect(); C.style.cursor = (ed && !ed.brush && CURSOR[pullAt(e.clientX - r.left, e.clientY - r.top)]) || ""; return; }
+  if (drag.pull) { const { r, was } = drag, to = resize(was, drag.pull, e.clientX - drag.x, e.clientY - drag.y, r.width, r.height), key = String(to?.span); if (to && key !== (drag.key ?? String(sizeOf(was)))) { drag.key = key; if (ed.screen.o.sizing !== was.id) ed.screen.set({ sizing: was.id }); change({ widgets: widgetsOf(ed.look).map((q) => (q.id === was.id ? { ...q, ...to } : q)) }); } return; }
+  if (drag.w) { const { r } = drag, at = snap(drag.cx + e.clientX - drag.x, drag.cy + e.clientY - drag.y, r.width, r.height, sizeOf(widgetsOf(ed.look).find((q) => q.id === drag.w))); if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4 || drag.moved) { drag.moved = true; const list = widgetsOf(ed.look), w = { ...list.find((q) => q.id === drag.w), ...at }, b = boxOf(w, r.width, r.height); change({ widgets: list.map((q) => (q.id === drag.w ? { ...w, ...fromPx(b.x + b.w / 2, b.y + b.h / 2, r.width, r.height) } : q)) }); } return; }
   const { L, r, p } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, G = C.querySelector(".guide"), cl = (v) => Math.max(0, Math.min(1, v));
   if (drag.on) { const b = ed.screen.clockBox(), hw = b.w / r.width / 2, hh = b.h / r.height / 2, lim = (v, h) => (h >= .5 ? .5 : Math.max(h * .8, Math.min(1 - h * .8, v))); let x = lim(L.x + dx / r.width, hw); const snap = Math.abs(x - .5) < .012; if (snap) x = .5; G.classList.toggle("on", snap); change({ x, y: lim(L.y + dy / r.height, hh) }); }
   else if (ed.look.backdrop === "photo" || ed.look.backdrop === "mono" || ed.look.lift === false) change({ photo: { ...L.photo, x: cl((L.photo.x ?? .5) - dx / p.w), y: cl((L.photo.y ?? .5) - dy / p.h) } }); else change({ photo: { ...L.photo, sx: cl((L.photo.sx ?? .5) + dx / r.width) } }); });
-for (const t of ["pointerup", "pointercancel"]) C.addEventListener(t, () => { drag = null; C.classList.remove("drag"); C.querySelector(".guide")?.classList.remove("on"); });
+for (const t of ["pointerup", "pointercancel"]) C.addEventListener(t, () => { if (drag?.key) { ed.screen.set({ sizing: null }); tools(); } drag = null; C.classList.remove("drag"); C.querySelector(".guide")?.classList.remove("on"); });
 C.addEventListener("wheel", (e) => { if (!ed || ed.brush || ed.scene.kind !== "photo") return; e.preventDefault(); const free = ed.look.backdrop === "colour" || ed.look.backdrop === "blur", z = Math.max(free ? .5 : 1, Math.min(3, (ed.look.photo.zoom || 1) * Math.exp(-e.deltaY * .0012))); change({ photo: { ...ed.look.photo, zoom: z } }); }, { passive: false });
 
 /* ---------- cutout brush ---------- */
