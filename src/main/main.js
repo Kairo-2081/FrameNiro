@@ -161,6 +161,7 @@ app.whenReady().then(() => {
   on("board", (b) => { const r = store.board(fromEditor(b, store.board())); tell(); return r; });
   on("task", (id) => { const b = store.board(); store.board({ ...b, tasks: b.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }); tell(); });
   on("media", (cmd) => feeds.send(cmd));
+  on("due", (id) => { const b = store.board(); store.board({ ...b, due: b.due.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }); tell(); });
   on("contact", (id) => { const url = contactLink(store.board().contacts.find((c) => c.id === id)); if (url) shell.openExternal(url); return !!url; });
   on("boost", () => free()); on("focus", (act, minutes) => { store.board({ ...store.board(), focus: nextFocus(store.board().focus, act, minutes, Date.now()) }); setBell(); tell(); });
   on("app", async (id) => { const a = store.board().apps.find((x) => x.id === id); return a ? !(await shell.openPath(a.path)) : false; });

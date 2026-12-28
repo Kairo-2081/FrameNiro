@@ -20,9 +20,10 @@ export const KINDS = {
   month:    { label: "Month",         sizes: [[3, 3]] },
   system:   { label: "System",        sizes: [[3, 1]] },
   boost:    { label: "Memory booster", sizes: [[3, 1], [3, 2]] },
+  watch:    { label: "Week on watch", sizes: [[3, 2], [4, 3], [7, 3]] },
 };
 /** Kinds with something to press. */
-export const TAPPABLE = ["photos", "music", "tasks", "contacts", "apps", "focus", "boost"];
+export const TAPPABLE = ["photos", "music", "tasks", "contacts", "apps", "focus", "boost", "watch"];
 /** Cells a widget covers: one of its kind's sizes, or a `span` it was dragged to. */
 export const sizeOf = (w) => w.span || KINDS[w.kind].sizes[Math.min(w.size || 0, KINDS[w.kind].sizes.length - 1)];
 /** The arrangement that suits a widget's size, and how much larger or smaller its contents are drawn to fill it. */

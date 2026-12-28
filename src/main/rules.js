@@ -1,4 +1,5 @@
 // What may be stored, kept apart from Electron so tests can run it directly.
+import { PLACES, readDay, TYPES } from "../engine/due.js";
 export const DEFAULTS = { current: null, desktop: true, idle: true, idleMinutes: 5, lockAfter: false, welcome: false, lockPicture: false, lockKey: false, asked: false, h24: false, movement: 60, calmOnBattery: true, startWithWindows: true, seenTray: false };
 const LIMITS = { idleMinutes: [1, 60], movement: [0, 100] };
 export const FILES = ["photo.jpg", "photo-s.jpg", "bg.jpg", "bg-s.jpg", "cut.webp", "cut-s.webp"];
@@ -17,7 +18,8 @@ export function cleanBoard(b) {
   const list = (v) => (Array.isArray(v) ? v : []), id = (v) => (ID.test(v) ? v : null);
   return { tasks: list(b?.tasks).filter((t) => id(t?.id) && text(t.text, 1)).slice(0, 100).map((t) => ({ id: t.id, text: text(t.text, 120), done: t.done === true })),
     contacts: list(b?.contacts).filter((c) => id(c?.id) && text(c.name, 1)).slice(0, 20).map((c) => ({ id: c.id, name: text(c.name, 40), via: ["whatsapp", "phone", "email"].includes(c.via) ? c.via : "whatsapp", to: text(c.to, 120), photo: PHOTO.test(c.photo || "") ? c.photo : null })),
-    apps: list(b?.apps).filter((a) => id(a?.id) && typeof a.path === "string" && a.path).slice(0, 20).map((a) => ({ id: a.id, name: text(a.name, 30), path: a.path.slice(0, 1000), icon: /^data:image\/png;base64,[\w+/=]+$/.test(a.icon || "") && a.icon.length < 2e5 ? a.icon : null })), focus: cleanFocus(b?.focus) };
+    apps: list(b?.apps).filter((a) => id(a?.id) && typeof a.path === "string" && a.path).slice(0, 20).map((a) => ({ id: a.id, name: text(a.name, 30), path: a.path.slice(0, 1000), icon: /^data:image\/png;base64,[\w+/=]+$/.test(a.icon || "") && a.icon.length < 2e5 ? a.icon : null })), focus: cleanFocus(b?.focus),
+    due: list(b?.due).filter((t) => id(t?.id) && text(t.text, 1) && readDay(t.date)).slice(0, 200).map((t) => ({ id: t.id, type: Object.hasOwn(TYPES, t.type) ? t.type : "other", text: text(t.text, 80), date: t.date, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time || "") ? t.time : "", place: Object.hasOwn(PLACES, t.place) ? t.place : "", done: t.done === true })) };
 }
 const cleanFocus = (f) => { const n = (v, m) => (Number.isFinite(v) && v >= 0 && v <= m ? Math.round(v) : null), minutes = n(f?.minutes, 180); return minutes ? { minutes, end: n(f.end, 1e14), left: n(f.left, 10800) } : null; };
 /** What an editor window may change. It can reorder or remove apps but never point one at another file, and the timer isn't its business. */

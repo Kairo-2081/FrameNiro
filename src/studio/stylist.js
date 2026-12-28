@@ -27,13 +27,13 @@ export function clockAt(look, eye, W, H, metrics) {
 const grey = (v) => hex([v, v, v].map((x) => x * 255)), faint = (look, k) => look.backdrop === "photo" && look.colour && look.face !== "glass" && contrast(look.colour, grey(k.light * (1 - (look.shade || 0) * .35))) < 1.6;
 
 /* ---------- what each widget is worth ---------- */
-const NEEDS = { tasks: (w, d) => d.tasks?.length, contacts: (w, d) => d.contacts?.length, apps: (w, d) => d.apps?.length, photos: (w) => w.photos?.length, note: (w) => w.text?.trim(), countdown: (w) => w.date };
+const NEEDS = { watch: (w, d) => d.due?.length, tasks: (w, d) => d.tasks?.length, contacts: (w, d) => d.contacts?.length, apps: (w, d) => d.apps?.length, photos: (w) => w.photos?.length, note: (w) => w.text?.trim(), countdown: (w) => w.date };
 /** A widget that has nothing to show until someone fills it in. */
 export const empty = (w, d = {}) => !!NEEDS[w.kind] && !NEEDS[w.kind](w, d);
-const WORTH = ["photos", "countdown", "note", "tasks", "music", "focus", "contacts", "notes", "claude", "apps", "month", "clock", "week", "battery", "boost", "system"];
+const WORTH = ["photos", "countdown", "note", "watch", "tasks", "music", "focus", "contacts", "notes", "claude", "apps", "month", "clock", "week", "battery", "boost", "system"];
 export const FOCUS = {
   everyday: { label: "Everyday", kinds: ["week", "battery", "music"] },
-  study: { label: "Study", kinds: ["tasks", "focus", "countdown"] },
+  study: { label: "Study", kinds: ["watch", "focus", "tasks"] },
   music: { label: "Music", kinds: ["music"] },
   memories: { label: "Memories", kinds: ["photos"] },
   calm: { label: "Calm", kinds: [], most: 2 },
@@ -41,7 +41,7 @@ export const FOCUS = {
 export const MOST = 6; // more than this and nothing stands out
 
 /* ---------- what was typed ---------- */
-const NAMES = { photos: /\b(photos?|pictures?|memor(y|ies) wall)\b/, music: /\b(music|songs?|spotify)\b/, tasks: /\b(tasks?|to-?dos?|to do list)\b/, contacts: /\b(contacts?|people)\b/, notes: /\b(notifications?|messages?)\b/, week: /\bweek\b/, battery: /\bbattery\b/, claude: /\bclaude\b/, apps: /\bapps?\b/, focus: /\b(focus timer|timer|pomodoro)\b/, note: /\bnote\b/, countdown: /\b(countdown|exam date)\b/, month: /\b(month|calendar)\b/, system: /\b(system|cpu)\b/, boost: /\b(booster|memory booster|ram)\b/, clock: /\bworld clock\b/ };
+const NAMES = { photos: /\b(photos?|pictures?|memor(y|ies) wall)\b/, music: /\b(music|songs?|spotify)\b/, tasks: /\b(tasks?|to-?dos?|to do list)\b/, contacts: /\b(contacts?|people)\b/, notes: /\b(notifications?|messages?)\b/, week: /\bweek\b(?! on watch)/, watch: /\b(week on watch|deadlines?|assignments?|lab reports?|class tests?|cts?|due list)\b/, battery: /\bbattery\b/, claude: /\bclaude\b/, apps: /\bapps?\b/, focus: /\b(focus timer|timer|pomodoro)\b/, note: /\bnote\b/, countdown: /\b(countdown|exam date)\b/, month: /\b(month|calendar)\b/, system: /\b(system|cpu)\b/, boost: /\b(booster|memory booster|ram)\b/, clock: /\bworld clock\b/ };
 const WANTS = { study: /\b(study(ing)?|exams?|class(es)?|homework|focus(ed)?|work(ing)?|productiv\w*)\b/, music: /\b(music|songs?|listen\w*)\b/, memories: /\b(memor(y|ies)|famil(y|ies)|friends?|love)\b/, calm: /\b(calm\w*|minimal\w*|simple|clean(er)?|peaceful|quiet|relax\w*)\b/, everyday: /\b(every ?day|daily|normal|balanced)\b/ };
 /** Turns a sentence into wishes the arranger can follow. Null when nothing in it was understood. */
 export function hear(text) {
@@ -68,7 +68,7 @@ export function choose(list, want, data, id) {
   while (out.length > most) { const w = [...out].sort((a, b) => keep(a) - keep(b))[0]; if (added.includes(w)) added = added.filter((x) => x !== w), (out = out.filter((x) => x !== w)); else drop(w); }
   return { list: out, added, gone };
 }
-const cellsFor = (w, want, pics) => { const S = KINDS[w.kind].sizes; if (w.kind === "music" && want.focus === "music") return S[2]; if (w.kind === "photos") return want.focus === "memories" && pics < 3 ? S[2] : S[0]; if (w.kind === "clock") return S[1]; return S[0]; };
+const cellsFor = (w, want, pics) => { const S = KINDS[w.kind].sizes; if (w.kind === "music" && want.focus === "music") return S[2]; if (w.kind === "photos") return want.focus === "memories" && pics < 3 ? S[2] : S[0]; if (w.kind === "clock") return S[1]; if (w.kind === "watch") return want.focus === "study" ? S[1] : S[0]; return S[0]; };
 /** Packs widgets into a block at most `wide` cells across, the way a neat shelf is packed: tall ones side by side, short ones stacked beside or under them. */
 export function pack(items, wide) {
   const tall = items.filter((i) => i.r > 1).sort((a, b) => b.r - a.r || b.c - a.c), low = items.filter((i) => i.r <= 1).sort((a, b) => b.c - a.c), rows = [];
