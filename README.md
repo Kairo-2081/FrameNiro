@@ -34,7 +34,8 @@ and adds the widgets you'd expect on a phone. It all happens on your laptop.
 | --- | --- |
 | **Start from anything** | Your own photo (JPG, PNG, WebP, AVIF or iPhone HEIC), a sentence, or one of 39 ready wallpapers |
 | **Six designs from one photo** | The clock's place, face and colours come from that photo's own shapes and light |
-| **17 glass widgets** | Music with its cover, tasks, notifications, contacts, a focus timer, a memory booster and more |
+| **17 glass widgets** | Music with its cover, CTs and assignments due this week, photos, tasks, a focus timer and more, at any size |
+| **A built-in stylist** | Says what's wrong with your screen, and arranges the clock and widgets around your picture |
 | **Takes the lock screen's place** | Answers **Win + L** and the laptop's lock key. Your Windows PIN stays as it was. |
 | **AI on your own laptop** | Cutouts, wider edges, HD and picture drawing, with no account and no subscription |
 | **Private** | Your photos, tasks and songs never leave the laptop |
@@ -173,7 +174,7 @@ No photo needed. Describe anything, or pick a ready one: 33 real photographs, an
 
 ## Widgets
 
-Press **Widgets** under any screen, choose from 16, and drag them anywhere. The glass bends the picture behind it. The buttons work on the lock screen design itself.
+Press **Widgets** under any screen, choose from 17, and drag them anywhere. The glass bends the picture behind it. The buttons work on the lock screen design itself.
 
 ### Your song's cover, as the widget
 
@@ -185,13 +186,32 @@ The cover fills the panel, with the name, progress and buttons on top. It works 
 
 Pick Small, Medium or Large, or drag a corner of a widget to make it any size. Its text and pictures grow with it, it moves to a fuller layout when there's room, and its edges still line up with its neighbours. It stops before the words get too small to read.
 
+### Week on watch, for students
+
+<img src="./.github/assets/week.jpg" alt="Week on watch in three sizes. Small lists the next three things due, medium adds the seven days, and large gives each day a column with its CTs, lab reports and assignments" width="900" />
+
+Add your CTs, lab reports and assignments with a date, and a time or online or offline if you like. The widget always shows the next seven days, so Saturday's CT is already there on Friday. Late work stays, marked **Late**, until you tick it, and you can tick it on the lock screen design. You type the entries yourself: it doesn't read Google Classroom or any calendar.
+
+### Several photos at once
+
+Add a **Photos** widget, choose a few pictures, then pick how they show. **One at a time** is a slideshow. **Separate widgets** gives each photo its own, placed side by side without covering the clock.
+
 ### A stylist
 
-Open the **Stylist** tab in the editor and it looks at your screen the way a designer would:
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="./.github/assets/stylist-before.jpg" alt="A messy screen: one widget covers the clock and another covers the person. The Stylist tab lists each problem with a Fix button" width="100%" />
+<p><b>Before.</b> It says what's wrong, with a button to fix each thing.</p>
+</td>
+<td width="50%" valign="top">
+<img src="./.github/assets/stylist-after.jpg" alt="The same screen after one click: the widgets sit in a neat block on the right, and the person and clock are clear" width="100%" />
+<p><b>After one click.</b> The same widgets, clear of the clock and the person.</p>
+</td>
+</tr>
+</table>
 
-- **What's wrong.** A widget over someone's face, a clock that's hard to read, too many things competing. Each comes with a button that fixes it.
-- **Better arrangements.** Up to three, made for your picture, each with the reason it works. They keep clear of your subject and tuck the clock behind it where they can.
-- **What you ask for.** Type *for studying*, *fewer widgets*, *bigger clock* or *keep the left side empty*, or pick Study, Music, Memories, Calm or Everyday.
+Open the **Stylist** tab in the editor. It offers up to three arrangements made for your picture, each with the reason it works. You can also type *for studying*, *fewer widgets*, *bigger clock* or *keep the left side empty*, or pick Study, Music, Memories, Calm or Everyday.
 
 It learns which arrangements you pick. It isn't a chatbot: it measures your picture and follows design rules, so it answers at once and nothing leaves the laptop.
 
@@ -273,7 +293,7 @@ FrameNiro goes online for one thing: downloading a picture model from Hugging Fa
 
 | Thing | What happens to it |
 | --- | --- |
-| **Photos, tasks and contacts** | Saved only in the app's folder on your laptop |
+| **Photos, tasks, coursework and contacts** | Saved only in the app's folder on your laptop |
 | **Descriptions you type** | Read on the laptop, never sent |
 | **Songs and covers** | Read from Windows, never sent |
 | **Notifications** | Read from Windows, never saved. Message text is hidden unless you turn it on. |
@@ -301,7 +321,7 @@ FrameNiro is young. It has been tried on one real laptop and on GitHub's Windows
 - **Cutouts and AI edges aren't perfect.** Fix a cutout with the brush, or put the clock in front.
 - **Memory.** It's built on Electron, so it uses more than a tool like Rainmeter. The music and notification widgets add a helper of about 110 MB while a design is showing, and can take a few seconds to fill in.
 - **On the desktop, keep widgets clear of your icons**, because a click reaches both.
-- **Descriptions must be in English.**
+- **Descriptions, and requests to the stylist, must be in English.**
 
 Found something else? [Open an issue](https://github.com/Kairo-2081/FrameNiro/issues/new) with your Windows version and what you saw.
 
@@ -321,8 +341,8 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 74 tests of the cutout maths, layout, widgets and settings |
-| `npm run test:app` | 46 tests that drive the real app, from a photo to the lock screen |
+| `npm test` | 92 tests of the cutout maths, layout, widgets, stylist and settings |
+| `npm run test:app` | 52 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
 GitHub runs all of them on Windows for every change, then installs, opens and uninstalls the result on a clean machine. To publish a release, raise the version in `package.json` and merge it into `main`.
@@ -330,7 +350,7 @@ GitHub runs all of them on Windows for every change, then installs, opens and un
 | Folder | Job |
 | --- | --- |
 | `src/engine` | Draws a design at any size. The editor, desktop and idle screen all use it. |
-| `src/studio` | The app window, the photo worker and the designer that places the clock |
+| `src/studio` | The app window, the photo worker, the designer that places the clock, and the stylist |
 | `src/player` | The page shown on the desktop and when idle |
 | `src/main` | Windows itself: desktop layer, idle timing, tray, storage and the models |
 
