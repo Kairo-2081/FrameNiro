@@ -22,6 +22,8 @@
  background:conic-gradient(from calc(300deg + var(--tilt,0deg)),rgba(255,255,255,.95),rgba(255,255,255,.12) 16%,rgba(255,255,255,.05) 36%,rgba(255,255,255,.72) 52%,rgba(255,255,255,.10) 68%,rgba(255,255,255,.06) 86%,rgba(255,255,255,.95));
  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .rl .glass.pick{outline:max(2px,calc(var(--u)*.35)) solid #fff;outline-offset:calc(var(--u)*.7)}
+/* a dot on each corner of the picked widget, to pull it larger or smaller */
+.rl .glass.pick::after{content:"";position:absolute;inset:-11px;z-index:3;pointer-events:none;filter:drop-shadow(0 1px 3px #0009);background:radial-gradient(circle closest-side,#fff 88%,#fff0) 0 0,radial-gradient(circle closest-side,#fff 88%,#fff0) 100% 0,radial-gradient(circle closest-side,#fff 88%,#fff0) 0 100%,radial-gradient(circle closest-side,#fff 88%,#fff0) 100% 100%;background-size:14px 14px;background-repeat:no-repeat}
 .rl .in{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--u)*1.7) calc(var(--u)*2.2);font-size:calc(var(--u)*1.75);line-height:1.25;font-weight:500}
 .rl .in button{all:unset;box-sizing:border-box}.rl .live button{pointer-events:auto;cursor:pointer}.rl .live button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .rl .in svg{display:block}.rl .in b{font-weight:650}.rl .in span,.rl .in b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

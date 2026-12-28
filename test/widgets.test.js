@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { KINDS, boxOf, widgetsOf, snap, freeSpot, spread, toPx, unit, GAP } from "../src/engine/layout.js";
+import { KINDS, boxOf, widgetsOf, snap, freeSpot, spread, resize, shapeOf, readable, sizeOf, toPx, unit, GAP } from "../src/engine/layout.js";
 import { lensMap } from "../src/engine/glass.js";
 import { stack, ago, initials, daysTo, focusLeft, preview } from "../src/engine/widgets.js";
 import { idleBefore } from "../src/studio/idle.js";
@@ -19,6 +19,18 @@ test("photos given widgets of their own land beside each other, all one size, to
   const w = { id: "a", kind: "photos", size: 0, x: .5, y: .5 }, full = spread(w, 500, [w], clock, W, H); assert.ok(full.spots.length > 5 && full.spots.length < 500);
 });
 test("widgets stay on screen and above the taskbar", () => { for (const [w, h] of [[1366, 768], [1920, 1200]]) for (const x of [-1, 0, 1, 2]) for (const y of [-1, 1, 2]) { const b = boxOf({ kind: "tasks", size: 1, x, y }, w, h, 60); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h - 60); } });
+test("pulling an edge or corner resizes a widget and leaves the other side alone", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < .01, `${a} and ${b}`), u = unit(W, H), cell = 12.9 * u;
+  for (const kind of Object.keys(KINDS)) for (const pull of [[1, 1], [-1, -1], [1, -1], [-1, 1], [1, 0], [0, -1]]) { const w = { kind, size: 0, x: .5, y: .5 }, a = boxOf(w, W, H), to = resize(w, pull, pull[0] * cell, pull[1] * cell, W, H); assert.ok(to, kind); const b = boxOf({ ...w, ...to }, W, H);
+    near(b.w - a.w, pull[0] ? cell : 0); near(b.h - a.h, pull[1] ? cell : 0); near(pull[0] < 0 ? b.x + b.w : b.x, pull[0] < 0 ? a.x + a.w : a.x); near(pull[1] < 0 ? b.y + b.h : b.y, pull[1] < 0 ? a.y + a.h : a.y); }
+  const w = { kind: "photos", size: 0, x: .5, y: .5 }, big = resize(w, [1, 1], 9e3, 9e3, W, H), b = boxOf({ ...w, ...big }, W, H); assert.ok(b.x + b.w <= W && b.y + b.h <= H); assert.equal(resize(w, [1, 1], -9e3, -9e3, W, H), null); assert.equal(resize({ ...w, kind: "tasks" }, [1, 1], -150, -150, W, H), null);
+});
+test("a resized widget fills its space, in the layout that suits it", () => {
+  const s = (kind, ...span) => shapeOf({ kind, size: 0, span }); assert.deepEqual(shapeOf({ kind: "music", size: 2 }), { cells: [3, 3], scale: 1 }); assert.deepEqual(s("music", 3, 3).cells, [3, 3]); assert.deepEqual(s("music", 4.5, 1.25).cells, [4, 1]); assert.ok(s("week", 6, 2).scale > 1.9); assert.ok(s("battery", 1.75, 1).scale < 1); assert.equal(s("photos", 6, 4).scale, 1); assert.ok(s("note", 4, 1.5).scale > 1);
+  for (const [kind, k] of Object.entries(KINDS)) for (const size of k.sizes) { assert.ok(readable(kind, size)); assert.equal(s(kind, ...size).scale, 1, kind); } assert.ok(!readable("tasks", [1.5, 1.5])); assert.ok(readable("photos", [1, 3]));
+  for (const span of [[2.25, 1.5], [3, 2], [4.75, 2.25]]) { const at = (px) => { const c = snap(px, 500, W, H, span), b = boxOf({ kind: "photos", span, ...c }, W, H), n = (b.x - W / 2 - GAP * unit(W, H) / 2) / (6.45 * unit(W, H)); return Math.abs(n - Math.round(n)); }; for (const x of [400, 733, 901]) assert.ok(at(x) < 1e-6, String(span)); }
+  assert.deepEqual(sizeOf({ kind: "photos", size: 1, span: [2.5, 3] }), [2.5, 3]); const w = { id: "a", kind: "photos", size: 0, span: [3.5, 2.5], x: .5, y: .5 }, few = spread(w, 1, [w], null, W, H, true), many = spread(w, 9, [w], null, W, H, true); assert.deepEqual(few.span, [3.5, 2.5]); assert.equal(many.span, undefined); assert.ok(many.spots.length > few.spots.length);
+});
 test("snapping twice changes nothing", () => { const a = snap(500, 441, W, H), b = snap(...toPx(a.x, a.y, W, H), W, H); assert.ok(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1e-9); });
 test("the lens bends inward at the rim and not in the middle", () => { const w = 200, h = 100, d = lensMap(w, h, 30, 20), at = (x, y) => [d[(y * w + x) * 4], d[(y * w + x) * 4 + 1]]; assert.deepEqual(at(100, 50), [128, 128]); assert.ok(at(1, 50)[0] > 200 && at(198, 50)[0] < 56); assert.ok(at(100, 1)[1] > 200 && at(100, 98)[1] < 56); });
 test("notifications stack by app, newest first", () => { const g = stack([{ app: "A", at: 1 }, { app: "B", at: 5 }, { app: "A", at: 9, title: "new" }]); assert.deepEqual(g.map((x) => [x.app, x.count]), [["A", 2], ["B", 1]]); assert.equal(g[0].title, "new"); assert.equal(ago(0, 59 * 60000), "59 min"); assert.equal(ago(0, 3 * 3600000), "3 h"); assert.equal(initials("মা  Rahman"), "মR"); });
