@@ -189,7 +189,7 @@ The cover fills the panel, with the name, progress and buttons on top. It works 
 | --- | --- | --- |
 | **Spotify and music** | Cover, name, progress, previous, pause and next | Three sizes |
 | **Claude Code** | The project, the current step, and whether it needs you | Only sessions on this laptop |
-| **Photos** | Pictures you choose, taking turns | Click for the next one |
+| **Photos** | One picture, several at once in widgets of their own, or a slideshow | Click a slideshow for the next one |
 | **Tasks** | Your list | Click a task to tick it |
 | **Notifications** | Waiting notifications, grouped by app | Needs notification access in Windows Settings |
 | **Contacts** | People you pin | Opens a WhatsApp chat, a call or an email |

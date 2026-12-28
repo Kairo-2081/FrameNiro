@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { KINDS, boxOf, widgetsOf, snap, freeSpot, toPx, unit, GAP } from "../src/engine/layout.js";
+import { KINDS, boxOf, widgetsOf, snap, freeSpot, spread, toPx, unit, GAP } from "../src/engine/layout.js";
 import { lensMap } from "../src/engine/glass.js";
 import { stack, ago, initials, daysTo, focusLeft, preview } from "../src/engine/widgets.js";
 import { idleBefore } from "../src/studio/idle.js";
@@ -12,6 +12,12 @@ const W = 1600, H = 1000, id = "00000000-0000-4000-8000-000000000001", apart = (
 test("older designs keep their week and battery panels, side by side", () => { for (const [w, h] of [[1366, 768], [1920, 1200], [2256, 1504], [2560, 1080]]) { const [a, b] = widgetsOf({}).map((x) => boxOf(x, w, h)); assert.ok(Math.abs(b.x - a.x - a.w - GAP * unit(w, h)) < .5, `gap at ${w}×${h}`); } assert.deepEqual(widgetsOf({ week: false, battery: false }), []); assert.equal(widgetsOf({ battery: false })[0].x, .5); });
 test("each new widget gets free space until the screen is full", () => { const clock = { x: 550, y: 120, w: 500, h: 260 }, list = []; for (const kind of Object.keys(KINDS).slice(0, 8)) { const at = freeSpot(kind, 0, list, clock, W, H); assert.ok(at, `${kind} fits`); list.push({ id: kind, kind, size: 0, ...at }); }
   const boxes = list.map((w) => boxOf(w, W, H)); boxes.forEach((a, i) => { assert.ok(apart(a, clock), list[i].kind); boxes.slice(i + 1).forEach((b) => assert.ok(apart(a, b))); }); const bar = list.map((w) => boxOf(w, W, H, 72)); bar.forEach((a, i) => bar.slice(i + 1).forEach((b) => assert.ok(apart(a, b), "still apart above a taskbar"))); let n = 0; while (n++ < 60) { const at = freeSpot("photos", 0, list, clock, W, H); if (!at) break; list.push({ kind: "photos", size: 0, ...at }); } assert.ok(n < 60); });
+test("photos given widgets of their own land beside each other, all one size, touching nothing", () => {
+  const clock = { x: 550, y: 120, w: 500, h: 260 }, week = { id: "week", kind: "week", size: 0, x: .5, y: .828 };
+  for (const [size, n] of [[0, 4], [1, 5], [2, 1], [2, 7]]) { const w = { id: "a", kind: "photos", size, ...freeSpot("photos", size, [week], clock, W, H) }, s = spread(w, n, [week, w], clock, W, H, true); assert.equal(s.spots.length, n, `${n} at size ${size}`); assert.ok(s.size <= size);
+    const boxes = [week, { ...w, size: s.size }, ...s.spots.map((at) => ({ kind: "photos", size: s.size, ...at }))].map((x) => boxOf(x, W, H)); boxes.forEach((a, i) => { assert.ok(apart(a, clock)); boxes.slice(i + 1).forEach((b) => assert.ok(apart(a, b))); }); }
+  const w = { id: "a", kind: "photos", size: 0, x: .5, y: .5 }, full = spread(w, 500, [w], clock, W, H); assert.ok(full.spots.length > 5 && full.spots.length < 500);
+});
 test("widgets stay on screen and above the taskbar", () => { for (const [w, h] of [[1366, 768], [1920, 1200]]) for (const x of [-1, 0, 1, 2]) for (const y of [-1, 1, 2]) { const b = boxOf({ kind: "tasks", size: 1, x, y }, w, h, 60); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h - 60); } });
 test("snapping twice changes nothing", () => { const a = snap(500, 441, W, H), b = snap(...toPx(a.x, a.y, W, H), W, H); assert.ok(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1e-9); });
 test("the lens bends inward at the rim and not in the middle", () => { const w = 200, h = 100, d = lensMap(w, h, 30, 20), at = (x, y) => [d[(y * w + x) * 4], d[(y * w + x) * 4 + 1]]; assert.deepEqual(at(100, 50), [128, 128]); assert.ok(at(1, 50)[0] > 200 && at(198, 50)[0] < 56); assert.ok(at(100, 1)[1] > 200 && at(100, 98)[1] < 56); });
