@@ -21,6 +21,9 @@
     "electron-builder": "^26.18.0",
     "onnx-proto": "^8.0.1"
   },
+  "overrides": {
+    "tar": "^8.2.1"
+  },
   "scripts": {
     "model": "node scripts/get-model.mjs",
     "start": "electron .",
