@@ -1,5 +1,5 @@
 // FrameNiro site: the live clock in the hero, the tour chapters, the before/after slider,
-// the ready wallpapers, release details and contributors (saved as JSON by the Website workflow).
+// the ready wallpapers, and release details (saved as JSON by the Website workflow).
 const REPO = "Kairo-2081/FrameNiro";
 
 function el(tag, attrs = {}, ...kids) {
@@ -105,32 +105,3 @@ document.querySelectorAll(".code").forEach((box) => {
     setTimeout(() => (btn.textContent = "Copy"), 1800);
   });
 });
-
-// Contributors and good first issues (Contribute page)
-(async function people() {
-  const box = document.getElementById("people");
-  if (!box) return;
-  try {
-    const list = await getJSON("data/contributors.json");
-    for (const p of list) {
-      const lead = p.login === "Kairo-2081";
-      const name = el("div", {}, el("a", { href: p.html_url, text: lead ? "Raian Rashid Mayel" : p.login }));
-      if (lead) name.append(el("span", { class: "role", text: "Lead developer" }));
-      box.append(el("div", { class: "person" }, el("img", { src: p.avatar_url + "&s=104", alt: "", width: "52", height: "52", loading: "lazy" }),
-        el("div", {}, name, el("p", { text: `${p.contributions} ${p.contributions === 1 ? "commit" : "commits"}` }))));
-    }
-  } catch {
-    box.append(el("p", { class: "muted" }, "See everyone who has helped on ", el("a", { href: `https://github.com/${REPO}/graphs/contributors`, text: "GitHub" }), "."));
-  }
-})();
-(async function issues() {
-  const box = document.getElementById("issues");
-  if (!box) return;
-  try {
-    const list = await getJSON("data/issues.json");
-    if (!list.length) throw 0;
-    for (const i of list) box.append(el("li", {}, el("a", { href: i.html_url }, el("span", { class: "num", text: "#" + i.number }), el("span", { text: i.title }))));
-  } catch {
-    box.append(el("li", {}, el("a", { href: `https://github.com/${REPO}/issues` }, el("span", { text: "No open good first issues right now. Browse all issues, or open one with what you'd like to work on." }))));
-  }
-})();
