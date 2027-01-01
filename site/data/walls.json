@@ -1,0 +1,147 @@
+[
+ {
+  "id": "mountain15",
+  "name": "Black Peak",
+  "group": "Mountains"
+ },
+ {
+  "id": "lake2",
+  "name": "Golden Mirror",
+  "group": "Mountains"
+ },
+ {
+  "id": "mountain13",
+  "name": "Kangchenjunga",
+  "group": "Mountains"
+ },
+ {
+  "id": "mountain8",
+  "name": "Above the Haze",
+  "group": "Mountains"
+ },
+ {
+  "id": "lake11",
+  "name": "Glacier Lake",
+  "group": "Mountains"
+ },
+ {
+  "id": "lake12",
+  "name": "Still Water",
+  "group": "Mountains"
+ },
+ {
+  "id": "mountain11",
+  "name": "White Ridge",
+  "group": "Mountains"
+ },
+ {
+  "id": "lake6",
+  "name": "Fog on the Lake",
+  "group": "Mountains"
+ },
+ {
+  "id": "aurora9",
+  "name": "Autumn Aurora",
+  "group": "Night sky"
+ },
+ {
+  "id": "lighthouse5",
+  "name": "Lighthouse and Stars",
+  "group": "Night sky"
+ },
+ {
+  "id": "stars8",
+  "name": "Granite Stars",
+  "group": "Night sky"
+ },
+ {
+  "id": "aurora2",
+  "name": "Winter Aurora",
+  "group": "Night sky"
+ },
+ {
+  "id": "lighthouse12",
+  "name": "Violet Watch",
+  "group": "Night sky"
+ },
+ {
+  "id": "stars3",
+  "name": "Under the Milky Way",
+  "group": "Night sky"
+ },
+ {
+  "id": "stars11",
+  "name": "Shooting Star",
+  "group": "Night sky"
+ },
+ {
+  "id": "dunes6",
+  "name": "Red Dune",
+  "group": "Earth"
+ },
+ {
+  "id": "lighthouse7",
+  "name": "Storm Light",
+  "group": "Earth"
+ },
+ {
+  "id": "waterfall11",
+  "name": "Long Fall",
+  "group": "Earth"
+ },
+ {
+  "id": "dunes0",
+  "name": "Dusk Dunes",
+  "group": "Earth"
+ },
+ {
+  "id": "forest4",
+  "name": "Deep Forest",
+  "group": "Earth"
+ },
+ {
+  "id": "towers3",
+  "name": "Sunset Tower",
+  "group": "City and sky"
+ },
+ {
+  "id": "city0",
+  "name": "Harbour Lights",
+  "group": "City and sky"
+ },
+ {
+  "id": "balloon3",
+  "name": "Lift Off",
+  "group": "City and sky"
+ },
+ {
+  "id": "balloon0",
+  "name": "Balloon Valley",
+  "group": "City and sky"
+ },
+ {
+  "id": "city9",
+  "name": "Purple Night",
+  "group": "City and sky"
+ },
+ {
+  "id": "balloon12",
+  "name": "Golden Valley",
+  "group": "City and sky"
+ },
+ {
+  "id": "flower1",
+  "name": "Butterfly",
+  "group": "Close up"
+ },
+ {
+  "id": "flower6",
+  "name": "Magnolia",
+  "group": "Close up"
+ },
+ {
+  "id": "flower15",
+  "name": "Yellow Bloom",
+  "group": "Close up"
+ }
+]
