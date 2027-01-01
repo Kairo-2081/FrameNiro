@@ -1,0 +1,53 @@
+name: Website
+
+# Publishes site/ to GitHub Pages. The latest release (version, size, SHA-256) and the
+# contributors are saved as JSON here, signed in, so visitors' browsers never hit GitHub's
+# 60-an-hour API limit.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  release:
+    types: [published]
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Save the release, contributors and good first issues as JSON
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp -r site _site
+          gh api "repos/${{ github.repository }}/releases/latest" --jq '
+            (.assets | map(select(.name | endswith(".exe"))) | first) as $a
+            | { version: (.tag_name | ltrimstr("v")), file: $a.name, size: $a.size,
+                url: $a.browser_download_url, published: .published_at,
+                sha256: ((.body | capture("`(?<h>[0-9a-f]{64})`").h) // null) }' > _site/data/release.json || rm -f _site/data/release.json
+          gh api "repos/${{ github.repository }}/contributors?per_page=100" \
+            --jq '[.[] | select(.type == "User") | {login, avatar_url, html_url, contributions}]' > _site/data/contributors.json
+          gh api "repos/${{ github.repository }}/issues?labels=good%20first%20issue&state=open&per_page=20" \
+            --jq '[.[] | select(.pull_request == null) | {number, title, html_url}]' > _site/data/issues.json
+          ls _site/data
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
