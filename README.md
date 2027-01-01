@@ -109,6 +109,8 @@ The tutorial runs on the real app. It points at one thing, waits until you've do
 
 **Help** is at the top of the window. Search for what you're stuck on, or start the tutorial again. Many answers have a button that takes you to the right place.
 
+The welcome, the tutorial and Help are in **English and Bangla**, with a switch in the welcome and in Help. A computer set to Bangla starts in Bangla. Help understands Bangla typed in English letters too, like *chobi jhapsa*. Buttons elsewhere in the app are in English, and the Bangla names them as they appear.
+
 ## Make a screen
 
 ```mermaid
@@ -349,8 +351,8 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 95 tests of the cutout maths, layout, widgets, stylist, settings and Help |
-| `npm run test:app` | 56 tests that drive the real app, from a photo to the lock screen |
+| `npm test` | 98 tests of the cutout maths, layout, widgets, stylist, settings and Help |
+| `npm run test:app` | 57 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
 GitHub runs all of them on Windows for every change, then installs, opens and uninstalls the result on a clean machine. To publish a release, raise the version in `package.json` and merge it into `main`.
