@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, session, Tray, Menu, nativeImage, screen, powerMonitor, utilityProcess, dialog, Notification, shell, globalShortcut } from "electron";
+import { app, BrowserWindow, ipcMain, protocol, session, Tray, Menu, nativeImage, screen, powerMonitor, utilityProcess, dialog, Notification, shell, globalShortcut, clipboard } from "electron";
 import { join, extname, normalize } from "node:path";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -17,6 +17,7 @@ import * as painter from "./painter.js";
 import { sidesFor, changeFor, shapeFor, SHORT, MEMORY } from "./recipe.js";
 import { freemem, totalmem } from "node:os";
 import { compose, refuse } from "../engine/brief.js";
+import { checks } from "../engine/trouble.js";
 import { watchUpdates, downloadLink, newsLink } from "./update.js";
 import { WORDS as SAY, pickLang } from "../studio/words.js";
 
@@ -90,10 +91,11 @@ let bell;
 function setBell() { clearTimeout(bell); const f = store.board().focus; if (!f?.end) return; const ring = () => { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); if (Notification.isSupported()) new Notification({ title: "Focus time is over", body: `${f.minutes} minute${f.minutes === 1 ? "" : "s"} done. Take a break.` }).show(); tell(); }; if (f.end <= Date.now()) { store.board({ ...store.board(), focus: { minutes: f.minutes, end: null, left: null } }); return; } bell = setTimeout(ring, f.end - Date.now()); }
 /** Reads a description with the language model. The process is closed a minute after the last one, to give its memory back. */
 let words, wordsT, wordsN = 0; const WORDS = [join(process.resourcesPath || "", "model"), join(ROOT, "model")].find((d) => existsSync(join(d, "words.onnx")));
-function imagine(text) {
+const imagine = (text) => read({ text });
+function read({ text, extra }) {
   if (!text) return Promise.reject(new Error("Nothing to read")); if (!WORDS) return Promise.reject(new Error("The language model is missing. Run: npm run model")); clearTimeout(wordsT);
   if (!words) { const w = (words = utilityProcess.fork(join(ROOT, "src/main/words.js"), [], { serviceName: "FrameNiro words" })); w.on("exit", () => { if (words === w) words = null; }); }
-  const w = words, id = ++wordsN; return new Promise((done, fail) => { const end = () => { w.off("message", hear); w.off("exit", lost); clearTimeout(wordsT); wordsT = setTimeout(() => { if (words === w) words = null; w.kill(); }, 60000); }, hear = (m) => { if (m.id !== id) return; end(); m.error ? fail(new Error(m.error)) : done(m.data); }, lost = () => { end(); fail(new Error("The language model stopped.")); }; w.on("message", hear); w.on("exit", lost); w.postMessage({ id, dir: WORDS, text }); });
+  const w = words, id = ++wordsN; return new Promise((done, fail) => { const end = () => { w.off("message", hear); w.off("exit", lost); clearTimeout(wordsT); wordsT = setTimeout(() => { if (words === w) words = null; w.kill(); }, 60000); }, hear = (m) => { if (m.id !== id) return; end(); m.error ? fail(new Error(m.error)) : done(m.data); }, lost = () => { end(); fail(new Error("The language model stopped.")); }; w.on("message", hear); w.on("exit", lost); w.postMessage({ id, dir: WORDS, text, extra }); });
 }
 /** When Windows' graphics fail, FrameNiro starts itself again, at most once in ten minutes, with wallpapers holding still. */
 const again = +(process.argv.find((a) => a.startsWith("--again="))?.slice(8) || 0), crashes = [];
@@ -129,9 +131,17 @@ async function alter({ picture, words, seed, ratio } = {}) {
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 /** Tells the person once about each new version. After that it waits quietly in the window and by the clock. */
-const TEST_FEED = !app.isPackaged && process.env.FRAMENIRO_RELEASE, updates = app.isPackaged || TEST_FEED ? watchUpdates({ have: app.getVersion(), ...(TEST_FEED ? { url: TEST_FEED } : {}), wanted: () => store.settings().updates, onFound: (v) => {
+const TEST_SLOW = !app.isPackaged && +process.env.FRAMENIRO_SLOW, TEST_FEED = !app.isPackaged && process.env.FRAMENIRO_RELEASE, updates = app.isPackaged || TEST_FEED ? watchUpdates({ have: app.getVersion(), ...(TEST_FEED ? { url: TEST_FEED } : {}), wanted: () => store.settings().updates, onFound: (v) => {
   if (store.settings().told !== v && store.settings().updates) { store.updateSettings({ told: v }); const t = SAY[pickLang(store.settings().lang, system())].update; if (Notification.isSupported()) { const n = new Notification({ title: t.note(v), body: t.noteText }); n.on("click", showUpdate); n.show(); showing = n; } } tell(); } }) : null;
 let showing, wantsUpdate = false; // the notification is kept, or its click can be lost
+/** How this laptop is really set up, for Troubleshoot. Asks Windows, not just the settings. */
+async function checkup() {
+  if (TEST_SLOW) await new Promise((r) => setTimeout(r, TEST_SLOW)); const s = store.settings(), info = await replaceInfo(), win = process.platform === "win32", name = s.current === "ridgeline" ? "Ridgeline" : store.scenes().find((x) => x.id === s.current)?.name || "";
+  const start = s.startWithWindows && (!win || !app.isPackaged || !s.current || app.getLoginItemSettings({ args: ["--hidden"] }).executableWillLaunchAtLogin);
+  return { windows: win, current: !!s.current, name, desktop: s.desktop, problem: !!screens.desktopProblem(), idle: s.idle, idleMinutes: s.idleMinutes, screenOff: info.screenOff, welcome: s.welcome, replaced: info.on, lockKey: s.lockKey, watching, start, gentle: !!again };
+}
+/** The same lines as plain text, for pasting into a report. The screen's name stays out, because a person typed it. */
+async function copySetup() { const f = await checkup(), T = SAY.en.trouble; clipboard.writeText([`FrameNiro ${app.getVersion()}, Windows ${process.getSystemVersion()}`, ...checks({ ...f, name: "A screen" }).map((c) => { const t = T.checks[c.id][c.state]; return `- ${T.state[c.state]}: ${(typeof t === "function" ? t(c.n) : t)[0]}`; })].join("\n")); }
 function showUpdate() { wantsUpdate = true; openStudio(); send("show-update"); }
 
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
@@ -188,6 +198,9 @@ app.whenReady().then(() => {
   on("update-look", async () => (updates ? { ...(await updates.look()) } : { version: null }));
   on("update-get", (what) => { const url = (what === "news" ? newsLink : downloadLink)(updates?.found() || ""); if (url) shell.openExternal(url); return !!url; });
   on("update-wanted", () => { const w = wantsUpdate; wantsUpdate = false; return w; });
+  on("checkup", () => checkup()); on("copy-setup", () => copySetup()); on("start-on", () => { const s = settingsChanged({ startWithWindows: true }); login(); return s; });
+  on("hear", (text, extra) => read({ text: tidyWords(text, 200), extra: (Array.isArray(extra) ? extra : []).slice(0, 60).map((x) => ({ id: String(x?.id).slice(0, 20), say: [String(x?.say?.[0] ?? "").slice(0, 120)] })) }));
+  on("again", () => { if (process.env.FRAMENIRO_DATA) { globalThis.restarts = (globalThis.restarts || 0) + 1; return; } app.relaunch({ args: [] }); quitting = true; app.quit(); });
   on("lock-settings", () => { shell.openExternal("ms-settings:lockscreen"); });
   on("replace-info", () => replaceInfo());
   on("replace", async (on, minutes, key) => {

@@ -12,7 +12,7 @@ const ps = (code) => execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => { mkdirSync(shots, { recursive: true }); data = mkdtempSync(join(tmpdir(), "frameniro-")); const env = { ...process.env, FRAMENIRO_DATA: data, CLAUDE_CONFIG_DIR: join(data, "claude") }; mkdirSync(join(data, "claude", "projects", "demo"), { recursive: true }); delete env.NODE_OPTIONS;
   app = await electron.launch({ args: [...(win ? [] : ["--no-sandbox"]), root], env }); page = await app.firstWindow(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !m.text().includes("example.com") && errors.push(m.text())); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 });
-  await page.evaluate(() => niro.settings({ idle: false, asked: true })); await page.locator("#hl-look").click(); }); // nobody touches a test machine, so the idle screen would cover the desktop being checked
+  await page.evaluate(() => niro.settings({ idle: false, asked: true })); await page.locator(".coach [data-q]").click(); }); // nobody touches a test machine, so the idle screen would cover the desktop being checked
 test.afterAll(async () => { await app.close(); rmSync(data, { recursive: true, force: true }); });
 
 test("opens on the built-in screen", async () => { await expect(page.locator("#name")).toHaveText("Ridgeline"); await page.waitForTimeout(900); await page.screenshot({ path: join(shots, "home.png") }); });

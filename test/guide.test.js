@@ -11,12 +11,12 @@ test("the lesson follows the person, even when they wander", () => {
   assert.equal(place(0, { view: "home" }), at("open")); assert.equal(place(0, { view: "living" }), at("choose")); assert.equal(place(at("choose"), editor()), at("clock"));
   assert.equal(place(at("clock"), editor(), "[50,20]"), at("clock")); assert.equal(place(at("clock"), editor(), "[10,20]"), at("face"));
   assert.equal(place(at("face"), { view: "home" }), at("open"), "going back starts over"); assert.equal(place(at("face"), { view: "home", saved: true }), at("see"), "saving early skips ahead");
-  assert.equal(place(at("save"), { view: "home" }), at("see")); assert.equal(place(at("see"), { view: "home" }, undefined, true), STEPS.length); assert.equal(place(at("choose"), { view: "fit" }), null);
+  assert.equal(place(at("save"), { view: "home" }), at("see")); assert.equal(place(at("see"), { view: "home" }, undefined, true), at("tune")); assert.equal(place(at("tune"), { view: "home", tuned: true }), STEPS.length); assert.equal(place(at("choose"), { view: "fit" }), null);
 });
 const keys = (o) => Object.entries(o).map(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? [k, keys(v)] : k)), bold = (t) => [...t.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
 test("everything said in English is also said in Bangla", () => {
   assert.deepEqual(keys(WORDS.bn), keys(WORDS.en)); assert.deepEqual(HELP_BN.map(([, l]) => l.length), HELP.map(([, l]) => l.length));
-  const app = ["index.html", "studio.js", "widget-tools.js"].map((f) => readFileSync(new URL(`../src/studio/${f}`, import.meta.url), "utf8")).join(""), outside = /^(Ctrl \+ Alt \+ L|Apps|Uninstall|Settings|×|Week on watch|Tasks)$/;
+  const app = ["index.html", "studio.js", "widget-tools.js"].map((f) => readFileSync(new URL(`../src/studio/${f}`, import.meta.url), "utf8")).join(""), outside = /^(Ctrl \+ Alt \+ L|Apps|Uninstall|Settings|×|Week on watch|Tasks|সমস্যা খুঁজুন|Troubleshoot|Help)$/;
   for (const t of [...HELP_BN.flatMap(([, l]) => l.map((x) => x[1])), ...HELP.flatMap(([, l]) => l.map((x) => x[1])), ...Object.values(WORDS).flatMap((w) => Object.values(w.tour).filter(Array.isArray).map((x) => x[1]))]) for (const b of bold(t)) assert.ok(outside.test(b) || app.includes(b), `no button says "${b}"`);
 });
 test("Help can be searched in Bangla, and in Bangla typed with English letters", () => {

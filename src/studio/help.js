@@ -1,4 +1,4 @@
-import { HELP_BN } from "./help-bn.js"; import { WORDS, langSwitch, rich } from "./words.js";
+import { HELP_BN } from "./help-bn.js"; import { same, SMALL, split } from "./search.js"; import { WORDS, langSwitch, rich } from "./words.js";
 
 // Help: short answers to what people get stuck on. `go` names a place in the app that a button can open.
 export const HELP = [
@@ -44,10 +44,6 @@ export const HELP = [
 /** Turns an answer into paragraphs and numbered steps. */
 export function answer(text) { let out = "", list = false; for (const line of text.split("|")) { const step = line.match(/^\d\. (.*)/); if (!!step !== list) { out += step ? "<ol>" : "</ol>"; list = !!step; } out += step ? `<li>${rich(step[1])}</li>` : `<p>${rich(line)}</p>`; } return out + (list ? "</ol>" : ""); }
 
-const split = (t) => t.toLowerCase().normalize("NFC").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
-const SMALL = new Set(split("a i t s how do to the my is can what it in of an and for কি কী কীভাবে কিভাবে আমার না এটা করব করবো চাই ki kivabe kibhabe kemne amar na korbo ta te er chai"));
-/** Whether a word typed is this word: short ones in full, longer ones by how they begin, and Bangla ones with any ending (ছবিটা finds ছবি). */
-const same = (typed, w) => (typed.length < 4 && !/\p{M}|[\u0980-\u09ff]/u.test(typed) ? w === typed || w === `${typed}s` : w.startsWith(typed.length > 4 ? typed.replace(/(ing|s)$/, "") : typed) || (/[\u0980-\u09ff]/.test(w) && w.length > 2 && typed.startsWith(w)));
 /** The questions that match every word typed, as [group, [[ask, say, go]]]. Both languages are searched, whichever is on show. */
 export function find(text, lang = "en") {
   const typed = split(text), words = typed.some((w) => !SMALL.has(w)) ? typed.filter((w) => !SMALL.has(w)) : typed;
@@ -57,8 +53,8 @@ export function find(text, lang = "en") {
 /** @param go {name: () => void} the places that can be opened from here; any left out get no button. */
 export function openHelp({ go, report, lang, setLang, asked = "" }) {
   const d = document.getElementById("help"), T = WORDS[lang].help, draw = (text) => { const found = find(text, lang), few = text && found.reduce((n, [, l]) => n + l.length, 0) < 3; d.querySelector(".answers").innerHTML = found.map(([g, l]) => `<section><h3>${g}</h3>${l.map(([ask, say, to]) => `<details ${few ? "open" : ""}><summary>${rich(ask)}</summary><div>${answer(say)}${to && go[to] ? `<button data-go="${to}">${T.go[to]}</button>` : ""}</div></details>`).join("")}</section>`).join("") || `<p class="nothing">${rich(T.none)}</p>`; d.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { d.close(); go[b.dataset.go](); })); };
-  d.lang = lang; d.innerHTML = `<header><h2 id="hh">${T.title}</h2>${langSwitch(lang)}<button id="hx">${T.close}</button></header><div class="inner"><div class="teach"><div><b>${T.learn}</b><span>${T.learnText}</span></div><button class="main" id="hteach">${T.start}</button></div>
+  d.lang = lang; d.innerHTML = `<header><h2 id="hh">${T.title}</h2>${langSwitch(lang)}<button id="hx">${T.close}</button></header><div class="inner"><div class="teach"><div><b>${T.learn}</b><span>${T.learnText}</span></div><button class="main" id="hteach">${T.start}</button></div>${go.trouble ? `<div class="teach"><div><b>${T.wrong}</b><span>${T.wrongText}</span></div><button id="htrouble">${T.trouble}</button></div>` : ""}
     <input type="text" class="in1" id="hq" placeholder="${T.ask}" aria-label="${T.search}" autocomplete="off"><div class="answers"></div><div class="stuck"><span>${T.stuck}</span><button id="hr">${T.report}</button></div></div>`;
-  const box = d.querySelector("#hq"); box.value = asked; d.querySelector("#hx").onclick = () => d.close(); d.onclick = (e) => e.target === d && d.close(); d.querySelector("#hteach").onclick = () => { d.close(); go.tour(); }; d.querySelector("#hr").onclick = report; box.oninput = () => draw(box.value.trim()); draw(asked.trim());
+  const box = d.querySelector("#hq"); box.value = asked; d.querySelector("#hx").onclick = () => d.close(); d.onclick = (e) => { if (e.target === d) d.close(); }; d.querySelector("#hteach").onclick = () => { d.close(); go.tour(); }; if (go.trouble) d.querySelector("#htrouble").onclick = () => { d.close(); go.trouble(box.value.trim()); }; d.querySelector("#hr").onclick = report; box.oninput = () => draw(box.value.trim()); draw(asked.trim());
   d.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); openHelp({ go, report, lang: b.dataset.lang, setLang, asked: box.value }); d.querySelector(`[data-lang="${b.dataset.lang}"]`).focus(); })); if (!d.open) { d.showModal(); d.querySelector("#hteach").focus(); }
 }

@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { imagine, phrases } from "../engine/describe.js";
 import { KINDS } from "../engine/brief.js";
+import { PROBLEMS } from "../engine/trouble.js";
 const kinds = Object.entries(KINDS).map(([k, [list]]) => [k, list]);
 
 /** Splits text the way the model was taught to: whole words where it knows them, pieces where it doesn't. */
@@ -17,4 +18,10 @@ export async function reader(dir) {
 }
 let ready;
 export const learn = (dir) => (ready ??= (async () => { const read = await reader(dir), near = new Map(); for (const p of [...phrases(), ...kinds.flatMap(([, list]) => list)]) near.set(p, await read(p.replace("~", ""))); return { read, near }; })());
-process.parentPort?.on("message", async ({ data: { id, dir, text } }) => { try { const { read, near } = await learn(dir); process.parentPort.postMessage({ id, data: imagine(text, await read(text), near, Math.random, kinds) }); } catch (e) { process.parentPort.postMessage({ id, error: String(e?.message || e) }); } });
+let known;
+/** How close a typed problem is to each known one, from 0 to 1, by the nearest way of saying it. `extra` holds Help's own questions. */
+export async function hear(dir, text, extra = []) {
+  const { read } = await learn(dir); known ??= (async () => { const out = []; for (const p of [...PROBLEMS, ...extra]) { const vs = []; for (const s of p.say) vs.push(await read(s)); out.push([p.id, vs]); } return out; })();
+  const v = await read(text); return Object.fromEntries((await known).map(([id, vs]) => [id, Math.max(...vs.map((w) => w.reduce((n, x, i) => n + x * v[i], 0)))]));
+}
+process.parentPort?.on("message", async ({ data: { id, dir, text, extra } }) => { try { if (extra) return process.parentPort.postMessage({ id, data: await hear(dir, text, extra) }); const { read, near } = await learn(dir); process.parentPort.postMessage({ id, data: imagine(text, await read(text), near, Math.random, kinds) }); } catch (e) { process.parentPort.postMessage({ id, error: String(e?.message || e) }); } });
