@@ -131,12 +131,12 @@ async function alter({ picture, words, seed, ratio } = {}) {
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
 /** Tells the person once about each new version. After that it waits quietly in the window and by the clock. */
-const TEST_FEED = !app.isPackaged && process.env.FRAMENIRO_RELEASE, updates = app.isPackaged || TEST_FEED ? watchUpdates({ have: app.getVersion(), ...(TEST_FEED ? { url: TEST_FEED } : {}), wanted: () => store.settings().updates, onFound: (v) => {
+const TEST_SLOW = !app.isPackaged && +process.env.FRAMENIRO_SLOW, TEST_FEED = !app.isPackaged && process.env.FRAMENIRO_RELEASE, updates = app.isPackaged || TEST_FEED ? watchUpdates({ have: app.getVersion(), ...(TEST_FEED ? { url: TEST_FEED } : {}), wanted: () => store.settings().updates, onFound: (v) => {
   if (store.settings().told !== v && store.settings().updates) { store.updateSettings({ told: v }); const t = SAY[pickLang(store.settings().lang, system())].update; if (Notification.isSupported()) { const n = new Notification({ title: t.note(v), body: t.noteText }); n.on("click", showUpdate); n.show(); showing = n; } } tell(); } }) : null;
 let showing, wantsUpdate = false; // the notification is kept, or its click can be lost
 /** How this laptop is really set up, for Troubleshoot. Asks Windows, not just the settings. */
 async function checkup() {
-  const s = store.settings(), info = await replaceInfo(), win = process.platform === "win32", name = s.current === "ridgeline" ? "Ridgeline" : store.scenes().find((x) => x.id === s.current)?.name || "";
+  if (TEST_SLOW) await new Promise((r) => setTimeout(r, TEST_SLOW)); const s = store.settings(), info = await replaceInfo(), win = process.platform === "win32", name = s.current === "ridgeline" ? "Ridgeline" : store.scenes().find((x) => x.id === s.current)?.name || "";
   const start = s.startWithWindows && (!win || !app.isPackaged || !s.current || app.getLoginItemSettings({ args: ["--hidden"] }).executableWillLaunchAtLogin);
   return { windows: win, current: !!s.current, name, desktop: s.desktop, problem: !!screens.desktopProblem(), idle: s.idle, idleMinutes: s.idleMinutes, screenOff: info.screenOff, welcome: s.welcome, replaced: info.on, lockKey: s.lockKey, watching, start, gentle: !!again };
 }

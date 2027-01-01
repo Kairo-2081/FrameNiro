@@ -2,7 +2,7 @@
 import { test, expect, _electron as electron } from "@playwright/test"; import { mkdirSync, mkdtempSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 const root = join(import.meta.dirname, ".."), shots = join(root, "test-results", "shots");
 test("a wrong setup is found, explained and repaired", async () => {
-  test.setTimeout(120000); mkdirSync(shots, { recursive: true }); const data = mkdtempSync(join(tmpdir(), "frameniro-trouble-")), env = { ...process.env, FRAMENIRO_DATA: data }; delete env.NODE_OPTIONS;
+  test.setTimeout(120000); mkdirSync(shots, { recursive: true }); const data = mkdtempSync(join(tmpdir(), "frameniro-trouble-")), env = { ...process.env, FRAMENIRO_DATA: data, FRAMENIRO_SLOW: "900" /* as Windows can be */ }; delete env.NODE_OPTIONS;
   const app = await electron.launch({ args: [...(process.platform === "win32" ? [] : ["--no-sandbox"]), root], env }), page = await app.firstWindow(), errors = [], shot = (n) => page.waitForTimeout(400).then(() => page.screenshot({ path: join(shots, `trouble-${n}.png`) })); page.on("pageerror", (e) => { console.log(e.stack); errors.push(e.message); });
   try {
     await page.waitForSelector("body[data-ready='1']", { timeout: 30000 }); await page.locator(".coach [data-q]").click(); await page.evaluate(() => niro.settings({ asked: true, current: "ridgeline", idle: false, desktop: false, welcome: false })); const row = (t) => page.locator(".checks li", { hasText: t });
