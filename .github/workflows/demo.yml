@@ -42,7 +42,7 @@ jobs:
             key Return
             wait 2
             ## Describe a place, and it moves
-            click 881 26
+            click 792 26
             wait 2.5
             click 552 195
             type a snowy forest at night
@@ -63,7 +63,7 @@ jobs:
             click 1115 734
             wait 2.5
             ## Or start from a real photograph
-            click 881 26
+            click 792 26
             wait 1.5
             click 1105 394
             wait 2.5

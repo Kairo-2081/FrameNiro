@@ -15,7 +15,7 @@ function check(size) {
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   mkdirSync(shots, { recursive: true }); data = mkdtempSync(join(tmpdir(), "frameniro-paint-")); const env = { ...process.env, FRAMENIRO_DATA: data, FRAMENIRO_PAINTER: join(root, "test", "helpers", "fake-painter.mjs"), FAKE_LOG: join(data, "asked.log") }; delete env.NODE_OPTIONS;
-  app = await electron.launch({ args: [...(win ? [] : ["--no-sandbox"]), root], env }); page = await app.firstWindow(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && errors.push(m.text())); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 }); await page.evaluate(() => niro.settings({ idle: false, asked: true }));
+  app = await electron.launch({ args: [...(win ? [] : ["--no-sandbox"]), root], env }); page = await app.firstWindow(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && errors.push(m.text())); await expect(page.locator("body")).toHaveAttribute("data-ready", "1", { timeout: 30000 }); await page.evaluate(() => niro.settings({ idle: false, asked: true })); await page.locator("#hl-look").click();
 });
 test.afterAll(async () => { await app.close(); rmSync(data, { recursive: true, force: true }); });
 const install = () => { const dir = join(data, "picture-model"); mkdirSync(dir, { recursive: true }); for (const f of FILES.filter((x) => x.name !== "check.onnx")) { writeFileSync(join(dir, f.name), ""); truncateSync(join(dir, f.name), f.size); } writeFileSync(join(dir, FILES[2].name), check(FILES[2].size)); };
