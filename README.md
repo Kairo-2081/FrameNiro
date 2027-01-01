@@ -91,7 +91,7 @@ The recording machine has no graphics chip, so the app moves more smoothly on a 
 1. Open the [latest release](https://github.com/Kairo-2081/FrameNiro/releases/latest) and download the file whose name starts with `FrameNiro-Setup`.
 2. Double-click it. Windows shows a blue **Windows protected your PC** box, because the installer isn't code-signed.
 3. Click **More info**, then **Run anyway**.
-4. FrameNiro opens by itself. Choose a photo, or press **Make a wallpaper**.
+4. FrameNiro opens by itself. Press **Show me how**, and it walks you through your first screen.
 
 You need 64-bit Windows 10 or 11. The download is about 280 MB. Drawing pictures is optional, and needs a further 2.2 GB or 5.2 GB.
 
@@ -100,6 +100,14 @@ You need 64-bit Windows 10 or 11. The download is about 280 MB. Drawing pictures
 > the result with the one in the release notes.
 
 To remove it, uninstall it from Windows Settings. That also brings the Windows lock screen back.
+
+## New here?
+
+<img src="./.github/assets/tutorial.jpg" alt="The tutorial: everything is dimmed except the preview, and a card beside it says to drag the clock" width="900" />
+
+The tutorial runs on the real app. It points at one thing, waits until you've done it, and moves on. You choose a picture, move the clock, add a widget, and end with a screen you can keep. It takes about two minutes, and you can skip or stop at any point.
+
+**Help** is at the top of the window. Search for what you're stuck on, or start the tutorial again. Many answers have a button that takes you to the right place.
 
 ## Make a screen
 
@@ -341,8 +349,8 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 92 tests of the cutout maths, layout, widgets, stylist and settings |
-| `npm run test:app` | 52 tests that drive the real app, from a photo to the lock screen |
+| `npm test` | 95 tests of the cutout maths, layout, widgets, stylist, settings and Help |
+| `npm run test:app` | 55 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
 GitHub runs all of them on Windows for every change, then installs, opens and uninstalls the result on a clean machine. To publish a release, raise the version in `package.json` and merge it into `main`.
