@@ -17,6 +17,8 @@ import * as painter from "./painter.js";
 import { sidesFor, changeFor, shapeFor, SHORT, MEMORY } from "./recipe.js";
 import { freemem, totalmem } from "node:os";
 import { compose, refuse } from "../engine/brief.js";
+import { watchUpdates, downloadLink, newsLink } from "./update.js";
+import { WORDS as SAY, pickLang } from "../studio/words.js";
 
 if (process.env.FRAMENIRO_DATA) app.setPath("userData", process.env.FRAMENIRO_DATA);
 const ROOT = join(import.meta.dirname, "..", ".."), own = (n) => join(ROOT, "assets", "models", n).replace("app.asar", "app.asar.unpacked");
@@ -70,7 +72,9 @@ function runModel(name, tensor, dims) {
 }
 
 const facts = () => ({ ...feeds.latest(), ...local.latest() });
-const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching, painter: painter.status(), gentle: !!again, version: app.getVersion() });
+const state = () => ({ board: store.board(), feeds: facts(), settings: store.settings(), scenes: store.scenes(), ridgeline: store.ridgelineLook(), problem: screens.desktopProblem(), windows: process.platform === "win32", version: app.getVersion(), shortcut, watching, painter: painter.status(), gentle: !!again, system: system(), update: updates?.found() || null });
+/** The language Windows is set to. The pages can't tell, because only English comes with the app. */
+const system = () => app.getPreferredSystemLanguages()[0] || "";
 /** Starts only the readers that a visible widget, or the one being edited, needs. */
 let editing = [], soon = false; // `soon` is just before the design appears by itself, so its widgets are fresh
 function needs() {
@@ -124,11 +128,17 @@ async function alter({ picture, words, seed, ratio } = {}) {
 }
 const tell = () => { needs(); if (studio && !studio.isDestroyed()) studio.webContents.send("state"); screens.refresh(); menu(); };
 function settingsChanged(patch) { const before = { ...store.settings() }, s = store.updateSettings(patch); if (before.desktop !== s.desktop || !before.current !== !s.current) screens.showDesktop(); if (before.lockKey !== s.lockKey || !before.current !== !s.current) { watchKey(); screens.prepare(); } if (before.startWithWindows !== s.startWithWindows || !before.current !== !s.current) login(); tell(); return s; }
+/** Tells the person once about each new version. After that it waits quietly in the window and by the clock. */
+const TEST_FEED = !app.isPackaged && process.env.FRAMENIRO_RELEASE, updates = app.isPackaged || TEST_FEED ? watchUpdates({ have: app.getVersion(), ...(TEST_FEED ? { url: TEST_FEED } : {}), wanted: () => store.settings().updates, onFound: (v) => {
+  if (store.settings().told !== v && store.settings().updates) { store.updateSettings({ told: v }); const t = SAY[pickLang(store.settings().lang, system())].update; if (Notification.isSupported()) { const n = new Notification({ title: t.note(v), body: t.noteText }); n.on("click", showUpdate); n.show(); showing = n; } } tell(); } }) : null;
+let showing, wantsUpdate = false; // the notification is kept, or its click can be lost
+function showUpdate() { wantsUpdate = true; openStudio(); send("show-update"); }
+
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
 
 function menu() {
   if (!tray) return; const s = store.settings();
-  tray.setContextMenu(Menu.buildFromTemplate([{ label: "Open FrameNiro", click: openStudio }, { label: "Show the idle screen now", enabled: !!s.current, click: () => setTimeout(() => screens.showIdle("look"), 400) }, { type: "separator" },
+  const fresh = updates?.found(); tray.setContextMenu(Menu.buildFromTemplate([...(fresh ? [{ label: `Get FrameNiro ${fresh}`, click: showUpdate }, { type: "separator" }] : []), { label: "Open FrameNiro", click: openStudio }, { label: "Show the idle screen now", enabled: !!s.current, click: () => setTimeout(() => screens.showIdle("look"), 400) }, { type: "separator" },
     { label: "On my desktop", type: "checkbox", checked: s.desktop, enabled: !!s.current, click: (i) => settingsChanged({ desktop: i.checked }) }, { label: "When the laptop is idle", type: "checkbox", checked: s.idle, click: (i) => settingsChanged({ idle: i.checked }) }, { type: "separator" }, { label: "Quit FrameNiro", click: () => { quitting = true; app.quit(); } }]));
 }
 
@@ -139,7 +149,7 @@ app.on("web-contents-created", (_e, c) => { c.setWindowOpenHandler(() => ({ acti
 
 app.whenReady().then(() => {
   protocol.handle("frameniro", serve);
-  // The app's pages have no reason to go online, so they can't. Only painter.js can, to fetch the picture model when asked.
+  // The app's pages have no reason to go online, so they can't. Only painter.js can, to fetch the picture model when asked, and update.js, to ask for the latest version number.
   session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(frameniro|blob|data|devtools|file):/.test(d.url) }));
   session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.setSpellCheckerDictionaryDownloadURL("http://127.0.0.1:9/");
   session.defaultSession.setPermissionRequestHandler((_c, _p, cb) => cb(false));
@@ -175,6 +185,9 @@ app.whenReady().then(() => {
   on("allow-notes", () => { shell.openExternal("ms-settings:privacy-notifications"); });
   on("retry-feeds", () => feeds.again());
   on("report", () => { shell.openExternal("https://github.com/Kairo-2081/FrameNiro/issues/new"); });
+  on("update-look", async () => (updates ? { ...(await updates.look()) } : { version: null }));
+  on("update-get", (what) => { const url = (what === "news" ? newsLink : downloadLink)(updates?.found() || ""); if (url) shell.openExternal(url); return !!url; });
+  on("update-wanted", () => { const w = wantsUpdate; wantsUpdate = false; return w; });
   on("lock-settings", () => { shell.openExternal("ms-settings:lockscreen"); });
   on("replace-info", () => replaceInfo());
   on("replace", async (on, minutes, key) => {
@@ -193,7 +206,7 @@ app.whenReady().then(() => {
   for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(resize); resize = setTimeout(() => { screens.showDesktop(); screens.prepare(); }, 1200); });
   powerMonitor.on("lock-screen", screens.windowsLocked); powerMonitor.on("unlock-screen", screens.windowsUnlocked);
   shortcut = ["Control+Alt+L", "Control+Alt+Shift+L"].find((k) => globalShortcut.register(k, () => screens.showIdle("lock"))) || null;
-  screens.onSeen(needs); setInterval(booster, 60000); setInterval(() => { const next = screens.idleDue(12); if (next !== soon) { soon = next; needs(); } if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
+  screens.onSeen(needs); setInterval(booster, 60000); setTimeout(() => updates?.tick(), TEST_FEED ? 500 : 30000); setInterval(() => updates?.tick(), 1800000); setInterval(() => { const next = screens.idleDue(12); if (next !== soon) { soon = next; needs(); } if (screens.idleDue()) screens.showIdle("idle"); }, 5000);
   const share = () => { const d = facts(); screens.feed(d); if (studio && !studio.isDestroyed()) studio.webContents.send("feed", d); }; feeds.onFeed(share); local.onChange(share); setBell(); store.sweepGallery(); needs();
   login(); if (store.settings().lockKey) release(); watchKey(); screens.prepare(); screens.showDesktop(); if (process.argv.includes("--hidden") && !again && store.settings().welcome) screens.showIdle("welcome"); if (!process.argv.includes("--hidden") || !store.settings().current) openStudio();
 });
