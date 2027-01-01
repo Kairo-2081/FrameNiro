@@ -101,6 +101,8 @@ You need 64-bit Windows 10 or 11. The download is about 280 MB. Drawing pictures
 
 To remove it, uninstall it from Windows Settings. That also brings the Windows lock screen back.
 
+When a newer version is out, Windows shows a notification and an **Update** button appears in the app. It installs over the old one, and your screens stay. Versions before 1.15.0 can't tell you, so update those by hand once.
+
 ## New here?
 
 <img src="./.github/assets/tutorial.jpg" alt="The tutorial: everything is dimmed except the preview, and a card beside it says to drag the clock" width="900" />
@@ -299,7 +301,12 @@ This changes a few Windows settings, and one of them lets other apps you run cha
 
 ## Privacy
 
-FrameNiro goes online for one thing: downloading a picture model from Hugging Face, only after you press the button. The app's pages can't reach the internet, and a test checks that on every change.
+FrameNiro goes online for two things:
+
+- **A picture model** from Hugging Face, only after you press the button.
+- **The latest version number** from GitHub, once a day, so it can tell you about an update. The request says nothing about you beyond what any website sees, such as your internet address. Switch it off with **Tell me about new versions** in Settings.
+
+The app's pages can't reach the internet, and a test checks that on every change.
 
 | Thing | What happens to it |
 | --- | --- |
@@ -351,8 +358,8 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 98 tests of the cutout maths, layout, widgets, stylist, settings and Help |
-| `npm run test:app` | 57 tests that drive the real app, from a photo to the lock screen |
+| `npm test` | 103 tests of the cutout maths, layout, widgets, stylist, settings and Help |
+| `npm run test:app` | 58 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
 GitHub runs all of them on Windows for every change, then installs, opens and uninstalls the result on a clean machine. To publish a release, raise the version in `package.json` and merge it into `main`.
