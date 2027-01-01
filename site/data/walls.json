@@ -2,146 +2,859 @@
  {
   "id": "mountain15",
   "name": "Black Peak",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Nathan Anderson",
+  "page": "https://commons.wikimedia.org/wiki/File:Bleak_mountain_(Unsplash).jpg",
+  "w": 960,
+  "h": 641,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.3,
+   "x": 0.7,
+   "y": 0.26,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#d5e0ec",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lake2",
   "name": "Golden Mirror",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Johannes Plenio",
+  "page": "https://commons.wikimedia.org/wiki/File:Beautiful_mountain_reflection_(Unsplash).jpg",
+  "w": 960,
+  "h": 540,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.28,
+   "x": 0.5,
+   "y": 0.26,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#f7eeca",
+   "photo": {
+    "x": 0.4,
+    "y": 0.5,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "mountain13",
   "name": "Kangchenjunga",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Mukesh Jain",
+  "page": "https://commons.wikimedia.org/wiki/File:Kanchenjunga_South_Peak_(Unsplash).jpg",
+  "w": 960,
+  "h": 535,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.48,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#cee1f3",
+   "photo": {
+    "x": 0.6,
+    "y": 0.5,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "mountain8",
   "name": "Above the Haze",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Les Anderson",
+  "page": "https://commons.wikimedia.org/wiki/File:Tall_snow-capped_mountain_peak_(Unsplash).jpg",
+  "w": 960,
+  "h": 629,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.215,
+   "x": 0.7,
+   "y": 0.2,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#d2e2ef",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lake11",
   "name": "Glacier Lake",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Ezra Jeffrey",
+  "page": "https://commons.wikimedia.org/wiki/File:Calm_waters_between_mountains_(Unsplash).jpg",
+  "w": 960,
+  "h": 638,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.216,
+   "x": 0.7,
+   "y": 0.2,
+   "behind": true,
+   "colour": "#152027",
+   "colour2": "#273f4e",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lake12",
   "name": "Still Water",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Garrett Sears",
+  "page": "https://commons.wikimedia.org/wiki/File:Idyllic_Icelandic_lake_(Unsplash).jpg",
+  "w": 960,
+  "h": 720,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.36,
+   "behind": true,
+   "colour": "#171a25",
+   "colour2": "#2b334b",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "mountain11",
   "name": "White Ridge",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Tom Coomer",
+  "page": "https://commons.wikimedia.org/wiki/File:Sharp_mountain_peak_near_Auron_resort_(Unsplash).jpg",
+  "w": 960,
+  "h": 720,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.258,
+   "x": 0.7,
+   "y": 0.22,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#dbe0e6",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lake6",
   "name": "Fog on the Lake",
-  "group": "Mountains"
+  "group": "Mountains",
+  "by": "Kimon Maritz",
+  "page": "https://commons.wikimedia.org/wiki/File:The_fog_was_rolling_in_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "light",
+   "size": 0.15,
+   "x": 0.5,
+   "y": 0.22,
+   "behind": true,
+   "colour": "#1c1e20",
+   "colour2": "#373b3f",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
+ },
+ {
+  "id": "forest12",
+  "name": "Silent Pines",
+  "group": "Mountains",
+  "by": "Dorel Gnatiuc",
+  "page": "https://commons.wikimedia.org/wiki/File:Evergreen_forest_in_snow_(Unsplash).jpg",
+  "w": 960,
+  "h": 641,
+  "cut": false,
+  "look": {
+   "face": "light",
+   "size": 0.168,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#caeff7",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "aurora9",
   "name": "Autumn Aurora",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Alan Labisch",
+  "page": "https://commons.wikimedia.org/wiki/File:Colorful_aurora_borealis_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.52,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#d9e8e8",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lighthouse5",
   "name": "Lighthouse and Stars",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Allen Cai",
+  "page": "https://commons.wikimedia.org/wiki/File:Pigeon_Point_Lighthouse,_Pescadero,_United_States_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "light",
+   "size": 0.168,
+   "x": 0.5,
+   "y": 0.44,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#d4e7ec",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
+ },
+ {
+  "id": "aurora0",
+  "name": "Lofoten Lights",
+  "group": "Night sky",
+  "by": "Johannes Groll",
+  "page": "https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": false,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#d9ead7",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "stars8",
   "name": "Granite Stars",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Teddy Kelley",
+  "page": "https://commons.wikimedia.org/wiki/File:MountainsWithStars.jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.44,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#cae5f7",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "aurora2",
   "name": "Winter Aurora",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Vincent Guth",
+  "page": "https://commons.wikimedia.org/wiki/File:Iceland_lake_Northern_Lights_(Unsplash).jpg",
+  "w": 960,
+  "h": 641,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#e5dddc",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lighthouse12",
   "name": "Violet Watch",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Robert Wiedemann",
+  "page": "https://commons.wikimedia.org/wiki/File:LIGHTHOUSE_between_Milkyway_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.5,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#cdcef4",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
+ },
+ {
+  "id": "aurora5",
+  "name": "Green Flame",
+  "group": "Night sky",
+  "by": "Adithya Ananth",
+  "page": "https://commons.wikimedia.org/wiki/File:Green_Northern_Lights_Troms\u00f8_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": false,
+  "look": {
+   "face": "serif",
+   "size": 0.28,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#d3eed6",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "stars3",
   "name": "Under the Milky Way",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Greg Rakozy",
+  "page": "https://commons.wikimedia.org/wiki/File:Night_sky_from_Tony_Grove_Lake,_United_States.jpg",
+  "w": 960,
+  "h": 497,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#e8ddd9",
+   "photo": {
+    "x": 0.5,
+    "y": 0.5,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "stars11",
   "name": "Shooting Star",
-  "group": "Night sky"
+  "group": "Night sky",
+  "by": "Kristopher Roller",
+  "page": "https://commons.wikimedia.org/wiki/File:Shooting_Star_Rye_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.25,
+   "x": 0.5,
+   "y": 0.27,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#f7ddca",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "dunes6",
   "name": "Red Dune",
-  "group": "Earth"
+  "group": "Earth",
+  "by": "Luca Zanon",
+  "page": "https://commons.wikimedia.org/wiki/File:Extreme_Desert_Hike_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.38,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#f7daca",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
+ },
+ {
+  "id": "wave13",
+  "name": "Inside the Wave",
+  "group": "Earth",
+  "by": "Tim Marshall",
+  "page": "https://commons.wikimedia.org/wiki/File:Splashing_wave_from_within_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": false,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.34,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#d0e8f1",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "lighthouse7",
   "name": "Storm Light",
-  "group": "Earth"
+  "group": "Earth",
+  "by": "Kyaw Tun",
+  "page": "https://commons.wikimedia.org/wiki/File:Lighthouse_on_a_cloudy_day_(Unsplash).jpg",
+  "w": 960,
+  "h": 627,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.216,
+   "x": 0.3,
+   "y": 0.3,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#dae2e6",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "waterfall11",
   "name": "Long Fall",
-  "group": "Earth"
+  "group": "Earth",
+  "by": "Mahkeo",
+  "page": "https://commons.wikimedia.org/wiki/File:Waterfall_1_(Unsplash).jpg",
+  "w": 960,
+  "h": 686,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.44,
+   "behind": false,
+   "colour": "#ffffff",
+   "colour2": "#cae7f7",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "dunes0",
   "name": "Dusk Dunes",
-  "group": "Earth"
+  "group": "Earth",
+  "by": "Joe Mania",
+  "page": "https://commons.wikimedia.org/wiki/File:Desert_Dunes_(Unsplash).jpg",
+  "w": 960,
+  "h": 540,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.28,
+   "x": 0.5,
+   "y": 0.24,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#e9ded7",
+   "photo": {
+    "x": 0.4,
+    "y": 0.5,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "forest4",
   "name": "Deep Forest",
-  "group": "Earth"
+  "group": "Earth",
+  "by": "Lukas Neasi",
+  "page": "https://commons.wikimedia.org/wiki/File:Brown_Tree_In_The_Forest-48694.JPG",
+  "w": 960,
+  "h": 641,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.28,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#dae5e7",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "towers3",
   "name": "Sunset Tower",
-  "group": "City and sky"
+  "group": "City and sky",
+  "by": "Katie Montgomery",
+  "page": "https://commons.wikimedia.org/wiki/File:Skyscraper_reflections_(Unsplash).jpg",
+  "w": 960,
+  "h": 651,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.32,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#efd6d1",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "city0",
   "name": "Harbour Lights",
-  "group": "City and sky"
+  "group": "City and sky",
+  "by": "Zoltan Kovacs",
+  "page": "https://commons.wikimedia.org/wiki/File:City_from_docks_at_night_(Unsplash).jpg",
+  "w": 960,
+  "h": 664,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.28,
+   "x": 0.5,
+   "y": 0.28,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#cadff7",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "balloon3",
   "name": "Lift Off",
-  "group": "City and sky"
+  "group": "City and sky",
+  "by": "Thomas Kelley",
+  "page": "https://commons.wikimedia.org/wiki/File:Hot_air_balloon_in_mountains_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.28,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#f7d2ca",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "balloon0",
   "name": "Balloon Valley",
-  "group": "City and sky"
+  "group": "City and sky",
+  "by": "ellehem",
+  "page": "https://commons.wikimedia.org/wiki/File:Hot_Air_Balloon_Ride_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.215,
+   "x": 0.3,
+   "y": 0.2,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#cae8f7",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "city9",
   "name": "Purple Night",
-  "group": "City and sky"
+  "group": "City and sky",
+  "by": "Antoine Meillet",
+  "page": "https://commons.wikimedia.org/wiki/File:Purple_night_(Unsplash).jpg",
+  "w": 960,
+  "h": 636,
+  "cut": true,
+  "look": {
+   "face": "light",
+   "size": 0.168,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#d7daea",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "balloon12",
   "name": "Golden Valley",
-  "group": "City and sky"
+  "group": "City and sky",
+  "by": "Daniela Cuevas",
+  "page": "https://commons.wikimedia.org/wiki/File:Hot_air_balloons.jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.336,
+   "x": 0.5,
+   "y": 0.34,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#f7e4ca",
+   "photo": {
+    "x": 0.5,
+    "y": 0.6,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "flower1",
   "name": "Butterfly",
-  "group": "Close up"
+  "group": "Close up",
+  "by": "Boris Smokrovic",
+  "page": "https://commons.wikimedia.org/wiki/File:Butterfly_on_a_yellow_flower_in_macro_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "tall",
+   "size": 0.3,
+   "x": 0.5,
+   "y": 0.26,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#f7ebca",
+   "photo": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "flower6",
   "name": "Magnolia",
-  "group": "Close up"
+  "group": "Close up",
+  "by": "Perminder Klair",
+  "page": "https://commons.wikimedia.org/wiki/File:Not_super_macro_shot_but_nice_flower_in_rainy_day_(Unsplash).jpg",
+  "w": 960,
+  "h": 672,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.25,
+   "x": 0.3,
+   "y": 0.22,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#e6e0db",
+   "photo": {
+    "x": 0.5,
+    "y": 0.45,
+    "zoom": 1
+   },
+   "layout": "line",
+   "date": true
+  }
  },
  {
   "id": "flower15",
   "name": "Yellow Bloom",
-  "group": "Close up"
+  "group": "Close up",
+  "by": "Rodion Kutsaev",
+  "page": "https://commons.wikimedia.org/wiki/File:Radiant_yellow_flower_in_close-up_(Unsplash).jpg",
+  "w": 960,
+  "h": 640,
+  "cut": true,
+  "look": {
+   "face": "serif",
+   "size": 0.3808,
+   "x": 0.5,
+   "y": 0.3,
+   "behind": true,
+   "colour": "#ffffff",
+   "colour2": "#f8efce",
+   "photo": {
+    "x": 0.5,
+    "y": 0.5,
+    "zoom": 0.88
+   },
+   "layout": "line",
+   "date": true
+  }
  }
 ]
