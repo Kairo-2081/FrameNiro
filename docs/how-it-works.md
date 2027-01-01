@@ -71,7 +71,7 @@ Scenes in section 5 are drawn by code, so they can only show what someone wrote 
 
 **Sides of a photo** use the Quick model. It needs to be told what the photo shows: without that, it filled a rocket's evening sky with leaves. The words only reach the empty sides, because a mask covers the photo and the original is put back on top. It starts from the quick fill, and `meet()` shifts the new part's colours until they match the photo at the join. `edges()` measures how busy the photo's edges are, since the quick fill looks better next to plain ones, and `belongs()` turns down a result that strays too far.
 
-**The download** is the one thing that goes online, and only after a click. Each file's size and SHA-256 fingerprint are in `main/recipe.js`, and a file that doesn't match is thrown away.
+**The download** only starts after a click. The only other thing that goes online is `main/update.js`, which asks GitHub once a day for the latest version number. Each file's size and SHA-256 fingerprint are in `main/recipe.js`, and a file that doesn't match is thrown away.
 
 ## 7. On Windows
 

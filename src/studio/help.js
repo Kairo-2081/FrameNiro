@@ -35,8 +35,9 @@ export const HELP = [
     ["Get the normal Windows lock screen back", "Open **Settings** and switch off **Replace the Windows lock screen**. Uninstalling FrameNiro does the same. If the old one doesn't appear, restart once.", "settings", "undo restore original"],
   ]],
   ["Good to know", [
-    ["Do my photos go online?", "No. Photos, tasks and everything you type stay on this laptop. The app goes online only to download a picture model, and only after you press that button.", null, "privacy safe internet data account"],
+    ["Do my photos go online?", "No. Photos, tasks and everything you type stay on this laptop. The app goes online for two things: to download a picture model after you press that button, and to ask GitHub once a day whether there's a new version. Nothing about you is sent, and **Settings** can switch the daily check off.", null, "privacy safe internet data account"],
     ["Does it use a lot of battery?", "Moving pictures stop when you can't see them, and settle after three minutes on battery. **Hold still on battery** in Settings stops the desktop from moving too.", "settings", "power slow memory"],
+    ["Get the newest version", "When there's a new version, Windows shows a notification and **Update** appears at the top of the app. To look yourself, open **Settings** and press **Check now**.|The new version installs over the old one, and your screens stay.", "settings", "update upgrade latest release"],
     ["Uninstall FrameNiro", "Open Windows Settings, then **Apps**, find FrameNiro and press **Uninstall**. Your normal lock screen comes back by itself.", null, "remove delete app"],
   ]],
 ];
