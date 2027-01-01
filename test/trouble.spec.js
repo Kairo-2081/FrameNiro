@@ -1,0 +1,17 @@
+// Troubleshoot on the real app: it sees what's wrong, repairs it, and understands a typed problem.
+import { test, expect, _electron as electron } from "@playwright/test"; import { mkdirSync, mkdtempSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+const root = join(import.meta.dirname, ".."), shots = join(root, "test-results", "shots");
+test("a wrong setup is found, explained and repaired", async () => {
+  test.setTimeout(120000); mkdirSync(shots, { recursive: true }); const data = mkdtempSync(join(tmpdir(), "frameniro-trouble-")), env = { ...process.env, FRAMENIRO_DATA: data }; delete env.NODE_OPTIONS;
+  const app = await electron.launch({ args: [...(process.platform === "win32" ? [] : ["--no-sandbox"]), root], env }), page = await app.firstWindow(), errors = [], shot = (n) => page.waitForTimeout(400).then(() => page.screenshot({ path: join(shots, `trouble-${n}.png`) })); page.on("pageerror", (e) => { console.log(e.stack); errors.push(e.message); });
+  try {
+    await page.waitForSelector("body[data-ready='1']", { timeout: 30000 }); await page.locator(".coach [data-q]").click(); await page.evaluate(() => niro.settings({ asked: true, current: "ridgeline", idle: false, desktop: false, welcome: false })); const row = (t) => page.locator(".checks li", { hasText: t });
+    await page.locator("#openHelp").click(); await page.locator("#htrouble").click(); await expect(row("It isn't switched on anywhere")).toHaveClass("fix"); await expect(row("Ridgeline is your screen")).toHaveClass("ok"); await expect(page.locator(".verdict")).toContainText("needs fixing"); await shot("found");
+    await row("Doesn't appear after you sign in").locator("button").click(); await expect(row("Appears after you sign in")).toHaveClass("ok"); await expect(row("It isn't switched on anywhere")).toHaveCount(0); expect((await page.evaluate(() => niro.state())).settings.welcome).toBe(true);
+    await page.locator("#tq").fill("the screen goes black and the lock doesnt work"); await page.keyboard.press("Enter"); await expect(page.locator(".replies summary").first()).toHaveText("The screen goes black", { timeout: 40000 }); await expect(page.locator(".replies details").first()).toHaveAttribute("open", ""); await shot("answer");
+    await page.locator(".replies details").first().locator("[data-do=again]").click(); await expect.poll(() => app.evaluate(() => globalThis.restarts)).toBe(1);
+    await page.locator("#openSettings").click(); await page.locator("#s-trouble").click(); await page.locator("#tq").fill("how do i cook rice"); await page.keyboard.press("Enter"); await expect(page.locator(".replies .none")).toBeVisible({ timeout: 40000 });
+    await page.locator("#tcopy").click(); await expect(page.locator("#tcopy")).toHaveText("Copied"); const copied = await app.evaluate(({ clipboard }) => clipboard.readText()); expect(copied).toContain("Fine: Appears after you sign in"); expect(copied).not.toContain("Ridgeline");
+    await page.locator("#trouble [data-lang=bn]").click(); await page.locator("#tq").fill("pin age ashe"); await page.keyboard.press("Enter"); await expect(page.locator(".replies summary").first()).toHaveText("আমার স্ক্রিনের আগে PIN চলে আসে", { timeout: 40000 }); await shot("bangla"); expect(errors).toEqual([]);
+  } finally { await app.close(); rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); }
+});

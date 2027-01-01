@@ -1,0 +1,19 @@
+import { test } from "node:test"; import assert from "node:assert/strict"; import { existsSync, readFileSync } from "node:fs";
+import { checks, PROBLEMS, rank, sooner } from "../src/engine/trouble.js"; import { ANSWERS, solve } from "../src/studio/trouble.js"; import { WORDS } from "../src/studio/words.js"; import { hear } from "../src/main/words.js";
+const good = { windows: true, current: true, name: "Peak", desktop: true, problem: false, idle: true, idleMinutes: 5, screenOff: 10, welcome: true, replaced: true, lockKey: true, watching: true, start: true, gentle: false }, bad = (f) => checks({ ...good, ...f }).filter((c) => c.state === "fix").map((c) => c.id);
+test("the setup check finds what keeps a screen from appearing", () => {
+  assert.ok(checks(good).every((c) => c.state === "ok")); assert.deepEqual(bad({ current: false }), ["screen"]); assert.deepEqual(bad({ desktop: false, idle: false, welcome: false, replaced: false }), ["places"]); assert.deepEqual(bad({ screenOff: 3 }), ["dark"]); assert.deepEqual(bad({ watching: false }), ["key"]); assert.deepEqual(bad({ start: false }), ["start"]); assert.deepEqual(bad({ problem: true }), ["desktop"]);
+  assert.deepEqual(checks({ ...good, replaced: false }).filter((c) => c.state === "choice").map((c) => [c.id, c.go]), [["lock", "replace"]]); assert.ok(!checks({ ...good, windows: false }).some((c) => ["lock", "key", "start"].includes(c.id))); assert.equal(sooner(5), 3); assert.equal(sooner(0.5), 1);
+});
+test("every line and repair has words in both languages", () => {
+  const seen = [good, { ...good, current: false, desktop: false, idle: false, welcome: false, replaced: false, start: false, gentle: true }, { ...good, screenOff: 2, problem: true, watching: false }, { ...good, lockKey: false }].flatMap(checks);
+  for (const l of ["en", "bn"]) { const T = WORDS[l].trouble; for (const c of seen) { const t = T.checks[c.id][c.state]; assert.ok((typeof t === "function" ? t(c.n) : t)[0], `${l} ${c.id} ${c.state}`); if (c.go) assert.ok(T.act[c.go], c.go); } for (const p of ANSWERS) { assert.equal(p[l].length, 2, p.id); if (p.go) assert.ok(T.act[p.go] || WORDS[l].help.go[p.go], `${p.id} ${p.go}`); } }
+  const app = ["studio/index.html", "studio/studio.js", "studio/widget-tools.js", "studio/words.js"].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")).join(""), outside = /^(Win \+ X|U|S|Yes|Windows Update|Advanced options|Optional updates|Apps|Startup|Moving)$/;
+  for (const p of PROBLEMS) for (const l of ["en", "bn"]) for (const [, b] of p[l][1].matchAll(/\*\*(.+?)\*\*/g)) assert.ok(outside.test(b) || app.includes(b), `no button says "${b}"`);
+});
+test("problems are understood in people's own words", { skip: !existsSync("model/words.onnx") && "the language model isn't here" }, async () => {
+  const first = async (t) => (await solve(t, (text, extra) => hear("model", text, extra)))[0]?.id;
+  for (const [t, id] of [["i had set everything but i didnt find any widgets except the battery", "pictureonly"], ["it also didnt replace my windows lock screen", "oldlock"], ["when i press f10 to lock the laptop, the pin screen comes first", "pinfirst"], ["when i press sleep it wakes up within 5 secs", "sleep"], ["now the lock doesnt work and the screen goes black", "black"], ["these buttons are not working", "stuck"], ["the drawing takes very much time", "slowdraw"], ["i dont want it on my desktop", "nodesktop"], ["my friend cant install it", "blocked"], ["lock screen ashe na", "oldlock"], ["ল্যাপটপ ঘুমায় না", "sleep"], ["how do i cook rice", undefined], ["hello", undefined]]) assert.equal(await first(t), id, t);
+});
+test("without the model, the words themselves still find an answer", async () => assert.equal((await solve("laptop wakes up after sleep", async () => { throw new Error("no model"); }))[0]?.id, "sleep"));
+test("nothing close enough gives no answer", () => assert.deepEqual(rank(PROBLEMS, {}, PROBLEMS.map(() => 0)), []));
