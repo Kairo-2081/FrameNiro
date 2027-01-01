@@ -11,6 +11,7 @@ export const langSwitch = (lang) => `<div class="seg langs" role="radiogroup" ar
 
 export const WORDS = {
   en: {
+    update: { button: "Update", note: (v) => `FrameNiro ${v} is out`, noteText: "Click to get it. Your screens and photos stay as they are.", have: (v) => `You have ${v}. The new version installs over it, and your screens, photos and settings stay.`, steps: ["Press **Download** below. Your browser saves the file.", "When it's finished, open the file.", "If Windows shows a blue page, press **More info**, then **Run anyway**."], news: "What's new", later: "Later", get: "Download", gone: "Your browser is downloading it. Open the file when it's done." },
     hello: { title: "A lock screen worth looking at", text: "Choose a picture, and FrameNiro puts a clock into it and widgets on top, like on a phone. Making your first one takes about two minutes.", look: "I'll look around", photo: "Use my photo", show: "Show me how", later: "Help is at the top whenever you want it." },
     tour: {
       name: "Tutorial", step: (n, of) => `Step ${n} of ${of}`, stop: "Stop", skip: "Skip", next: "Next", choose4me: "Choose for me", stopped: "You can start the tutorial again from Help.",
@@ -31,6 +32,7 @@ export const WORDS = {
       go: { tour: "Start the tutorial", settings: "Open Settings", photo: "Choose a photo", living: "Make a wallpaper", edit: "Open the editor", widgets: "Open Widgets", stylist: "Open the Stylist" } },
   },
   bn: {
+    update: { button: "নতুন ভার্সন", note: (v) => `FrameNiro ${v} এসে গেছে`, noteText: "নামাতে এখানে চাপুন। আপনার স্ক্রিন আর ছবি যেমন আছে তেমনই থাকবে।", have: (v) => `আপনার আছে ${v}। নতুনটা পুরোনোটার ওপরেই বসবে, আপনার স্ক্রিন, ছবি আর সেটিংস একই থাকবে।`, steps: ["নিচের **নামান** বোতামটা চাপুন। ব্রাউজারে ফাইলটা নামবে।", "নামা শেষ হলে ফাইলটা খুলুন।", "Windows নীল একটা পাতা দেখালে **More info**, তারপর **Run anyway** চাপুন।"], news: "কী কী নতুন", later: "পরে", get: "নামান", gone: "ব্রাউজারে ফাইলটা নামছে। শেষ হলে খুলুন।" },
     hello: { title: "দেখার মতো একটা লক স্ক্রিন", text: "একটা ছবি বেছে নিন। FrameNiro সেই ছবির ভেতরে ঘড়ি বসাবে, আর ওপরে দেবে ফোনের মতো উইজেট। প্রথমটা বানাতে মিনিট দুয়েক লাগে।", look: "নিজে ঘুরে দেখি", photo: "আমার ছবি দিই", show: "দেখিয়ে দিন", later: "দরকার হলে ওপরের Help চাপুন।" },
     tour: {
       name: "টিউটোরিয়াল", step: (n, of) => `${of.toLocaleString("bn-BD")} ধাপের ${n.toLocaleString("bn-BD")} নম্বর`, stop: "বন্ধ করুন", skip: "বাদ দিন", next: "পরের ধাপ", choose4me: "আপনিই বেছে দিন", stopped: "Help থেকে টিউটোরিয়ালটা আবার শুরু করা যাবে।",
