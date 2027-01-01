@@ -350,7 +350,7 @@ npm start
 | Command | What it does |
 | --- | --- |
 | `npm test` | 95 tests of the cutout maths, layout, widgets, stylist, settings and Help |
-| `npm run test:app` | 55 tests that drive the real app, from a photo to the lock screen |
+| `npm run test:app` | 56 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
 GitHub runs all of them on Windows for every change, then installs, opens and uninstalls the result on a clean machine. To publish a release, raise the version in `package.json` and merge it into `main`.
