@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FrameNiro: a lock screen worth waking up to</title>
+  <meta name="description" content="A Windows app that turns a photo, or a sentence, into a phone-style lock screen, with the clock standing behind the subject and widgets made of glass. Free for personal use.">
+  <meta property="og:title" content="FrameNiro: a lock screen worth waking up to">
+  <meta property="og:description" content="Any photo or idea, made into a screen worth waking up to. Free for Windows 10 and 11.">
+  <meta property="og:image" content="https://kairo-2081.github.io/FrameNiro/media/widgets.jpg">
+  <meta name="theme-color" content="#0a0908">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bodoni.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="media/hero.jpg" as="image" media="(min-width: 761px)">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="home">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head over">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">FrameNiro</a>
+      <nav class="nav" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="download.html">Download</a>
+        <a href="guide.html">How to use</a>
+        <a class="gh" href="https://github.com/Kairo-2081/FrameNiro">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- The hero is a FrameNiro screen: today's time, standing behind the peaks of the Golden Mirror wallpaper -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="scene" aria-hidden="true">
+        <div class="stage">
+          <picture>
+            <source media="(max-width: 760px)" srcset="media/hero-s.jpg">
+            <img class="photo" src="media/hero.jpg" alt="" fetchpriority="high">
+          </picture>
+          <div class="clock">
+            <p class="date" id="date">Saturday 2 January</p>
+            <p class="time" id="time">10:09</p>
+          </div>
+          <img class="cut" src="media/hero-cut.webp" alt="">
+        </div>
+      </div>
+
+      <div class="glass music" aria-hidden="true">
+        <img src="media/cover.jpg" alt="" width="52" height="52">
+        <div><b>Evening on the river</b><span>The Paper Boats</span><i class="prog"><i></i></i></div>
+      </div>
+
+      <div class="hero-copy wrap">
+        <h1 id="hero-title">Any photo or idea, made into a screen worth waking up to.</h1>
+        <p class="lead">A Windows app that turns a photo, or a sentence, into a phone-style lock screen, with the clock behind the subject and widgets made of glass.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="download.html"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.4 4.5v7H3zm8.4-1.1L21 3v8.5h-9.6zM3 12.5h7.4v7L3 18.5zm8.4 0H21V21l-9.6-1.4z"/></svg>Download for Windows</a>
+          <a class="btn btn-ghost" href="#see-it-run">See it run</a>
+        </div>
+        <p class="meta" id="release-meta">Free for personal use · Windows 10 and 11 · about 280 MB</p>
+      </div>
+      <p class="credit">The clock on this page is your time, standing behind the peaks, the way FrameNiro places it. Photo: <i>Golden Mirror</i> by Johannes Plenio, CC0.</p>
+    </section>
+
+    <section id="see-it-run" class="tour">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>The real app, recorded on every release</h2>
+          <p>No mock-ups. <a href="https://github.com/Kairo-2081/LiveNiro">LiveNiro</a> installs FrameNiro on a clean Windows machine and films it. That machine has no graphics chip, so on your laptop it moves more smoothly.</p>
+        </div>
+        <div class="player">
+          <div class="win-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b>FrameNiro</b><span class="rec">Recorded by LiveNiro</span></div>
+          <video id="tour" src="media/tour.mp4" poster="media/tour.jpg" muted playsinline loop preload="metadata" aria-label="A 55-second walkthrough of FrameNiro"></video>
+          <div class="chapters" id="chapters" role="group" aria-label="Chapters">
+            <button type="button" data-t="0"><i></i>The clock stands behind the mountain</button>
+            <button type="button" data-t="6.4"><i></i>Describe a place, and it moves</button>
+            <button type="button" data-t="16.667"><i></i>Change the clock to suit</button>
+            <button type="button" data-t="26.467"><i></i>Start from a real photograph</button>
+            <button type="button" data-t="36.267"><i></i>Add widgets made of glass</button>
+            <button type="button" data-t="49.467"><i></i>See it on the full screen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Six designs from one photo</h2>
+          <p>FrameNiro finds the person, peak or skyline, cuts it out, and reads the picture's own shapes and light. The clock's place, face and colours come from that, not from a template.</p>
+        </div>
+        <figure class="shot wide"><img src="media/designs.jpg" alt="Six designs made from one photo of a rocket at night: Natural, Editorial, Quiet, Glass, Spotlight and Soft focus" loading="lazy"></figure>
+
+        <div class="split">
+          <div class="split-text">
+            <h3>Then make it yours</h3>
+            <p>Drag the clock, reframe the photo, change the face, or fix the cutout with a brush. Zoom out past the photo's edges and AI draws what's missing, without touching your photo in the middle.</p>
+            <ul class="ticks">
+              <li>Clock faces: tall, serif, glass, light</li>
+              <li>In front of the subject or behind it</li>
+              <li>Crop, widen and HD, all on the laptop</li>
+            </ul>
+          </div>
+          <figure class="shot"><img src="media/editor.jpg" alt="The editor, with clock faces, layout, depth, backdrop and colour controls beside the Golden Mirror screen" loading="lazy"></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="widgets">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>17 widgets, made of glass</h2>
+          <p>The glass bends the picture behind it, and the buttons work on the lock screen itself. Pick small, medium or large, or drag a corner to any size.</p>
+        </div>
+        <div class="bento">
+          <figure class="tile t-music"><img src="media/music.jpg" alt="The music widget in three sizes over a magnolia, filled by the song's cover" loading="lazy"><figcaption><b>Your song's cover, as the widget</b><span>Spotify and any player that uses Windows' media controls. No login.</span></figcaption></figure>
+          <figure class="tile t-gallery"><img src="media/gallery.jpg" alt="The widget gallery, with a preview of each of the 17 widgets and its sizes" loading="lazy"><figcaption><b>All 17</b><span>Music, tasks, photos, focus timer, countdown, Claude Code and more</span></figcaption></figure>
+          <figure class="tile t-week"><img src="media/week.jpg" alt="Week on watch in three sizes, listing CTs, lab reports and assignments for the next seven days" loading="lazy"><figcaption><b>Week on watch, for students</b><span>CTs, lab reports and assignments due in the next seven days</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="stylist">
+      <div class="wrap split">
+        <div class="split-text">
+          <h2>A stylist that tidies up</h2>
+          <p>It says what's wrong with your screen, with a button to fix each thing, and offers arrangements made for your picture. Type <i>for studying</i> or <i>bigger clock</i>, or pick Study, Music, Memories, Calm or Everyday.</p>
+          <p class="muted">It isn't a chatbot. It measures your picture and follows design rules, so it answers at once and nothing leaves the laptop.</p>
+        </div>
+        <div class="compare" id="compare" style="--pos:50%">
+          <img src="media/stylist-after.jpg" alt="After one click: the widgets sit in a neat block on the right, clear of the clock and the person" loading="lazy">
+          <div class="before"><img src="media/stylist-before.jpg" alt="Before: one widget covers the clock and another covers the person" loading="lazy"></div>
+          <span class="tag tag-l">Before</span><span class="tag tag-r">After one click</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Slide between before and after">
+          <span class="handle" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="describe">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>No photo? Describe one</h2>
+          <p>Places become living scenes, where snow falls, water ripples and city lights flicker. People, animals and objects are drawn as pictures on your laptop. If your description is short, it asks up to three questions, only about what's missing.</p>
+        </div>
+        <div class="pair">
+          <figure class="shot"><img src="media/living.jpg" alt="The Make a wallpaper screen, with a box to describe one and a grid of ready ones" loading="lazy"><figcaption>Describe anything, or pick a ready one</figcaption></figure>
+          <figure class="shot"><img src="media/ask.jpg" alt="Three questions about a fox: how it should look, how it should appear and where it is" loading="lazy"><figcaption>Three short questions, only when needed</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="walls">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Or start from one of 39 ready wallpapers</h2>
+          <p>Real photographs released under CC0, and six scenes that move. Each already knows where its subject is.</p>
+        </div>
+      </div>
+      <div class="wall-strip" id="walls" tabindex="0" aria-label="Ready wallpapers, scroll sideways"></div>
+    </section>
+
+    <section class="colours">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>The window takes your wallpaper's colours</h2>
+          <p>Deep blue around a snowy forest, slate and orange around a red dune, soft grey around a magnolia.</p>
+        </div>
+        <figure class="shot wide"><img src="media/colours.jpg" alt="The home screen three times, in deep blue, slate and orange, and soft grey, each matching its wallpaper" loading="lazy"></figure>
+      </div>
+    </section>
+
+    <section class="lock">
+      <div class="wrap split">
+        <div class="split-text">
+          <h2>It takes the lock screen's place</h2>
+          <p>Turn it on once in Settings. Your Windows PIN stays exactly as it was.</p>
+          <ol class="flow">
+            <li><span class="keys"><kbd>Win</kbd> + <kbd>L</kbd></span> or the laptop's lock key, or leave it idle</li>
+            <li>Your design appears, with the clock and widgets</li>
+            <li>Any key, click or swipe, and the usual PIN screen follows</li>
+          </ol>
+          <p class="muted">The laptop locks when you leave FrameNiro, not when it appears. <a href="https://github.com/Kairo-2081/FrameNiro/blob/main/docs/lock-screen.md">What it changes in Windows, and the risk</a>.</p>
+        </div>
+        <figure class="shot"><img src="media/settings.jpg" alt="FrameNiro's settings: desktop, idle time, sign-in, replacing the Windows lock screen, clock, movement, battery and startup" loading="lazy"></figure>
+      </div>
+    </section>
+
+    <section class="private">
+      <div class="wrap">
+        <h2>Your photos never leave the laptop</h2>
+        <div class="facts">
+          <div><b>AI on your own laptop</b><p>Cutouts, wider edges, HD and picture drawing run locally. No account, no subscription.</p></div>
+          <div><b>One trip online, when you ask</b><p>The only download is a picture model from Hugging Face, after you press the button.</p></div>
+          <div><b>Checked on every change</b><p>The app's pages can't reach the internet, and a test proves it each time the code changes.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap">
+        <img class="cta-icon" src="icon.svg" alt="" width="72" height="72">
+        <h2>Wake up to something better</h2>
+        <p class="lead">Free for personal and educational use. Windows 10 and 11, 64-bit.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="download.html">Download for Windows</a>
+          <a class="btn btn-ghost" href="https://github.com/Kairo-2081/FrameNiro"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>Star on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img src="icon.svg" alt="" width="26" height="26">FrameNiro</a>
+        <p>A lock screen worth waking up to. A Niro Labs project, PolyForm Noncommercial licence.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h4>App</h4><a href="download.html">Download</a><a href="index.html#features">Features</a><a href="index.html#see-it-run">See it run</a></div>
+        <div><h4>Help</h4><a href="guide.html">How to use</a><a href="https://github.com/Kairo-2081/FrameNiro/issues/new">Report a problem</a><a href="https://github.com/Kairo-2081/FrameNiro/releases">Releases</a></div>
+        <div><h4>Source</h4><a href="https://github.com/Kairo-2081/FrameNiro">Repository</a><a href="https://github.com/Kairo-2081/FrameNiro/blob/main/LICENSE.md">Licence</a><a href="https://github.com/Kairo-2081/FrameNiro/blob/main/THIRD-PARTY.md">Credits</a></div>
+      </nav>
+    </div>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>

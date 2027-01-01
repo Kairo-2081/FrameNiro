@@ -18,6 +18,7 @@ with the clock standing behind the subject and widgets made of glass.
 ![Photos](https://img.shields.io/badge/photos-never%20leave%20the%20laptop-e08a5b)
 
 [**Download for Windows**](https://github.com/Kairo-2081/FrameNiro/releases/latest) ·
+[Website](https://kairo-2081.github.io/FrameNiro/) ·
 [Install](#install) ·
 [How it works](./docs/how-it-works.md) ·
 [Report a problem](https://github.com/Kairo-2081/FrameNiro/issues/new)

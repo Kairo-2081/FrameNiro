@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download FrameNiro for Windows</title>
+  <meta name="description" content="Download FrameNiro for Windows 10 and 11. How to install it past the SmartScreen warning, check the file, and remove it.">
+  <meta name="theme-color" content="#0a0908">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">FrameNiro</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html#features">Features</a>
+        <a href="download.html" aria-current="page">Download</a>
+        <a href="guide.html">How to use</a>
+        <a class="gh" href="https://github.com/Kairo-2081/FrameNiro">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head has-art">
+      <div class="wrap">
+        <div>
+          <h1>Get FrameNiro for Windows</h1>
+          <p class="lead">One installer, about two minutes. No account, no subscription, and your photos stay on your laptop.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" data-release="link" href="https://github.com/Kairo-2081/FrameNiro/releases/latest"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.4 4.5v7H3zm8.4-1.1L21 3v8.5h-9.6zM3 12.5h7.4v7L3 18.5zm8.4 0H21V21l-9.6-1.4z"/></svg>Download <span data-release="size">about 280 MB</span></a>
+            <a class="btn btn-ghost" href="https://github.com/Kairo-2081/FrameNiro/releases">All releases</a>
+          </div>
+          <p class="meta">Version <span data-release="version">1.14.0</span>, released <span data-release="date">recently</span> · 64-bit Windows 10 or 11</p>
+        </div>
+        <figure class="shot"><img src="media/tutorial.jpg" alt="FrameNiro's tutorial: everything is dimmed except the preview, and a card beside it says to drag the clock"></figure>
+      </div>
+    </section>
+
+    <div class="doc">
+      <div class="wrap">
+        <section>
+          <h2>Install it</h2>
+          <ol class="steps">
+            <li><b>Download the installer.</b><p>The button above gets <code data-release="file">FrameNiro-Setup.exe</code> from GitHub. It usually lands in your Downloads folder.</p></li>
+            <li><b>Double-click it.</b><p>Windows shows a blue box that says <strong>Windows protected your PC</strong>. That's because the installer isn't code-signed, which costs money every year. It doesn't mean something is wrong.</p></li>
+            <li><b>Click More info, then Run anyway.</b><p>"More info" is the small link under the message. The Run anyway button appears after you click it.</p></li>
+            <li><b>Press Show me how.</b><p>FrameNiro opens by itself, and its tutorial walks you through your first screen in about two minutes, in English or Bangla.</p></li>
+          </ol>
+          <p class="note"><b>Drawing pictures is optional.</b> Describing a person, animal or object needs a picture model, downloaded once when you press the button: 2.2 GB for Quick or 5.2 GB for Best.</p>
+        </section>
+
+        <section>
+          <h2>Check that it's the real file</h2>
+          <p>GitHub builds every installer from the public code. To be sure your copy is that one, open PowerShell in your Downloads folder and run:</p>
+          <div class="code"><span class="label">PowerShell</span><pre>Get-FileHash .\<span data-release="file">FrameNiro-Setup.exe</span></pre><button class="copy" type="button">Copy</button></div>
+          <p style="margin-top:16px">The long code it prints should match this one:</p>
+          <code class="hash" data-release="sha">See the release notes</code>
+        </section>
+
+        <section>
+          <h2>What your laptop needs</h2>
+          <div class="table-scroll">
+            <table>
+              <tr><th>Windows</th><td>Windows 10 or 11, 64-bit</td></tr>
+              <tr><th>Space</th><td>About 280 MB for the app, plus 2.2 or 5.2 GB if you draw pictures</td></tr>
+              <tr><th>Memory</th><td>Drawing a picture needs about 2 GB free for Quick, 4 GB for Best. FrameNiro frees what idle apps hold first.</td></tr>
+              <tr><th>Graphics</th><td>Any. A picture takes about 40 seconds on Intel UHD graphics, and several minutes without a graphics chip.</td></tr>
+              <tr><th>Internet</th><td>Only to download the installer and, if you ask, a picture model</td></tr>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2>Honest limits</h2>
+          <p>FrameNiro is young. It has been tried on one real laptop and on GitHub's Windows machines.</p>
+          <ul class="ticks">
+            <li>Cutouts and AI edges aren't perfect. Fix a cutout with the brush, or put the clock in front.</li>
+            <li>It's built on Electron, so it uses more memory than a tool like Rainmeter.</li>
+            <li>Descriptions, and requests to the stylist, must be in English.</li>
+          </ul>
+          <p style="margin-top:18px">Found something else? <a href="https://github.com/Kairo-2081/FrameNiro/issues/new">Open an issue</a> with your Windows version and what you saw.</p>
+        </section>
+
+        <section>
+          <h2>Remove it</h2>
+          <p>Uninstall FrameNiro from <strong>Windows Settings → Apps</strong>. That also brings the Windows lock screen back, if you had FrameNiro replace it.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img src="icon.svg" alt="" width="26" height="26">FrameNiro</a>
+        <p>A lock screen worth waking up to. A Niro Labs project, PolyForm Noncommercial licence.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h4>App</h4><a href="download.html">Download</a><a href="index.html#features">Features</a><a href="index.html#see-it-run">See it run</a></div>
+        <div><h4>Help</h4><a href="guide.html">How to use</a><a href="https://github.com/Kairo-2081/FrameNiro/issues/new">Report a problem</a><a href="https://github.com/Kairo-2081/FrameNiro/releases">Releases</a></div>
+        <div><h4>Source</h4><a href="https://github.com/Kairo-2081/FrameNiro">Repository</a><a href="https://github.com/Kairo-2081/FrameNiro/blob/main/LICENSE.md">Licence</a><a href="https://github.com/Kairo-2081/FrameNiro/blob/main/THIRD-PARTY.md">Credits</a></div>
+      </nav>
+    </div>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
