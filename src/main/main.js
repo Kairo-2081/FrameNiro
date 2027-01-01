@@ -174,6 +174,7 @@ app.whenReady().then(() => {
   on("editing", (kinds) => { editing = Array.isArray(kinds) ? kinds : []; needs(); });
   on("allow-notes", () => { shell.openExternal("ms-settings:privacy-notifications"); });
   on("retry-feeds", () => feeds.again());
+  on("report", () => { shell.openExternal("https://github.com/Kairo-2081/FrameNiro/issues/new"); });
   on("lock-settings", () => { shell.openExternal("ms-settings:lockscreen"); });
   on("replace-info", () => replaceInfo());
   on("replace", async (on, minutes, key) => {
