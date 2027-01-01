@@ -14,6 +14,7 @@ import { idleBefore } from "./idle.js";
 import { glow, glowFrom } from "./glow.js";
 import { tour } from "./tour.js";
 import { openHelp } from "./help.js";
+import { WORDS, langSwitch, pickLang } from "./words.js";
 
 const $ = (id) => document.getElementById(id), body = document.body, make = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
 const DEMO = new Date(2026, 0, 1, 10, 9); // cards all show the same time, so designs compare fairly
@@ -280,15 +281,18 @@ async function settings() {
 }
 
 /* ---------- learning the app ---------- */
-const teach = () => tour(() => ({ view: body.dataset.view, ed }), { photo: pick, help, end: (finished) => { if (!finished) toast("You can start the tutorial again from Help."); } });
+const lang = () => pickLang(st.settings.lang, navigator.language), setLang = (l) => { st.settings.lang = l; niro.settings({ lang: l }); };
+const teach = () => tour(() => ({ view: body.dataset.view, ed }), { photo: pick, help, end: (finished) => { if (!finished) toast(WORDS[lang()].tour.stopped); } }, lang());
 /** From inside the editor, Help only offers what can't lose unsaved work. */
 function help() {
   const tab = (name) => async () => { if (!ed) await reopen(); ed.tab = name; ed.stylist = ed.undo = ed.pick = null; ed.screen.set({ pick: null }); tools(); tip(); }, free = ["home", "living"].includes(body.dataset.view);
-  openHelp({ report: () => niro.report(), go: { tour: teach, settings, ...(free ? { photo: pick, living: openLiving } : {}), ...(ed ? (ed.brush ? {} : { edit: tab("design"), widgets: tab("widgets"), stylist: tab("stylist") }) : body.dataset.view === "home" ? { edit: reopen, widgets: () => $("widgets").click(), stylist: tab("stylist") } : {}) } });
+  openHelp({ lang: lang(), setLang, report: () => niro.report(), go: { tour: teach, settings, ...(free ? { photo: pick, living: openLiving } : {}), ...(ed ? (ed.brush ? {} : { edit: tab("design"), widgets: tab("widgets"), stylist: tab("stylist") }) : body.dataset.view === "home" ? { edit: reopen, widgets: () => $("widgets").click(), stylist: tab("stylist") } : {}) } });
 }
 /** The very first time, before anything has been made. */
 function hello() {
-  const d = $("hello"), go = (f) => () => { d.close(); niro.settings({ taught: true }); f(); }; $("hl-show").onclick = go(teach); $("hl-photo").onclick = go(pick); $("hl-look").onclick = go(() => toast("Help is at the top whenever you want it.")); d.oncancel = () => niro.settings({ taught: true }); d.showModal(); $("hl-show").focus();
+  const d = $("hello"), T = WORDS[lang()].hello; d.lang = lang();
+  d.innerHTML = `${langSwitch(lang())}<h2 id="hlh">${T.title}</h2><p>${T.text}</p><div class="acts"><button id="hl-look">${T.look}</button><button id="hl-photo">${T.photo}</button><button class="main" id="hl-show">${T.show}</button></div>`; d.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); hello(); d.querySelector(`[data-lang="${b.dataset.lang}"]`).focus(); }));
+  const go = (f) => () => { d.close(); niro.settings({ taught: true }); f(); }; $("hl-show").onclick = go(teach); $("hl-photo").onclick = go(pick); $("hl-look").onclick = go(() => toast(WORDS[lang()].hello.later)); d.oncancel = () => niro.settings({ taught: true }); if (!d.open) { d.showModal(); $("hl-show").focus(); }
 }
 
 /* ---------- wiring ---------- */
