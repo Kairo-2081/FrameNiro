@@ -65,16 +65,70 @@ async function getJSON(url) {
   r.addEventListener("input", () => c.style.setProperty("--pos", r.value + "%"));
 })();
 
-// Ready wallpapers
+// Ready wallpapers: click one to see it as a FrameNiro screen, with the clock where the app puts it
+const FACES = {
+  tall: { font: "Sofia", weight: 760, track: -0.012, aspect: 2.62 },
+  serif: { font: "Bodoni Moda", weight: 440, track: -0.02, aspect: 3.35 },
+  glass: { font: "Outfit", weight: 560, track: -0.01, aspect: 3.45 },
+  light: { font: "Figtree", weight: 300, track: -0.03, aspect: 3.45 },
+};
 (async function walls() {
-  const box = document.getElementById("walls");
+  const box = document.getElementById("walls"), dlg = document.getElementById("wall-view");
   if (!box) return;
-  try {
-    const list = await getJSON("data/walls.json");
-    for (const w of list)
-      box.append(el("figure", {}, el("img", { src: `walls/${w.id}.jpg`, alt: "", width: "300", height: "169", loading: "lazy" }),
-        el("figcaption", {}, w.name, el("span", { text: w.group }))));
-  } catch { box.remove(); }
+  let list;
+  try { list = await getJSON("data/walls.json"); } catch { box.closest("section")?.remove(); return; }
+  list.forEach((w, i) => {
+    const b = el("button", { type: "button", class: "wall", "aria-label": `Preview ${w.name}` },
+      el("img", { src: `walls/${w.id}.jpg`, alt: "", width: "300", height: "169", loading: "lazy" }),
+      el("span", { class: "cap" }, w.name, el("span", { text: w.group })));
+    b.addEventListener("click", () => open(i));
+    box.append(b);
+  });
+  if (!dlg) return;
+  const screen = dlg.querySelector(".screen"), bg = dlg.querySelector(".v-bg"), cut = dlg.querySelector(".v-cut");
+  const clock = dlg.querySelector(".v-clock"), time = dlg.querySelector(".v-time"), date = dlg.querySelector(".v-date");
+  const name = dlg.querySelector(".v-name"), credit = dlg.querySelector(".v-credit");
+  let at = 0;
+
+  function place() {
+    const w = list[at], L = w.look, W = screen.clientWidth, H = screen.clientHeight, F = FACES[L.face] || FACES.tall;
+    // the photo covers the screen, centred on the look's focus point, as in the app
+    const s = Math.max(W / w.w, H / w.h), pw = w.w * s, ph = w.h * s;
+    const fx = L.photo?.x ?? 0.5, fy = L.photo?.y ?? 0.5, x = (W - pw) * fx, y = (H - ph) * fy;
+    for (const im of [bg, cut]) Object.assign(im.style, { width: pw + "px", height: ph + "px", left: x + "px", top: y + "px" });
+    // digit height as a share of the screen, capped to fit its width
+    const h = Math.min(H * L.size, (W * 0.94) / F.aspect);
+    Object.assign(time.style, { fontFamily: `"${F.font}", serif`, fontWeight: F.weight, letterSpacing: F.track + "em", fontSize: h / 0.72 + "px",
+      backgroundImage: `linear-gradient(180deg, ${L.colour}, ${L.colour2 || L.colour})` });
+    Object.assign(date.style, { fontSize: Math.min(H * 0.031, W * 0.045) + "px", color: L.colour, display: L.date === false ? "none" : "" });
+    Object.assign(clock.style, { left: W * L.x + "px", top: H * L.y + "px" });
+    clock.style.zIndex = L.behind && w.cut ? 1 : 3;
+  }
+  function tick() {
+    const d = new Date();
+    time.textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
+    date.textContent = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  }
+  function show(i) {
+    at = (i + list.length) % list.length;
+    const w = list[at];
+    screen.classList.add("loading");
+    bg.onload = () => { screen.classList.remove("loading"); place(); };
+    bg.src = `walls/view/${w.id}.jpg`;
+    cut.hidden = !w.cut;
+    if (w.cut) cut.src = `walls/view/${w.id}-cut.webp`;
+    name.textContent = w.name;
+    credit.replaceChildren(`${w.group} · photo by ${w.by}, `, el("a", { href: w.page, text: "CC0" }));
+    tick(); place();
+  }
+  function open(i) { show(i); dlg.showModal(); place(); }
+  dlg.querySelector(".v-prev").addEventListener("click", () => show(at - 1));
+  dlg.querySelector(".v-next").addEventListener("click", () => show(at + 1));
+  dlg.querySelector(".v-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show(at - 1); if (e.key === "ArrowRight") show(at + 1); });
+  addEventListener("resize", () => dlg.open && place());
+  document.fonts?.ready.then(() => dlg.open && place());
 })();
 
 // Release details: version, size and the installer's SHA-256 from data/release.json

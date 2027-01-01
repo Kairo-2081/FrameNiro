@@ -156,10 +156,26 @@
       <div class="wrap">
         <div class="section-head">
           <h2>Or start from one of 39 ready wallpapers</h2>
-          <p>Real photographs released under CC0, and six scenes that move. Each already knows where its subject is.</p>
+          <p>Real photographs released under CC0, and six scenes that move. Each already knows where its subject is. Pick one to see it with your clock.</p>
         </div>
       </div>
-      <div class="wall-strip" id="walls" tabindex="0" aria-label="Ready wallpapers, scroll sideways"></div>
+      <div class="wall-strip" id="walls" aria-label="Ready wallpapers, scroll sideways and pick one to preview"></div>
+      <dialog class="wall-view" id="wall-view" aria-label="Wallpaper preview">
+        <div class="screen">
+          <img class="v-bg" alt="">
+          <div class="v-clock"><p class="v-date"></p><p class="v-time"></p></div>
+          <img class="v-cut" alt="">
+        </div>
+        <div class="v-bar">
+          <div><b class="v-name"></b><p class="v-credit"></p></div>
+          <div class="v-actions">
+            <button type="button" class="v-prev" aria-label="Previous wallpaper">‹</button>
+            <button type="button" class="v-next" aria-label="Next wallpaper" autofocus>›</button>
+            <a class="btn btn-primary" href="download.html">Get FrameNiro</a>
+            <button type="button" class="v-close" aria-label="Close">Close</button>
+          </div>
+        </div>
+      </dialog>
     </section>
 
     <section class="colours">
