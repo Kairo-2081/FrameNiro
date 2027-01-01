@@ -1,6 +1,6 @@
 // What may be stored, kept apart from Electron so tests can run it directly.
 import { PLACES, readDay, TYPES } from "../engine/due.js";
-export const DEFAULTS = { current: null, desktop: true, idle: true, idleMinutes: 5, lockAfter: false, welcome: false, lockPicture: false, lockKey: false, asked: false, h24: false, movement: 60, calmOnBattery: true, startWithWindows: true, seenTray: false };
+export const DEFAULTS = { current: null, desktop: true, idle: true, idleMinutes: 5, lockAfter: false, welcome: false, lockPicture: false, lockKey: false, asked: false, h24: false, movement: 60, calmOnBattery: true, startWithWindows: true, seenTray: false, taught: false };
 const LIMITS = { idleMinutes: [1, 60], movement: [0, 100] };
 export const FILES = ["photo.jpg", "photo-s.jpg", "bg.jpg", "bg-s.jpg", "cut.webp", "cut-s.webp"];
 export const ID = /^[a-f0-9-]{36}$/;
