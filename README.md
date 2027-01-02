@@ -368,7 +368,7 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 112 tests of the cutout maths, layout, widgets, stylist, settings and Help |
+| `npm test` | 113 tests of the cutout maths, layout, widgets, stylist, settings and Help |
 | `npm run test:app` | 60 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
