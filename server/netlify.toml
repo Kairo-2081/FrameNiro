@@ -1,0 +1,6 @@
+# The reports service: takes a problem from any Niro Labs app or website, and files it as an issue in a private repository.
+[build]
+  publish = "public"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ." # only builds when something in this folder changed
+[functions]
+  directory = "netlify/functions"
