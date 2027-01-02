@@ -1,4 +1,4 @@
-# The reports service: takes a problem from the app or the website, and files it as an issue in a private repository.
+# The reports service: takes a problem from any Niro Labs app or website, and files it as an issue in a private repository.
 [build]
   base = "server"
   publish = "public"
