@@ -18,6 +18,7 @@ import { sidesFor, changeFor, shapeFor, SHORT, MEMORY } from "./recipe.js";
 import { freemem, totalmem } from "node:os";
 import { compose, refuse } from "../engine/brief.js";
 import { checks } from "../engine/trouble.js";
+import { asText, compose as composeReport, sendReport } from "./report.js";
 import { watchUpdates, downloadLink, newsLink } from "./update.js";
 import { WORDS as SAY, pickLang } from "../studio/words.js";
 
@@ -140,8 +141,9 @@ async function checkup() {
   const start = s.startWithWindows && (!win || !app.isPackaged || !s.current || app.getLoginItemSettings({ args: ["--hidden"] }).executableWillLaunchAtLogin);
   return { windows: win, current: !!s.current, name, desktop: s.desktop, problem: !!screens.desktopProblem(), idle: s.idle, idleMinutes: s.idleMinutes, screenOff: info.screenOff, welcome: s.welcome, replaced: info.on, lockKey: s.lockKey, watching, start, gentle: !!again };
 }
-/** The same lines as plain text, for pasting into a report. The screen's name stays out, because a person typed it. */
-async function copySetup() { const f = await checkup(), T = SAY.en.trouble; clipboard.writeText([`FrameNiro ${app.getVersion()}, Windows ${process.getSystemVersion()}`, ...checks({ ...f, name: "A screen" }).map((c) => { const t = T.checks[c.id][c.state]; return `- ${T.state[c.state]}: ${(typeof t === "function" ? t(c.n) : t)[0]}`; })].join("\n")); }
+/** The setup as plain lines, for a report. The screen's name stays out, because a person typed it. */
+async function setupLines() { const f = await checkup(), T = SAY.en.trouble; return checks({ ...f, name: "A screen" }).map((c) => { const t = T.checks[c.id][c.state]; return `${T.state[c.state]}: ${(typeof t === "function" ? t(c.n) : t)[0]}`; }); }
+const reportOf = async (d) => composeReport({ text: d?.text, contact: d?.contact, setup: d?.setup === true }, { version: app.getVersion(), windows: process.getSystemVersion(), lines: d?.setup === true ? await setupLines() : [] });
 function showUpdate() { wantsUpdate = true; openStudio(); send("show-update"); }
 
 function login() { if (process.platform === "win32" && app.isPackaged) app.setLoginItemSettings({ openAtLogin: store.settings().startWithWindows && !!store.settings().current, args: ["--hidden"] }); }
@@ -159,7 +161,7 @@ app.on("web-contents-created", (_e, c) => { c.setWindowOpenHandler(() => ({ acti
 
 app.whenReady().then(() => {
   protocol.handle("frameniro", serve);
-  // The app's pages have no reason to go online, so they can't. Only painter.js can, to fetch the picture model when asked, and update.js, to ask for the latest version number.
+  // The app's pages have no reason to go online, so they can't. Only painter.js can, to fetch the picture model when asked, update.js, to ask for the latest version number, and report.js, to send a report when asked.
   session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(frameniro|blob|data|devtools|file):/.test(d.url) }));
   session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.setSpellCheckerDictionaryDownloadURL("http://127.0.0.1:9/");
   session.defaultSession.setPermissionRequestHandler((_c, _p, cb) => cb(false));
@@ -194,11 +196,12 @@ app.whenReady().then(() => {
   on("editing", (kinds) => { editing = Array.isArray(kinds) ? kinds : []; needs(); });
   on("allow-notes", () => { shell.openExternal("ms-settings:privacy-notifications"); });
   on("retry-feeds", () => feeds.again());
-  on("report", () => { shell.openExternal("https://github.com/Kairo-2081/FrameNiro/issues/new"); });
+  on("report-setup", async () => [`FrameNiro ${app.getVersion()}, Windows ${process.getSystemVersion()}`, ...(await setupLines())]); on("report-copy", async (d) => clipboard.writeText(asText(await reportOf(d))));
+  on("report-send", async (d) => { const own = !app.isPackaged && process.env.FRAMENIRO_REPORTS; if (!own && !app.isPackaged) return { problem: "service" }; return sendReport(await reportOf(d), own || undefined); });
   on("update-look", async () => (updates ? { ...(await updates.look()) } : { version: null }));
   on("update-get", (what) => { const url = (what === "news" ? newsLink : downloadLink)(updates?.found() || ""); if (url) shell.openExternal(url); return !!url; });
   on("update-wanted", () => { const w = wantsUpdate; wantsUpdate = false; return w; });
-  on("checkup", () => checkup()); on("copy-setup", () => copySetup()); on("start-on", () => { const s = settingsChanged({ startWithWindows: true }); login(); return s; });
+  on("checkup", () => checkup()); on("start-on", () => { const s = settingsChanged({ startWithWindows: true }); login(); return s; });
   on("hear", (text, extra) => read({ text: tidyWords(text, 200), extra: (Array.isArray(extra) ? extra : []).slice(0, 60).map((x) => ({ id: String(x?.id).slice(0, 20), say: [String(x?.say?.[0] ?? "").slice(0, 120)] })) }));
   on("again", () => { if (process.env.FRAMENIRO_DATA) { globalThis.restarts = (globalThis.restarts || 0) + 1; return; } app.relaunch({ args: [] }); quitting = true; app.quit(); });
   on("lock-settings", () => { shell.openExternal("ms-settings:lockscreen"); });
