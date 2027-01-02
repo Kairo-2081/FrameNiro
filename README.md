@@ -21,7 +21,7 @@ with the clock standing behind the subject and widgets made of glass.
 [Website](https://kairo-2081.github.io/FrameNiro/) ·
 [Install](#install) ·
 [How it works](./docs/how-it-works.md) ·
-[Report a problem](https://github.com/Kairo-2081/FrameNiro/issues/new)
+[Report a problem](https://kairo-2081.github.io/FrameNiro/report.html)
 
 <img src="./.github/assets/widgets.jpg" alt="A FrameNiro lock screen: a mountain lake at sunset with the peaks in front of the clock, and glass widgets below for a song with its cover, contacts, the memory booster and tasks" width="900" />
 
@@ -310,9 +310,10 @@ This changes a few Windows settings, and one of them lets other apps you run cha
 
 ## Privacy
 
-FrameNiro goes online for two things:
+FrameNiro goes online for three things:
 
 - **A picture model** from Hugging Face, only after you press the button.
+- **A problem report**, only after you press **Send**. You see everything in it first: what you wrote, a way to reply if you gave one, and your setup if you left that on. It goes to Niro Labs, through a service run on Netlify, and is kept privately on GitHub.
 - **The latest version number** from GitHub, once a day, so it can tell you about an update. The request says nothing about you beyond what any website sees, such as your internet address. Switch it off with **Tell me about new versions** in Settings.
 
 The app's pages can't reach the internet, and a test checks that on every change.
@@ -349,7 +350,7 @@ FrameNiro is young. It has been tried on one real laptop and on GitHub's Windows
 - **On the desktop, keep widgets clear of your icons**, because a click reaches both.
 - **Descriptions, and requests to the stylist, must be in English.**
 
-Found something else? [Open an issue](https://github.com/Kairo-2081/FrameNiro/issues/new) with your Windows version and what you saw.
+Found something else? In the app, press **Help**, then **Report a problem**. If the app won't open or install, [report it here](https://kairo-2081.github.io/FrameNiro/report.html). You don't need a GitHub account.
 
 ## For developers
 
@@ -367,8 +368,8 @@ npm start
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 108 tests of the cutout maths, layout, widgets, stylist, settings and Help |
-| `npm run test:app` | 59 tests that drive the real app, from a photo to the lock screen |
+| `npm test` | 112 tests of the cutout maths, layout, widgets, stylist, settings and Help |
+| `npm run test:app` | 60 tests that drive the real app, from a photo to the lock screen |
 | `npm run build` | Makes the Windows installer in `dist` |
 
 GitHub runs all of them on Windows for every change, then installs, opens and uninstalls the result on a clean machine. To publish a release, raise the version in `package.json` and merge it into `main`.
@@ -397,10 +398,10 @@ GitHub runs all of them on Windows for every change, then installs, opens and un
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](./LICENSE.md). Copyright © 2026 Raian Rashid Mayel.
+[PolyForm Noncommercial 1.0.0](./LICENSE.md). Made by **Niro Labs**. Copyright © 2026 Raian Rashid Mayel.
 
 | You may | You may not |
 | --- | --- |
-| Use, study, change and share FrameNiro for personal, educational or other noncommercial purposes. Keep the licence and its `Required Notice` line with every copy. | Sell it, or build it into something commercial, without written permission. [Ask here](https://github.com/Kairo-2081/FrameNiro/issues/new). |
+| Use, study, change and share FrameNiro for personal, educational or other noncommercial purposes. Keep the licence and its `Required Notice` line with every copy. | Sell it, or build it into something commercial, without written permission. [Ask here](https://kairo-2081.github.io/FrameNiro/report.html). |
 
 The AI models, fonts, photographs and libraries made by others keep their own licences, listed in [THIRD-PARTY.md](./THIRD-PARTY.md).
