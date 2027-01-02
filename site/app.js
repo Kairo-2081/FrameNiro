@@ -167,7 +167,7 @@ document.getElementById("report-form")?.addEventListener("submit", async (e) => 
   if (!d.text.trim()) { said.textContent = "Write a few words about the problem first."; f.text.focus(); return; }
   btn.disabled = true; said.textContent = "Sending…";
   try {
-    const r = await fetch("https://frameniro-reports.netlify.app/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...d, from: "website" }) });
+    const r = await fetch("https://niro-reports.netlify.app/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...d, product: "frameniro", from: "website" }) });
     if (!r.ok) throw r.status;
     const n = (await r.json()).number;
     f.reset(); said.textContent = n ? `Sent. Thank you. It's report number ${n}.` : "Sent. Thank you.";
