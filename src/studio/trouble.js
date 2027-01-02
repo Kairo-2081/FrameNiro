@@ -9,7 +9,7 @@ export async function solve(text, hear) { const bangla = /[\u0980-\u09ff]/.test(
 
 const MARK = { ok: '<path d="m5.5 10.4 3 3 6-6.6"/>', fix: '<path d="M10 5.6v5.2M10 14v.1"/>', choice: '<path d="M6.5 10h7"/>' };
 /** @param go places and repairs by name; any left out get no button. A repair that returns "stay" keeps this open and looks again. */
-export async function openTrouble({ niro, go, lang, setLang, asked = "" }) {
+export async function openTrouble({ niro, go, lang, setLang, report, asked = "" }) {
   const d = document.getElementById("trouble"), T = WORDS[lang].trouble, $ = (s) => d.querySelector(s); let found = [], asking = 0, looking;
   const act = async (name) => { const r = await go[name](); if (r !== "stay") d.close(); else if (d.open) await look(); };
   const look = async () => {
@@ -26,8 +26,8 @@ export async function openTrouble({ niro, go, lang, setLang, asked = "" }) {
   };
   d.lang = lang; d.innerHTML = `<header><h2 id="th">${T.title}</h2>${langSwitch(lang)}<button id="tx">${T.close}</button></header><div class="inner">
     <form class="asking"><input type="text" class="in1" id="tq" maxlength="200" placeholder="${T.ask}" aria-label="${T.ask}" autocomplete="off"><button class="main">${T.go}</button></form><div class="often">${T.often.map((o) => `<button>${o}</button>`).join("")}</div><div class="replies answers" aria-live="polite"></div>
-    <h3>${T.setup}</h3><p class="verdict" role="status"></p><ul class="checks"></ul><div class="stuck"><span>${T.stuck}</span>${go.again ? `<button data-do="again">${T.act.again}</button>` : ""}<button id="tcopy">${T.copy}</button><button id="tr">${WORDS[lang].help.report}</button></div></div>`;
+    <h3>${T.setup}</h3><p class="verdict" role="status"></p><ul class="checks"></ul><div class="stuck"><span>${T.stuck}</span>${go.again ? `<button data-do="again">${T.act.again}</button>` : ""}<button id="tr">${WORDS[lang].help.report}</button></div></div>`;
   const q = $("#tq"); q.value = asked; $("form").onsubmit = (e) => { e.preventDefault(); ask(q.value); }; d.querySelectorAll(".often button").forEach((b) => (b.onclick = () => { q.value = b.textContent; ask(q.value); })); $("#tx").onclick = () => d.close(); d.onclick = (e) => { if (e.target === d) d.close(); };
-  $("#tcopy").onclick = async (e) => { await niro.copySetup(); e.target.textContent = T.copied; }; $("#tr").onclick = () => niro.report();
-  d.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); openTrouble({ niro, go, lang: b.dataset.lang, setLang, asked: q.value }); })); if (!d.open) d.showModal(); q.focus(); looking = look(); if (asked) ask(asked); await looking;
+  $("#tr").onclick = () => { d.close(); report(q.value.trim()); };
+  d.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); openTrouble({ niro, go, report, lang: b.dataset.lang, setLang, asked: q.value }); })); if (!d.open) d.showModal(); q.focus(); looking = look(); if (asked) ask(asked); await looking;
 }
