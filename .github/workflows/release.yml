@@ -3,7 +3,7 @@ name: Release
 on:
   push: { branches: [main] }
 concurrency: { group: release }
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
 jobs:
   installer:
     runs-on: windows-latest
@@ -29,3 +29,7 @@ jobs:
           $setup = Get-ChildItem dist/FrameNiro-Setup-*.exe; $sum = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
           "The installer isn't code-signed, so Windows warns before running it. To check that your copy is the one built here, run ``Get-FileHash $($setup.Name)`` in PowerShell and compare it with this:`n`n``$sum``" | Set-Content notes.md -Encoding utf8
           gh release create ${{ steps.new.outputs.tag }} $setup.FullName --target ${{ github.sha }} --title "FrameNiro ${{ steps.new.outputs.tag }}" --notes-file notes.md --generate-notes
+      # GitHub doesn't start other workflows for a release made here, so the download page has to be asked to catch up.
+      - if: steps.new.outputs.yes == 'True'
+        continue-on-error: true # the release is out either way, and the page also catches up once a day
+        run: gh workflow run pages.yml --ref main
