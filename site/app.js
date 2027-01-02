@@ -159,3 +159,20 @@ document.querySelectorAll(".code").forEach((box) => {
     setTimeout(() => (btn.textContent = "Copy"), 1800);
   });
 });
+
+// Report a problem: sent to the reports service, which files it privately
+document.getElementById("report-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, said = f.querySelector(".r-said"), btn = f.querySelector("button"), d = Object.fromEntries(new FormData(f));
+  if (!d.text.trim()) { said.textContent = "Write a few words about the problem first."; f.text.focus(); return; }
+  btn.disabled = true; said.textContent = "Sending…";
+  try {
+    const r = await fetch("https://niro-reports.netlify.app/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...d, product: "frameniro", from: "website" }) });
+    if (!r.ok) throw r.status;
+    const n = (await r.json()).number;
+    f.reset(); said.textContent = n ? `Sent. Thank you. It's report number ${n}.` : "Sent. Thank you.";
+  } catch (status) {
+    said.textContent = status === 429 ? "That's a lot of reports in a row. Wait three minutes, then try again." : "Couldn't send it. Check your internet and try again in a while. What you wrote is still here.";
+  }
+  btn.disabled = false;
+});

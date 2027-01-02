@@ -11,7 +11,7 @@ test("a wrong setup is found, explained and repaired", async () => {
     await page.locator("#tq").fill("the screen goes black and the lock doesnt work"); await page.keyboard.press("Enter"); await expect(page.locator(".replies summary").first()).toHaveText("The screen goes black", { timeout: 40000 }); await expect(page.locator(".replies details").first()).toHaveAttribute("open", ""); await shot("answer");
     await page.locator(".replies details").first().locator("[data-do=again]").click(); await expect.poll(() => app.evaluate(() => globalThis.restarts)).toBe(1);
     await page.locator("#openSettings").click(); await page.locator("#s-trouble").click(); await page.locator("#tq").fill("how do i cook rice"); await page.keyboard.press("Enter"); await expect(page.locator(".replies .none")).toBeVisible({ timeout: 40000 });
-    await page.locator("#tcopy").click(); await expect(page.locator("#tcopy")).toHaveText("Copied"); const copied = await app.evaluate(({ clipboard }) => clipboard.readText()); expect(copied).toContain("Fine: Appears after you sign in"); expect(copied).not.toContain("Ridgeline");
+    await page.locator("#tr").click(); await expect(page.locator("#rt")).toHaveValue("how do i cook rice"); await page.locator("#rx").click(); await page.locator("#openSettings").click(); await page.locator("#s-trouble").click();
     await page.locator("#trouble [data-lang=bn]").click(); await page.locator("#tq").fill("pin age ashe"); await page.keyboard.press("Enter"); await expect(page.locator(".replies summary").first()).toHaveText("আমার স্ক্রিনের আগে PIN চলে আসে", { timeout: 40000 }); await shot("bangla"); expect(errors).toEqual([]);
   } finally { await app.close(); rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); }
 });

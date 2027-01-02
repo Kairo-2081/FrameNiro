@@ -337,3 +337,16 @@ section.yours { padding-top: 24px; }
 .lock .lock-art .settings-card { max-width: 340px; }
 .lock .lock-art .shot img { max-height: none; }
 @media (max-width: 760px) { .photo-head .credit { display: none; } }
+
+/* Report a problem */
+.report-page { padding: 72px 0 88px; }
+.report-page .wrap { max-width: 720px; }
+.report-page .lead { margin: 16px 0 34px; }
+#report-form label { display: block; margin: 20px 0 8px; color: var(--text); font-weight: 500; }
+#report-form input, #report-form textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; }
+#report-form textarea { resize: vertical; min-height: 140px; }
+#report-form :is(input, textarea):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#report-form ::placeholder { color: var(--muted); }
+#report-form .btn { margin-top: 24px; }
+#report-form .r-trap { position: absolute; left: -9999px; }
+.r-said { min-height: 1.6em; margin: 14px 0 0; color: var(--text); }

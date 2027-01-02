@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report a problem with FrameNiro</title>
+  <meta name="description" content="Tell Niro Labs about a problem with FrameNiro. No account needed.">
+  <meta name="theme-color" content="#0a0908">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28">FrameNiro</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html#features">Features</a>
+        <a href="download.html">Download</a>
+        <a href="guide.html">How to use</a>
+        <a class="gh" href="https://github.com/Kairo-2081/FrameNiro">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="report-page">
+      <div class="wrap">
+        <h1>Report a problem</h1>
+        <p class="lead">If FrameNiro opens, report it from the app instead: press <strong>Help</strong>, then <strong>Report a problem</strong>. It can send your setup along, which helps us find the cause.</p>
+        <form id="report-form" novalidate>
+          <label for="r-text">What went wrong?</label>
+          <textarea id="r-text" name="text" rows="6" maxlength="3000" placeholder="What did you press, and what did you see?"></textarea>
+          <label for="r-windows">Your Windows version, if you know it</label>
+          <input id="r-windows" name="windows" maxlength="60" placeholder="Windows 11" autocomplete="off">
+          <label for="r-contact">Email or phone, if you'd like a reply</label>
+          <input id="r-contact" name="contact" maxlength="120" autocomplete="off">
+          <div class="r-trap" aria-hidden="true"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></div>
+          <button class="btn btn-primary">Send</button>
+          <p class="r-said" role="status"></p>
+        </form>
+        <p class="note">Your report goes to Niro Labs through Netlify, and is kept privately on GitHub. Only what you type here is sent.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img src="icon.svg" alt="" width="26" height="26">FrameNiro</a>
+        <p>A lock screen worth waking up to. A Niro Labs project, PolyForm Noncommercial licence.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h4>App</h4><a href="download.html">Download</a><a href="index.html#features">Features</a><a href="index.html#see-it-run">See it run</a></div>
+        <div><h4>Help</h4><a href="guide.html">How to use</a><a href="report.html">Report a problem</a><a href="https://github.com/Kairo-2081/FrameNiro/releases">Releases</a></div>
+        <div><h4>Source</h4><a href="https://github.com/Kairo-2081/FrameNiro">Repository</a><a href="https://github.com/Kairo-2081/FrameNiro/blob/main/LICENSE.md">Licence</a><a href="https://github.com/Kairo-2081/FrameNiro/blob/main/THIRD-PARTY.md">Credits</a></div>
+      </nav>
+    </div>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
